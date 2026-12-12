@@ -56,6 +56,44 @@ export const buildLogo = (h: number, depth: number, finish: Finish, seg: number)
 /** the apparel icon, a slab like the apple */
 export const buildShirt = (h: number, depth: number, finish: Finish, seg: number) => slab(shirt(), h, depth, finish, seg);
 
+/** a closed hard case, drawn for this site: the base and lid with a seam between them, the handle over the lid; outline units, y up, 118 tall */
+const CASE = { x: 62, y0: -50, seam: 10, gap: 2.5, y1: 40, r: 12, top: 68 };
+function hardCase() {
+  const { x, y0, seam, gap, y1, r, top } = CASE;
+  const box = (a: number, b: number, c: number, d: number, rr: number) => {
+    const s = new THREE.Shape();
+    s.moveTo(a + rr, b);
+    s.lineTo(c - rr, b);
+    s.quadraticCurveTo(c, b, c, b + rr);
+    s.lineTo(c, d - rr);
+    s.quadraticCurveTo(c, d, c - rr, d);
+    s.lineTo(a + rr, d);
+    s.quadraticCurveTo(a, d, a, d - rr);
+    s.lineTo(a, b + rr);
+    s.quadraticCurveTo(a, b, a + rr, b);
+    return s;
+  };
+  // the handle: a loop standing on the lid, its grip hole over the lid
+  const handle = box(-28, y1, 28, top, 9);
+  const hole = box(-19, y1 + 5, 19, top - 9, 4);
+  handle.holes.push(new THREE.Path(hole.getPoints()));
+  return [box(-x, y0, x, seam - gap / 2, r), box(-x, seam + gap / 2, x, y1, r), handle];
+}
+
+/** the rugged case builder's icon: the hard case as a slab like the apple, two latches across its seam standing toward +z in the finish's frame */
+export function buildRugged(h: number, depth: number, finish: Finish, seg: number) {
+  const { object, materials } = slab(hardCase(), h, depth, finish, seg);
+  const k = h / 118;
+  const mid = (CASE.y0 + CASE.top) / 2; // slab centres the outline
+  const latch = materials[1];
+  for (const x of [-34, 34]) {
+    const g = new THREE.BoxGeometry(18 * k, 30 * k, depth * 0.35);
+    g.translate(x * k, (CASE.seam - 2 - mid) * k, depth / 2 + depth * 0.1);
+    object.add(new THREE.Mesh(g, latch));
+  }
+  return { object, materials };
+}
+
 function slab(shapes: THREE.Shape[], h: number, depth: number, finish: Finish, seg: number) {
   const k = h / 118;
   const bevel = 0.8 / k;

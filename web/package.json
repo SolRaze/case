@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "phones": "../.venv/bin/python phones.py",
+    "rugged": "../.venv/bin/python rugged.py",
     "glb": "node glb.mjs",
-    "predev": "npm run phones",
+    "predev": "npm run phones && npm run rugged",
     "dev": "vite",
-    "prebuild": "npm run phones",
+    "prebuild": "npm run phones && npm run rugged",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

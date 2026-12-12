@@ -3,7 +3,7 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildShirt } from './logo';
+import { buildLogo, buildPlay, buildRugged, buildShirt } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { built, exportStl, FEATURED, isSet, load, loadMy, loadTemplates, MY, partSolid, placing, saveTemplates, seat, seedFeatured, SINK, solid, type Template } from './cases';
@@ -12,6 +12,7 @@ import { inkLayer } from './ink';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
 import { playground, type Dir } from './play';
+import { rugged } from './rugged';
 
 const S = theme.strings;
 const C = theme.colors;
@@ -227,11 +228,11 @@ const snapGrid = new THREE.LineSegments(
   }
 }
 
-// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the shirt opens nothing yet
-const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt';
+// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the shirt opens nothing yet
+const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt' || icon === 'rugged';
 const front = theme.front.map((f) => {
   const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
+    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
   return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
 });
 
@@ -339,7 +340,9 @@ const loaded = built(card.id).then(async (list) => {
   paint();
 });
 
-type View = 'boot' | 'models' | 'cases' | 'detail' | 'edit' | 'info' | 'play';
+type View = 'boot' | 'models' | 'cases' | 'detail' | 'edit' | 'info' | 'play' | 'rugged';
+/** the playground and the rugged builder: canvas tools that take the keys, the pointer and the bar through play */
+const inTool = () => view === 'play' || view === 'rugged';
 let view: View = 'boot';
 let from: 'boot' | 'models' = 'boot'; // where B on the cases page goes
 let msel = 0; // models grid
@@ -406,7 +409,7 @@ function designName(t: Template) {
 }
 /** the front page's icons, as theme.front indices: the phones with a design, the apple and the playground */
 const fronts = () => theme.front.flatMap((f, i) => (isGlyph(f.icon) || (f.icon === card.id && edited().length) ? [i] : []));
-const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : 'cases');
+const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : 'cases');
 const portrait = () => camera.aspect < 1;
 
 const rowOf = (i: number) => Math.floor(i / COLS);
@@ -553,7 +556,8 @@ low.setAnimationLoop((t) => {
   const dt = Math.min(timer.getDelta(), 0.05);
   const now = clock();
   pad(now, dt);
-  play.frame(dt, now);
+  bed.frame(dt, now);
+  rug.frame(dt, now);
   fling = damp(fling, 0, 1.5, dt);
   const open = view === 'cases' || view === 'detail' || view === 'edit';
 
@@ -644,14 +648,14 @@ low.setAnimationLoop((t) => {
 
   // the playground places its bed from where the camera stands
   const c = camAt();
-  if (view !== 'play') camera.position.set(damp(camera.position.x, c.x, 8, dt), damp(camera.position.y, c.y, 8, dt), damp(camera.position.z, c.z, 8, dt));
+  if (!inTool()) camera.position.set(damp(camera.position.x, c.x, 8, dt), damp(camera.position.y, c.y, 8, dt), damp(camera.position.z, c.z, 8, dt));
   camera.layers.set(0);
   low.render(scene, camera);
-  if (caseMesh.visible || play.shown || hiDrawn) {
+  if (caseMesh.visible || bed.shown || rug.shown || hiDrawn) {
     camera.layers.set(1);
     hi.render(scene, camera);
     camera.layers.set(0);
-    hiDrawn = caseMesh.visible || play.shown;
+    hiDrawn = caseMesh.visible || bed.shown || rug.shown;
   }
   ink.draw();
 });
@@ -702,6 +706,7 @@ const bars: Record<View, [Press, string][]> = {
   edit: [['a', S.save], ['b', S.back]],
   info: [['b', S.back]],
   play: [],
+  rugged: [],
 };
 
 /** edit's bar: what A does on the picked row, B, and X on a part; a move's other controls are rows beside the phone */
@@ -742,7 +747,10 @@ const ink$ = (tag: string, s: string, cls = '') => {
   if (s === '‹' || s === '›') e.ariaLabel = s === '‹' ? 'Previous' : 'Next';
   return e;
 };
-const play = playground({ scene, camera, paint, leave, ink: ink$, hour: (h) => ((pin = h), relight()), finish });
+const bed = playground({ scene, camera, paint, leave, ink: ink$, hour: (h) => ((pin = h), relight()), finish });
+const rug = rugged({ scene, camera, paint, leave, ink: ink$, finish, phones });
+/** the open tool: the playground or the rugged builder */
+let play = bed;
 seedFeatured().then(paint, () => {});
 
 type Row = [id: 'new' | 'edit' | 'copy' | 'print' | 'delete' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
@@ -1007,7 +1015,7 @@ function paint() {
   let n2 = '';
   if (view === 'boot') {
     const f = theme.front[fronts()[fsel]].icon;
-    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'shirt' ? S.shirt : label(f);
+    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f === 'shirt' ? S.shirt : label(f);
     n2 = f === 'logo' ? many(models.length, S.models) : isGlyph(f) ? '' : many(list.length, S.cases);
   } else if (view === 'models') {
     n1 = label(p.id);
@@ -1018,7 +1026,7 @@ function paint() {
   } else if (view === 'edit') {
     n1 = leaving ? S.discardAsk : editing >= 0 ? designName(store.list[editing]) : S.new;
     n2 = solving ? S.loading : label(card.id);
-  } else if (view === 'play') [n1, n2] = play.title();
+  } else if (inTool()) [n1, n2] = play.title();
   text('n1', n1);
   text('n2', n2);
 
@@ -1195,13 +1203,13 @@ function paint() {
         }),
       ]),
     );
-  } else if (view === 'play') parts.replaceChildren(...windowed(play.rows()));
+  } else if (inTool()) parts.replaceChildren(...windowed(play.rows()));
   else parts.replaceChildren();
   void showPart();
 
   const bar = $('bar');
   const keys: [Press | Dir, string, string?][] =
-    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : view === 'play' ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [['x', S.theme]]
+    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [['x', S.theme]]
     : view === 'models' && models[msel] !== fit ? [['b', S.back], ['x', S.info]]
     : view === 'cases' && !gallery && tpl() === store.worn ? [['b', S.back], ['x', S.options]] : bars[view];
   // marks with no word of their own stay on one line with the next, which names them; a screen reader hears each as that word and its way
@@ -1220,7 +1228,7 @@ function paint() {
     const base = named?.[2] ?? named?.[1] ?? '';
     if (!s || group || named?.[2]) b.ariaLabel = [`${base} ${way[k] ?? k}`, s && s !== base ? s : ''].filter(Boolean).join(', ');
     // a click has no hold, so the playground's A is let go at once
-    b.onclick = () => (DIR[k] ? move(...DIR[k]) : (press(k as Press), view === 'play' && k === 'a' && play.release()));
+    b.onclick = () => (DIR[k] ? move(...DIR[k]) : (press(k as Press), inTool() && k === 'a' && play.release()));
     b.title = keysOf[k] ?? '';
     group ??= document.createElement('div');
     // the front page's Theme is no step on the way in: it sits apart, at the bar's right
@@ -1275,8 +1283,9 @@ function enterFront() {
       camera.position.copy(camAt());
       fit.pos.copy(openTarget(fit).pos);
       openCases(0.35);
-    } else if (opens(i) === 'play') {
-      view = 'play';
+    } else if (opens(i) === 'play' || opens(i) === 'rugged') {
+      view = opens(i) as 'play' | 'rugged';
+      play = view === 'rugged' ? rug : bed;
       camera.position.copy(camAt());
       play.enter();
     } else {
@@ -1420,7 +1429,7 @@ addEventListener('popstate', () => {
 /** a link's page: in through its front page icon as a press would, then on to the page under it */
 function arrive(r: string) {
   const [page, arg = ''] = r.split('/');
-  const under = ['models', 'info', 'detail', 'showcase'].includes(page) ? 'models' : page === 'cases' || page === 'edit' ? 'cases' : page === 'play' ? 'play' : null;
+  const under = ['models', 'info', 'detail', 'showcase'].includes(page) ? 'models' : page === 'cases' || page === 'edit' ? 'cases' : page === 'play' || page === 'rugged' ? page : null;
   if (!under) return;
   // with no designs the phone is off the front page, its cases are reached from the models
   let i = fronts().findIndex((f) => opens(f) === under);
@@ -1514,7 +1523,7 @@ function command(k: Press) {
 
 function press(k: Press) {
   if (busy || flip) return;
-  if (view === 'play') return play.press(k);
+  if (inTool()) return play.press(k);
   // + belongs to the playground alone
   if (k === 'plus') return;
   if (view === 'boot') {
@@ -1739,7 +1748,7 @@ function press(k: Press) {
 
 function move(dx: number, dy: number) {
   if (busy || flip) return;
-  if (view === 'play') return play.move(dx, dy);
+  if (inTool()) return play.move(dx, dy);
   if (view === 'boot' && !menu) {
     const n = clamp(fsel + dx, 0, fronts().length - 1);
     if (n === fsel) return;
@@ -1848,7 +1857,7 @@ addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   // a button reached with Tab takes its own Enter and Space
   if ((k === 'enter' || k === ' ') && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return;
-  if (view === 'play' && !busy && play.type(e.key)) return e.preventDefault();
+  if (inTool() && !busy && play.type(e.key)) return e.preventDefault();
   // shift with ↑ ↓ is ZR and ZL: the playground's up and down
   if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown')) {
     e.preventDefault();
@@ -1862,7 +1871,7 @@ addEventListener('keydown', (e) => {
 });
 // the playground's shelf tells a tap of A from a hold, so it hears A let go
 addEventListener('keyup', (e) => {
-  if (view === 'play' && ['enter', 'a', ' '].includes(e.key.toLowerCase())) play.release();
+  if (inTool() && ['enter', 'a', ' '].includes(e.key.toLowerCase())) play.release();
 });
 // a controller works the page as the keys do: the standard mapping's face buttons, shoulders and triggers press, the d-pad and the left stick move,
 // the right stick turns the playground's bed. A held direction, shoulder or trigger repeats after HOLD, then every AGAIN; held is each one's next repeat time
@@ -1902,9 +1911,9 @@ function pad(now: number, dt: number) {
   if (!p) return;
   const b = (i: number) => !!p.buttons[i]?.pressed;
   const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
-  if (view === 'play' && Math.hypot(rx, ry) > DEAD) play.drag(rx * dt * 300, ry * dt * 300, 0, 0, play.stickRises);
+  if (inTool() && Math.hypot(rx, ry) > DEAD) play.drag(rx * dt * 300, ry * dt * 300, 0, 0, play.stickRises);
   // R3, the right stick's click, and + or Start are 11 and 9 on the standard mapping and on the raw pads seen so far
-  if (b(11) && !held.has('r3') && view === 'play') play.stickSwap(), paint();
+  if (b(11) && !held.has('r3') && inTool()) play.stickSwap(), paint();
   if (b(11)) held.set('r3', now);
   else held.delete('r3');
   if (b(9) && !held.has('plus')) press('plus');
@@ -1918,7 +1927,7 @@ function pad(now: number, dt: number) {
   for (const k in on) {
     const next = held.get(k);
     if (!on[k]) {
-      if (k === 'a' && held.has(k) && view === 'play') play.release();
+      if (k === 'a' && held.has(k) && inTool()) play.release();
       held.delete(k);
     } else if (next === undefined || ((k in DIR || REPEAT.has(k)) && now >= next)) {
       held.set(k, now + (next === undefined ? HOLD : AGAIN));
@@ -1957,7 +1966,7 @@ canvas.addEventListener('pointerdown', (e) => {
   touches.set(e.pointerId, [e.clientX, e.clientY]);
   down = { x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, v: 0 };
   // one pointer on a playground shelf icon lifts it, for a drag onto the bed
-  if (view === 'play' && touches.size === 1) play.lift(...ndc(e));
+  if (inTool() && touches.size === 1) play.lift(...ndc(e));
   if ((view === 'cases' || view === 'detail') && menu < 2) {
     grab = true;
     fling = 0;
@@ -1972,7 +1981,7 @@ canvas.addEventListener('pointermove', (e) => {
     const f = (down.from ??= [...moving.at]);
     shift([f[0] + x, f[1] + y, moving.at[2], (f[3] ?? 0) + z]);
     paint();
-  } else if (view === 'play' && touches.size === 2 && touches.has(e.pointerId)) {
+  } else if (inTool() && touches.size === 2 && touches.has(e.pointerId)) {
     // two fingers pinch the zoom and, moving together, raise the bed
     const was = spread();
     const mid = () => [...touches.values()].reduce((y, t) => y + t[1] / 2, 0);
@@ -1980,9 +1989,9 @@ canvas.addEventListener('pointermove', (e) => {
     touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (was > 0) play.zoomBy(spread() / was);
     play.drag(0, mid() - midWas, 0, 0, true);
-  } else if (view === 'play' && play.carryTo(...ndc(e))) {
+  } else if (inTool() && play.carryTo(...ndc(e))) {
     // a lifted icon out over the bed rides the pointer
-  } else if (view === 'play') {
+  } else if (inTool()) {
     // the drag acts where it started: over the shelf it scrolls, over the bed it turns, or with shift or the right button raises it
     play.drag(e.clientX - down.last, e.clientY - down.lastY, down.x / innerWidth, down.y / innerHeight, e.shiftKey || (e.buttons & 2) > 0);
     down.last = e.clientX;
@@ -2008,20 +2017,20 @@ canvas.addEventListener('pointermove', (e) => {
 /** a pointer's place in view fractions -1 to 1, y up */
 const ndc = (e: PointerEvent): [number, number] => [(e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1];
 const untouch = (e: PointerEvent) => {
-  if (view === 'play' && touches.size === 1) play.drop(...ndc(e));
+  if (inTool() && touches.size === 1) play.drop(...ndc(e));
   touches.delete(e.pointerId);
 };
 // the right button drags the playground's bed up and down, so its menu stays shut there
-canvas.addEventListener('contextmenu', (e) => view === 'play' && e.preventDefault());
+canvas.addEventListener('contextmenu', (e) => inTool() && e.preventDefault());
 canvas.addEventListener('pointerup', untouch);
 canvas.addEventListener('pointercancel', (e) => {
   touches.delete(e.pointerId);
-  if (view === 'play') play.drop();
+  if (inTool()) play.drop();
 });
 canvas.addEventListener(
   'wheel',
   (e) => {
-    if (view !== 'play') return;
+    if (!inTool()) return;
     e.preventDefault();
     play.wheel(e.deltaY + e.deltaX, e.clientX / innerWidth, e.clientY / innerHeight);
   },
@@ -2054,7 +2063,7 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   if (Math.hypot(dx, e.clientY - d.y) > 8) return;
-  if (view === 'play') return play.tap((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  if (inTool()) return play.tap((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   const list = view === 'boot' ? fronts().map((i) => front[i]) : view === 'models' ? models : view === 'cases' && !menu ? shown() : [];
   if (!list.length) return;
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);

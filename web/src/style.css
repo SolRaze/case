@@ -14,7 +14,7 @@ h1 { font-size: inherit; }
   content: ''; opacity: 0;
   background: radial-gradient(100% 80% at 30% 30%, var(--detail0), var(--detail1));
 }
-[data-view=cases] #bg::after, [data-view=detail] #bg::after, [data-view=edit] #bg::after, [data-view=info] #bg::after, [data-view=play] #bg::after { opacity: .85; }
+[data-view=cases] #bg::after, [data-view=detail] #bg::after, [data-view=edit] #bg::after, [data-view=info] #bg::after, [data-view=play] #bg::after, [data-view=rugged] #bg::after { opacity: .85; }
 
 /* #view and #ink render at the console's line count and are scaled up hard-edged; #hi is the case at full resolution */
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -93,7 +93,7 @@ body:not([data-view=detail]) #detail > p { display: none; }
 @media (min-aspect-ratio: 1/1) {
   #parts { left: 56%; bottom: auto; top: 20%; margin: 0; }
   /* edit's buttons sit under its list, the phone has the left */
-  :is([data-view=edit], [data-view=play]) footer { left: 56%; justify-content: flex-start; padding-left: 0; }
+  :is([data-view=edit], [data-view=play], [data-view=rugged]) footer { left: 56%; justify-content: flex-start; padding-left: 0; }
   /* play: one right column, its list on top and the shelf under it (play.ts COL reads this left edge) */
   [data-view=play] #parts { left: 55%; top: 18%; }
   /* its bar runs one line leftward from the column's right edge, under the bed where the column is too narrow */

@@ -97,6 +97,16 @@
       ],
       "seg": 6,
       "size": 0.7
+    },
+    {
+      "icon": "rugged",
+      "pose": [
+        -0.95,
+        0,
+        0
+      ],
+      "seg": 6,
+      "size": 0.7
     }
   ],
   "lines": 448,
@@ -219,7 +229,26 @@
     "discard": "Discard",
     "discardAsk": "Discard changes?",
     "grid": "Grid",
-    "view": "View"
+    "view": "View",
+    "rugged": "Rugged",
+    "model": "Model",
+    "clearance": "Clearance",
+    "wall": "Wall",
+    "bumpers": "Bumpers",
+    "ribs": "Ribs",
+    "tongue": "Tongue",
+    "seal": "Seal groove",
+    "hinge": "Hinge",
+    "latch": "Latch",
+    "vent": "Purge vent",
+    "padlock": "Padlock hole",
+    "insert": "TPU insert",
+    "notYet": "Not yet",
+    "exportBase": "Export base",
+    "exportLid": "Export lid",
+    "exportInsert": "Export insert",
+    "adjust": "Adjust",
+    "tooBig": "Bigger than the bed"
   },
   "sheet": {
     "edge": "#ffffff",
