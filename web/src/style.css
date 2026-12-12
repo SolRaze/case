@@ -75,6 +75,8 @@ body:not([data-view=detail]) #detail > p { display: none; }
 /* the ink font draws ‹ › at half a letter's height, so they take a bigger size */
 #parts .step { padding: 0 .4em; font-size: 2.2em; line-height: 1; }
 #parts button.step:not(.on) { opacity: .7; }
+/* rugged's long list: a step row stands no taller than --row, which main.ts counts the rows that fit by */
+[data-view=rugged] #parts .step { line-height: .72; }
 #parts img { width: 1.15em; height: 1.15em; margin: 0 .35em 0 0; }
 #parts .step img { margin: 0 .2em; }
 #parts .title, #parts .read { color: var(--title); }

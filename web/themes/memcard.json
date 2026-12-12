@@ -161,11 +161,16 @@
     "vent": "Purge vent",
     "padlock": "Padlock hole",
     "insert": "TPU insert",
-    "notYet": "Not yet",
     "exportBase": "Export base",
     "exportLid": "Export lid",
     "exportInsert": "Export insert",
+    "exportLatch": "Export latch",
+    "exportGasket": "Export gasket",
     "adjust": "Adjust",
-    "tooBig": "Bigger than the bed"
+    "tooBig": "Bigger than the bed",
+    "tooSmall": "Model too small for it",
+    "on": "On",
+    "cord": "Cord",
+    "perSide": "per side"
   }
 }
