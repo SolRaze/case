@@ -183,18 +183,21 @@ function flip(P: number[], T: number[], tag: number[]) {
   };
   for (let pass = 0; pass < 6; pass++) {
     const open = new Edges(T.length), used = new Uint8Array(T.length / 3);
-    const pairs: [number, number][] = [];
+    const pairs = new Int32Array(T.length);
+    let np = 0;
     for (let e = 0; e < T.length; e++) {
       const k = key(T[e], T[e % 3 === 2 ? e - 2 : e + 1]), o = open.get(k);
       if (o === undefined) open.set(k, e);
-      else pairs.push([o, e]);
+      else (pairs[np++] = o), (pairs[np++] = e);
     }
     let turned = 0;
-    for (const [e, o] of pairs) {
+    for (let p = 0; p < np; p += 2) {
+      const e = pairs[p], o = pairs[p + 1];
       const f = (e / 3) | 0, g = (o / 3) | 0;
       if (used[f] || used[g] || tag[f] !== tag[g]) continue;
       const a = T[e], b = T[e % 3 === 2 ? e - 2 : e + 1], c = T[f * 3 + ((e + 2) % 3)], d = T[g * 3 + ((o + 2) % 3)];
-      if (c === d || open.get(key(c, d)) !== undefined || see(a, b, c) + see(a, b, d) <= Math.PI + 1e-3) continue;
+      // the angle test turns nearly every pair away, so it runs before the lookup in a table of every edge
+      if (c === d || see(a, b, c) + see(a, b, d) <= Math.PI + 1e-3 || open.get(key(c, d)) !== undefined) continue;
       const m = n(a, b, c), q = n(b, a, d), r = n(c, d, b), s = n(d, c, a);
       const level = (x: number[], y: number[]) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2] > LEVEL;
       if (!(r[3] > 1e-9 && s[3] > 1e-9) || (m[3] > 1e-6 && q[3] > 1e-6 && !level(m, q)) || !level(r, s) || !level(r, m[3] > q[3] ? m : q)) continue;
@@ -455,31 +458,38 @@ export function loadMap(solved: Solved, s: Skin) {
   const part6 = new Float32Array(F * 6);
   for (const { u } of answers) {
     const vm = new Float32Array(F);
+    // a few million faces over all the pushes: no array is made per face
     for (let f = 0; f < F; f++) {
-      const c = [0, 1, 2].map((a) => (pos[idx[f * 3] * 3 + a] + pos[idx[f * 3 + 1] * 3 + a] + pos[idx[f * 3 + 2] * 3 + a]) / 3), n = [nf[f * 3], nf[f * 3 + 1], nf[f * 3 + 2]];
-      net.stress(u, c[0], c[1], c[2], n[0], n[1], n[2], S);
+      const A = idx[f * 3] * 3, B = idx[f * 3 + 1] * 3, C = idx[f * 3 + 2] * 3;
+      net.stress(u, (pos[A] + pos[B] + pos[C]) / 3, (pos[A + 1] + pos[B + 1] + pos[C + 1]) / 3, (pos[A + 2] + pos[B + 2] + pos[C + 2]) / 3, nf[f * 3], nf[f * 3 + 1], nf[f * 3 + 2], S);
       vm[f] = Math.sqrt(Math.max(0, 0.5 * ((S[0] - S[1]) ** 2 + (S[1] - S[2]) ** 2 + (S[2] - S[0]) ** 2) + 3 * (S[3] ** 2 + S[4] ** 2 + S[5] ** 2)));
-      part6.set([S[0], S[1], S[2], S[3], S[4], S[5]], f * 6);
+      for (let r = 0; r < 6; r++) part6[f * 6 + r] = S[r];
     }
     for (let f = 0; f < F; f++) {
       worst[f] = Math.max(worst[f], vm[f]);
       // the square of the stress: pull and squeeze along one line count alike, and pushes add up without cancelling
-      const [a, b, c, d, e, g] = part6.subarray(f * 6, f * 6 + 6);
+      const a = part6[f * 6], b = part6[f * 6 + 1], c = part6[f * 6 + 2], d = part6[f * 6 + 3], e = part6[f * 6 + 4], g = part6[f * 6 + 5];
       T[f * 6] += a * a + d * d + g * g, T[f * 6 + 1] += d * d + b * b + e * e, T[f * 6 + 2] += g * g + e * e + c * c;
       T[f * 6 + 3] += a * d + d * b + g * e, T[f * 6 + 4] += d * g + b * e + e * c, T[f * 6 + 5] += g * a + e * d + c * g;
     }
   }
   // spread over the neighbours, so the lines bend smoothly and no cell's edge shows
-  let W = worst;
+  // fifty rounds and more on a fine skin: the neighbours that count are found once, and two pairs of buffers take turns
+  const near = new Int32Array(F * 3).fill(-1);
+  for (let f = 0; f < F; f++)
+    for (let i = 0; i < 3; i++) {
+      const g = (across[f * 3 + i] / 3) | 0;
+      if (across[f * 3 + i] >= 0 && nf[f * 3] * nf[g * 3] + nf[f * 3 + 1] * nf[g * 3 + 1] + nf[f * 3 + 2] * nf[g * 3 + 2] >= 0.6) near[f * 3 + i] = g;
+    }
+  let W = worst, T2 = new Float32Array(F * 6), W2 = new Float32Array(F);
   for (let k = 0; k < Math.round((3.6 / s.most) ** 2); k++) {
-    const T2 = T.slice(), W2 = W.slice();
     for (let f = 0; f < F; f++) {
       let w = area[f] + 1e-6;
-      for (let r = 0; r < 6; r++) T2[f * 6 + r] *= w;
-      W2[f] *= w;
+      for (let r = 0; r < 6; r++) T2[f * 6 + r] = T[f * 6 + r] * w;
+      W2[f] = W[f] * w;
       for (let i = 0; i < 3; i++) {
-        const g = (across[f * 3 + i] / 3) | 0;
-        if (across[f * 3 + i] < 0 || nf[f * 3] * nf[g * 3] + nf[f * 3 + 1] * nf[g * 3 + 1] + nf[f * 3 + 2] * nf[g * 3 + 2] < 0.6) continue;
+        const g = near[f * 3 + i];
+        if (g < 0) continue;
         const a = area[g] + 1e-6;
         for (let r = 0; r < 6; r++) T2[f * 6 + r] += T[g * 6 + r] * a;
         W2[f] += W[g] * a, (w += a);
@@ -487,7 +497,7 @@ export function loadMap(solved: Solved, s: Skin) {
       for (let r = 0; r < 6; r++) T2[f * 6 + r] /= w;
       W2[f] /= w;
     }
-    (T = T2), (W = W2);
+    [T, T2, W, W2] = [T2, T, W2, W];
   }
   /** the way the stress runs in each face */
   const way = new Float32Array(F * 3);
