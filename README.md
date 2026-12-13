@@ -8,7 +8,7 @@ layout
 - styles.json | styles as named knob sets
 - ref/ | drawing data per product, one json per model, index in ref/README.md
 - laptop/ | MS-16W1 mainboard measured off a pegboard, findings in laptop/README.md
-- previews/ | every build seen from the back | tools/ | drawing fetch and reading, phone body check, readme writer
+- previews/ | every build seen from the back | tools/ | drawing fetch and reading, phone body check, json over drawing overlay, readme writer
 - web/ | memory card browser: every phone with a case, modelled from its drawing | edit joins, cuts and moves a part set's parts | showcase holds finished designs to remix | playground, own icon on the front page, no phone | box, cylinder, sphere, cone, torus and stl blocks joined, cut and blended in the printer's 235 x 235 x 200 mm volume | saved parts on its shelf and in edit's add part, my parts | exports stl | rugged, own icon on the front page: two-shell hard case round a phone, a saved part or a dropped stl | clearance, wall, bumpers, ribs, tongue, seal groove, hinge, latch, purge vent, padlock hole, tpu insert in the bar | exports base, lid, insert, latch and gasket stl | every key has a button in the bar | keys, touch or a controller | phones.py reads phone.py and rules.json, rugged.py reads cad parts/rugged.py and parts/rugged/rugged.json, at dev and build
 
 run
@@ -16,6 +16,7 @@ run
 - `--check` no output files | `--no-png` stl only | stl to out/, not committed
 - `python rules.py` phone x style table | `--write` refresh the invalid table | `--verify`
 - `python tools/fetch.py` drawings and guidelines into pdf/, not committed
+- `python tools/overlay.py ref/iphone/x.json` a model json over its drawing, deviation per feature | `--svg dir` pictures
 - `python tools/readme.py` rewrite the readmes
 - web/ `npm install` | `npm run phones` writes web/phones.json, `npm run glb` packs out/ stl into web/public/glb | `npm run dev`
 
