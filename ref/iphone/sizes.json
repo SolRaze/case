@@ -14,6 +14,67 @@
    },
    "note": "rotated sheet, body and lens only"
   },
+  "6": {
+   "body": {
+    "w": 66.97,
+    "l": 138.14,
+    "t": 6.9
+   },
+   "corner": {"x":[0.09,0.88,2.96,6.15,9.8,13.36],"y":[0.09,0.88,2.91,6.15,9.8,13.36]},
+   "left": {
+    "ring": {
+     "c": 20.295,
+     "len": 5.61,
+     "c_from": "top 17.49 plus half of 5.61"
+    },
+    "vol_up": {
+     "c": 34.49,
+     "len": 10.2
+    },
+    "vol_down": {
+     "c": 47.1,
+     "len": 10.2
+    },
+    "w": 2.8,
+    "c": 3.45,
+    "w_from": "2.80 opening round the buttons, the buttons are drawn 2.06 across"
+   },
+   "right": {
+    "side": {
+     "c": 34.49,
+     "len": 10.2
+    },
+    "sim": {
+     "c": 60.405,
+     "len": 15.67
+    }
+   },
+   "camera": {
+    "plateau": null,
+    "lens": [
+     {
+      "x": 13.31,
+      "y": -6.88,
+      "d": 7.2
+     }
+    ],
+    "flash": {
+     "x": 23.36,
+     "y": -6.88,
+     "d": 4.11
+    },
+    "mic": {
+     "x": 19.11,
+     "y": -6.88,
+     "d": 1.5
+    }
+   },
+   "proud": {
+    "turret": 0.77
+   },
+   "detail": "6.json",
+   "note": "rotated sheet, details in 6.json"
+  },
   "x": {
    "body": {
     "w": 70.94,
