@@ -22,6 +22,12 @@ airpods
 | AirPods Pro 3 | [airpods-pro-3.json](airpods/airpods-pro-3.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/airpods-pro-3.pdf |
 | MagSafe Charging Case for AirPods Pro 3 | [magsafe-case-pro-3.json](airpods/magsafe-case-pro-3.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/magsafe-charging-case-for-airpods-pro-3.pdf |
 
+airtag
+
+| model | file | sheet date | source |
+|---|---|---|---|
+| AirTag | [airtag.json](airtag/airtag.json) | 2021-04-23 | https://developer.apple.com/download/files/accessories/dimensional-drawings/airtag.pdf |
+
 ipad
 
 | model | file | sheet date | source |

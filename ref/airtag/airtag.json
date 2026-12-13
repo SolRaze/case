@@ -1,0 +1,236 @@
+{
+  "product": "AirTag",
+  "source": {
+    "url": "https://developer.apple.com/download/files/accessories/dimensional-drawings/airtag.pdf",
+    "file": "pdf/airtag.pdf",
+    "publisher": "Apple Accessory Design Guidelines dimensional drawing",
+    "sheet_date": "2021-04-23",
+    "title_block_date": "2021-04-20",
+    "sheets": 1,
+    "page": 2,
+    "projection": "third angle"
+  },
+  "units": "mm",
+  "angle_units": "deg",
+  "general_tolerance": null,
+  "general_tolerance_note": "title block tolerance field is empty",
+  "datum": {
+    "z": "z 0 at the lowest point of the bottom cap, the boxed 0.00 of the side view and detail A; +Z up to the top of the dome",
+    "x": "detail A x from the outermost edge of the dome, the boxed 0.00, inward; the axis is at x 15.93",
+    "r": "radius from the axis = 15.93 - x"
+  },
+  "notes": {
+    "1": "case should not obstruct the acoustic area",
+    "2": "antenna keepout area | no metal closer than this radial keepout, above and below the device included | keep metal outside it to a minimum too"
+  },
+  "body": {
+    "diameter": 31.87,
+    "height": 7.98
+  },
+  "side_view": {
+    "z": [
+      0.0,
+      0.88,
+      0.94,
+      1.84,
+      1.89,
+      2.29,
+      7.98
+    ],
+    "underside_diameter": 23.11,
+    "underside_diameter_note": "Ø23.11 below the side view; its extension lines run up to the dome's underside at z 2.29, the sheet does not mark what the diameter bounds",
+    "chamfer": 0.05,
+    "chamfer_note": "0.05 chamfer all around"
+  },
+  "bottom_view_diameters": [
+    31.87,
+    28.94,
+    27.9,
+    27.84,
+    25.55
+  ],
+  "profile": {
+    "detail": "A",
+    "applies": "all around",
+    "frame": "[x from the dome's outer edge, z from the bottom datum]",
+    "dome": [
+      [
+        15.93,
+        7.98
+      ],
+      [
+        15.1,
+        7.97
+      ],
+      [
+        14.27,
+        7.96
+      ],
+      [
+        13.44,
+        7.95
+      ],
+      [
+        12.61,
+        7.92
+      ],
+      [
+        11.78,
+        7.89
+      ],
+      [
+        10.96,
+        7.85
+      ],
+      [
+        10.13,
+        7.81
+      ],
+      [
+        9.3,
+        7.75
+      ],
+      [
+        8.48,
+        7.69
+      ],
+      [
+        7.65,
+        7.62
+      ],
+      [
+        6.83,
+        7.54
+      ],
+      [
+        6.0,
+        7.44
+      ],
+      [
+        5.18,
+        7.33
+      ],
+      [
+        4.36,
+        7.2
+      ],
+      [
+        3.55,
+        7.03
+      ],
+      [
+        2.75,
+        6.82
+      ],
+      [
+        1.97,
+        6.55
+      ],
+      [
+        1.23,
+        6.18
+      ],
+      [
+        0.58,
+        5.67
+      ],
+      [
+        0.13,
+        4.98
+      ],
+      [
+        0.0,
+        4.17
+      ],
+      [
+        0.24,
+        3.38
+      ],
+      [
+        0.77,
+        2.75
+      ],
+      [
+        1.46,
+        2.29
+      ]
+    ],
+    "dome_note": "from the top of the dome at the axis out over the rim and back in under it; 7.95 is printed twice on two coincident leaders to the point at x 13.44",
+    "bottom_cap": [
+      [
+        3.21,
+        0.88
+      ],
+      [
+        4.18,
+        0.75
+      ],
+      [
+        5.16,
+        0.63
+      ],
+      [
+        6.13,
+        0.52
+      ],
+      [
+        7.11,
+        0.42
+      ],
+      [
+        8.09,
+        0.33
+      ],
+      [
+        9.07,
+        0.26
+      ],
+      [
+        10.04,
+        0.19
+      ],
+      [
+        11.02,
+        0.13
+      ],
+      [
+        12.0,
+        0.08
+      ],
+      [
+        12.98,
+        0.05
+      ],
+      [
+        13.97,
+        0.02
+      ],
+      [
+        14.95,
+        0.01
+      ],
+      [
+        15.93,
+        0.0
+      ]
+    ],
+    "bottom_cap_note": "from the cap's outer edge at x 3.21 in to the axis"
+  },
+  "keepouts": {
+    "speaker": {
+      "diameter": 25.75,
+      "note": 1,
+      "text": "speaker keepout, do not obstruct this area"
+    },
+    "antenna": {
+      "diameter": 37.31,
+      "note": 2
+    }
+  },
+  "unverified": [
+    "no text layer | values read from renders, every profile pair matched through its leader and ordinate lines at 7.0362 pt/mm in detail A",
+    "bottom_view_diameters | the five circles are not labelled with what they are",
+    "side_view.z | 0.88 0.94 1.84 1.89 2.29 checked by spacing only, the side view has no other reference",
+    "side_view.underside_diameter | extension lines end at the dome's underside, z 2.29 at 4.396 pt/mm; the edge they mark is not drawn as a separate line"
+  ]
+}
