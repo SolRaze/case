@@ -14,6 +14,81 @@
    },
    "note": "rotated sheet, body and lens only"
   },
+  "x": {
+   "body": {
+    "w": 70.94,
+    "l": 143.57,
+    "t": 7.7
+   },
+   "corner": {"x":[0.07,0.82,2.88,6.17,10.07,16.21],"y":[0.13,1.09,3.42,6.86,10.81,15.78]},
+   "left": {
+    "ring": {
+     "c": 22.14,
+     "len": 5.72,
+     "c_from": "top 19.28 plus half of 5.72"
+    },
+    "vol_up": {
+     "c": 34.83,
+     "len": 10.9
+    },
+    "vol_down": {
+     "c": 47.94,
+     "len": 10.9
+    },
+    "w": 2.75,
+    "c": 3.85
+   },
+   "right": {
+    "side": {
+     "c": 41.39,
+     "len": 17.08
+    },
+    "sim": {
+     "c": 71.445,
+     "len": 15.97
+    }
+   },
+   "camera": {
+    "plateau": {
+     "x": [
+      5.99,
+      17.25
+     ],
+     "y": [
+      -6.205,
+      -30.335
+     ]
+    },
+    "lens": [
+     {
+      "x": 11.62,
+      "y": -11.56,
+      "d": 2.99
+     },
+     {
+      "x": 11.55,
+      "y": -24.49,
+      "d": 2.99
+     }
+    ],
+    "flash": {
+     "x": 11.62,
+     "y": -18.27,
+     "d": 4.25
+    },
+    "mic": {
+     "x": 14.4,
+     "y": -21.29,
+     "d": 1.1
+    }
+   },
+   "proud": {
+    "plateau": 1.24,
+    "turret": 1.24
+   },
+   "detail": "x.json",
+   "note": "rotated sheet, details in x.json | lenses not dimensioned, drawn dots | plateau is the camera island 11.26 x 24.13 centred on the flash | lens glass height above the island not dimensioned, taken as the island's 1.24"
+  },
   "se-2-3": {
    "body": {
     "w": 67.27,

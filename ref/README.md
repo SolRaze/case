@@ -69,6 +69,7 @@ iphone
 | iPhone 14 Pro | [14-pro.json](iphone/14-pro.json) | 2022-09-21 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14-pro.pdf |
 | iPhone 14 | [14.json](iphone/14.json) | 2022-09-21 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-14.pdf |
 | iPhone SE (3rd generation) | [se-3.json](iphone/se-3.json) | 2022-04-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-se-3rd-generation.pdf |
+| iPhone X | [x.json](iphone/x.json) | 2022-01-07 | - |
 
 mac
 
