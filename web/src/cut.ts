@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import theme from './theme';
 import * as sfx from './sound';
-import { LINES, LOOKS, type Art, type Recipe } from './engrave';
+import { LINES, LOOKS, artOf, keepArt, type Art, type Recipe } from './engrave';
 import type { Solid, Vec } from './load';
 import type { Answer, Ask } from './engrave.worker';
 
@@ -259,11 +259,12 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
     start(solid: Solid, m: THREE.Matrix4, r: Recipe) {
       id++;
       part = solid;
-      recipe = structuredClone(r);
+      const { art: kept, ...rest } = r;
+      recipe = structuredClone(rest);
       const b = new THREE.Box3().setFromArray(solid.pos as unknown as number[]);
       big = Math.max(...b.getSize(new THREE.Vector3()).toArray());
       b.getCenter(mid).applyMatrix4(m);
-      (art = null), (touch = 'push'), (at = 0);
+      (art = kept ? artOf(kept) : null), (touch = 'push'), (at = 0);
       root.matrix.copy(m);
       root.visible = true;
       const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(solid.pos, 3)).setIndex(new THREE.BufferAttribute(solid.idx, 1));
@@ -315,7 +316,7 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
       }
       if (k !== 'a') return null;
       if (r === 'go') {
-        if (result) return sfx.confirm(), { keep: result, recipe: structuredClone(recipe) };
+        if (result) return sfx.confirm(), { keep: result, recipe: { ...structuredClone(recipe), ...(art && { art: keepArt(art) }) } };
         if (busy?.cut || next?.cut) return null;
         if (recipe.look === 'none' && !art) return sfx.cancel(), null;
         sfx.confirm();

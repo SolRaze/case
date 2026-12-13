@@ -8,7 +8,18 @@ export const LINES = ['fine', 'regular', 'bold', 'heavy'] as const;
 export type Line = (typeof LINES)[number];
 /** imported art: alpha over a square of side px, 1 where it cuts; laid over the part at p facing n, size mm across, turn degrees */
 export type Art = { px: number; ink: Uint8Array; p: Vec; n: Vec; size: number; turn: number };
-export type Recipe = { marks: Mark[]; look: Look; line: Line; /** share of the deepest the line weight cuts */ depth: number; /** hardest working share of the surface left plain */ bare: number; drop?: boolean };
+export type Recipe = { marks: Mark[]; look: Look; line: Line; /** share of the deepest the line weight cuts */ depth: number; /** hardest working share of the surface left plain */ bare: number; drop?: boolean; /** the art it was cut with, if any */ art?: KeptArt };
+/** art as a saved recipe holds it: its name, and its ink one bit a pixel, set where it cuts, as base64 so it goes through JSON */
+export type KeptArt = Omit<Art, 'ink'> & { name: string; ink: string };
+export function keepArt({ ink, ...a }: Art & { name: string }): KeptArt {
+  const bits = new Uint8Array(Math.ceil(ink.length / 8));
+  ink.forEach((v, i) => v > 127 && (bits[i >> 3] |= 1 << (i & 7)));
+  return { ...structuredClone(a), ink: btoa(String.fromCharCode(...bits)) };
+}
+export function artOf({ ink, ...a }: KeptArt): Art & { name: string } {
+  const bits = Uint8Array.from(atob(ink), (c) => c.charCodeAt(0));
+  return { ...structuredClone(a), ink: Uint8Array.from({ length: a.px * a.px }, (_, i) => (bits[i >> 3] >> (i & 7)) & 1 ? 255 : 0) };
+}
 
 /** mm by line weight: the line at its thinnest and widest, the wall left between two, the cut's depth, a bone cell across, the longest edge of the surface it is drawn on. Each is sized so that its thinnest line and wall still print on the machines that weight is for */
 const WEIGHT: Record<Line, { thin: number; wide: number; land: number; deep: number; cell: number; skin: number }> = {
