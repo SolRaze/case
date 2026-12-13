@@ -6,7 +6,8 @@ import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT,
 import { buildLogo, buildPlay, buildRugged, buildShirt } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
-import { built, exportStl, FEATURED, isSet, load, loadMy, loadTemplates, MY, partSolid, placing, saveTemplates, seat, seedFeatured, SINK, solid, type Template } from './cases';
+import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { built, dropImport, exportStl, FEATURED, IMPORT, isSet, keepImport, load, loadMy, loadTemplates, MY, partSolid, placing, saveTemplates, seat, seedFeatured, SINK, solid, type Template } from './cases';
 import { STEPS, combine, opsKey, partList, type Move, type Moves, type Op, type Part } from './parts';
 import { inkLayer } from './ink';
 import * as sfx from './sound';
@@ -239,7 +240,7 @@ const front = theme.front.map((f) => {
 // the built styles and part sets; the parts of each set, read once; the starts edit offers in its first row
 let styles: string[] = [];
 const setParts = new Map<string, Part[]>();
-type Look = Pick<Template, 'style' | 'ops' | 'moves'>;
+type Look = Pick<Template, 'style' | 'ops' | 'moves' | 'cut'>;
 const copyLook = (l: Look): Look => ({ style: l.style, ops: l.ops && { ...l.ops }, moves: l.moves && { ...l.moves } });
 let starts: { name: string; look: Look }[] = [];
 /** finished designs kept out of the start row: A on it steps through them */
@@ -257,13 +258,19 @@ function myVers(t: Look) {
   return Object.fromEntries(Object.keys(t.ops ?? {}).flatMap((n) => (my[n] && t.ops![n] !== 'off' ? [[n, my[n].version]] : [])));
 }
 const keyOf = (t: Look) =>
-  isSet(t.style) ? `${t.style}|${opsKey(t.ops, [...(setParts.get(t.style) ?? []), ...myList()], t.moves)}|${JSON.stringify(myVers(t))}` : t.style;
+  t.cut ? t.cut : isSet(t.style) ? `${t.style}|${opsKey(t.ops, [...(setParts.get(t.style) ?? []), ...myList()], t.moves)}|${JSON.stringify(myVers(t))}` : t.style;
 const sameLook = (a: Look, b: Look) => a.style === b.style && keyOf(a) === keyOf(b);
+/** an engraved case, kept whole in case.imports */
+async function cutCase(ref: string) {
+  const s = await partSolid('', ref);
+  if (!s) throw new Error('missing');
+  return toCreasedNormals(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(s.pos, 3)).setIndex(new THREE.BufferAttribute(s.idx, 1)), Math.PI / 6);
+}
 /** a design's case; lane 'edit' replaces the queued solve it overtakes, which then rejects and leaves the cache */
 function caseOf(t: Look, lane?: string) {
   const k = keyOf(t);
   if (!geos.has(k)) {
-    const p = isSet(t.style) ? combine(card.id, t.style, t.ops ?? {}, t.moves ?? {}, lane, myVers(t)) : load(card.id, t.style);
+    const p = t.cut ? cutCase(t.cut) : isSet(t.style) ? combine(card.id, t.style, t.ops ?? {}, t.moves ?? {}, lane, myVers(t)) : load(card.id, t.style);
     p.catch(() => geos.delete(k));
     geos.set(k, p);
     if (geos.size > GEOS) geos.delete(geos.keys().next().value!);
@@ -400,7 +407,7 @@ const shown = () => ringList().map(itemOf);
 /** the picked design's index in store.list, -1 with none */
 const tpl = () => store.list.indexOf(edited()[ring]);
 /** a look's start name; a part set's look that is no start is custom */
-const lookName = (t: Look) => [...starts, ...creations].find((s) => sameLook(s.look, t))?.name ?? (isSet(t.style) ? S.custom : styleName(t.style));
+const lookName = (t: Look) => [...starts, ...creations].find((s) => sameLook(s.look, { ...t, cut: undefined }))?.name ?? (isSet(t.style) ? S.custom : styleName(t.style));
 /** a design's name on screen: its look's, numbered when designs share it */
 function designName(t: Template) {
   const n = lookName(t);
@@ -750,18 +757,18 @@ const ink$ = (tag: string, s: string, cls = '') => {
 const bed = playground({ scene, camera, paint, leave, ink: ink$, hour: (h) => ((pin = h), relight()), finish });
 const rug = rugged({ scene, camera, paint, leave, ink: ink$, finish, phones });
 /** the open tool: the playground or the rugged builder */
-let play = bed;
+let play: Omit<typeof bed, 'engrave'> = bed;
 seedFeatured().then(paint, () => {});
 
-type Row = [id: 'new' | 'edit' | 'copy' | 'print' | 'delete' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
+type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
 /** the command list's rows and whether each can be picked; detail works on the worn design, cases on the picked one */
 function rows(): Row[] {
   const has = shown().length > 0;
   if (menu === 1 && view === 'detail')
     return store.worn >= 0
-      ? [['copy', S.copy, true], ['delete', S.delete, true]]
+      ? [['engrave', S.engrave, true], ['copy', S.copy, true], ['delete', S.delete, true]]
       : [['new', S.new, starts.length > 0]];
-  if (menu === 1) return [['edit', S.edit, has], ['copy', S.copy, has], ['print', theme.order ? S.print : S.exportStl, has], ['delete', S.delete, has]];
+  if (menu === 1) return [['edit', S.edit, has], ['engrave', S.engrave, has], ['copy', S.copy, has], ['print', theme.order ? S.print : S.exportStl, has], ['delete', S.delete, has]];
   if (menu === 2) return [['export', S.export, true], ['order', S.order, !!theme.order]];
   if (menu === 5) return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true]];
   return [];
@@ -1331,6 +1338,59 @@ function leave() {
   }, 180);
 }
 
+/** Engrave: the picked design, plain again, on the playground's bed; what comes back is kept with the design */
+async function engraveCase(t: Template) {
+  const home = view;
+  busy = true;
+  fade.style.transition = 'opacity 180ms linear';
+  fade.style.opacity = '1';
+  const swap = (to: () => void) => {
+    busy = false;
+    to();
+    camera.position.copy(camAt());
+    lift(300);
+    paint();
+  };
+  try {
+    const g = mergeVertices(new THREE.BufferGeometry().setAttribute('position', (await caseOf({ ...t, cut: undefined })).getAttribute('position')), 1e-4);
+    const solid = { pos: Float32Array.from(g.getAttribute('position').array), idx: Uint32Array.from(g.index!.array) };
+    await new Promise((r) => setTimeout(r, 180));
+    swap(() => {
+      for (const it of shown()) it.opacity = 0;
+      menu = 0;
+      view = 'play';
+      play = bed;
+      bed.enter();
+      bed.engrave(solid, t.engraved, (r) => {
+        void (async () => {
+          if (r) {
+            const ref = `${IMPORT}cut-${Date.now().toString(36)}`, was = t.cut;
+            await keepImport(ref, r.solid);
+            (t.cut = ref), (t.engraved = r.recipe), (t.edited = new Date().toISOString());
+            delete t.printed;
+            if (was) dropImport(was).catch(() => {});
+            dropItem(t);
+            saveTemplates(store);
+            ring = Math.max(edited().indexOf(t), 0);
+          }
+        })()
+          .catch(() => sfx.cancel())
+          .then(() => {
+            bed.exit();
+            view = home;
+            if (home === 'detail') (menu = 1), (cmd = 0), wear(store.list[store.worn]);
+            else tryOn();
+            camera.position.copy(camAt());
+            paint();
+          });
+      });
+    });
+  } catch {
+    sfx.cancel();
+    swap(() => {});
+  }
+}
+
 /** Export: the picked design goes on the phone, blows away and downloads */
 function print() {
   const i = tpl();
@@ -1369,6 +1429,7 @@ function remove() {
   if (store.worn === i) store.worn = -1;
   else if (store.worn > i) store.worn--;
   dropItem(t);
+  if (t.cut) dropImport(t.cut).catch(() => {});
   saveTemplates(store);
   menu = 0;
   ring = clamp(ring, 0, Math.max(shown().length - 1, 0));
@@ -1509,6 +1570,7 @@ function command(k: Press) {
   const t = store.list[i];
   if (r[0] === 'new') startEdit(starts[0].look, -1);
   else if (r[0] === 'edit') startEdit(t, i);
+  else if (r[0] === 'engrave') return void engraveCase(t);
   else if (r[0] === 'copy') startEdit(t, -1);
   else if (r[0] === 'print' && !theme.order) print();
   else if (r[0] === 'print' || r[0] === 'delete') {
@@ -1715,6 +1777,8 @@ function press(k: Press) {
       sfx.confirm();
       const old = store.list[editing];
       const t: Template = { ...old, style: draft.style, ops: draft.ops, moves: draft.moves, edited: new Date().toISOString() };
+      // the engraving was cut from the old parts: new ones start plain, unchanged ones keep it
+      if (old?.cut && keyOf({ ...old, cut: undefined }) !== keyOf({ ...t, cut: undefined })) delete t.cut, delete t.engraved;
       if (old && !sameLook(old, t)) delete t.printed;
       if (old) {
         dropItem(old);

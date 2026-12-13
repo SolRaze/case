@@ -72,7 +72,7 @@ function loadSaved(): Saved {
   return { knobs: {} };
 }
 
-export function rugged(d: Deps): ReturnType<typeof playground> {
+export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> {
   const saved = loadSaved();
   const save = () => localStorage.setItem(KEY, JSON.stringify(saved));
   /** the most of a mechanism the model has room for, read off the model alone so no knob changes it */

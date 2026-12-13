@@ -6,6 +6,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import styles from '../../styles.json';
 import type { Move, Moves, Op } from './parts';
+import type { Recipe } from './engrave';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -105,6 +106,7 @@ export function seat({ pos, idx }: Solid, min: number[], max: number[]): Solid {
 /** parts shipped in public/featured as <slug>.stl, lying flat with z their thin axis: the playground's palette adds them, and each is seeded once as a saved part; twin names a set part of the same shape, which edit lists in its place;
  * face is the file axis the shelf icon shows toward the viewer, for a part with no thin side (0 x, 1 y, 2 z) */
 export const FEATURED: { slug: string; name: string; twin?: string; face?: number }[] = [
+  { slug: 'knuckle-plain', name: 'Plain knuckle' }, // sol, cad out/playground/knuckle-gta.stl
   { slug: 'mcknuckle', name: 'McKnuckle' }, // MehTechArt, printables.com/model/1327313, CC BY-NC-SA
   { slug: 'knuckle-duster', name: 'Knuckle duster' }, // Picanto, printables.com/model/298271, CC BY
   { slug: 'ar-knuckle', name: 'AR knuckle' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
@@ -173,7 +175,8 @@ export async function load(phone: string, style: string) {
 }
 
 /** a design the user saved from edit: a style, and on a part set the parts switched off their parts.json op; several may share a style */
-export type Template = { style: string; edited?: string; printed?: string; ops?: Record<string, Op>; moves?: Moves };
+/** cut names the engraved case in case.imports, shown in place of the parts it was made from; engraved is how, to take it up again */
+export type Template = { style: string; edited?: string; printed?: string; ops?: Record<string, Op>; moves?: Moves; cut?: string; engraved?: Recipe };
 /** worn: the index of the design on the phone, -1 bare; cur is unused and kept for stored data */
 export type Templates = { cur: number; worn: number; list: Template[] };
 const KEY = 'case.templates';

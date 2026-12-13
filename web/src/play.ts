@@ -7,6 +7,8 @@ import { dropImport, exportStl, FEATURED, IMPORT, keepImport, loadMy, MY, partSo
 import * as sfx from './sound';
 import { fromHour } from './sky';
 import { rough, type Finish } from './phone';
+import { cutter, plain } from './cut';
+import type { Recipe } from './engrave';
 
 export type Key = 'a' | 'b' | 'y' | 'x' | 'l' | 'r' | 'zl' | 'zr' | 'plus' | 'r3';
 /** the d-pad, drawn in the bar where it steps the held piece */
@@ -75,7 +77,8 @@ function stlGeo(ref: string) {
   return stlGeos.get(ref)!;
 }
 
-type Bench = { name: string; pieces: Piece[] };
+/** plain and engraved: the pieces before Engrave joined them into one cut part, and how it was cut, so Engrave opens on them again */
+type Bench = { name: string; pieces: Piece[]; plain?: Piece[]; engraved?: Recipe };
 const BENCH = 'case.bench';
 const copy = (p: Piece): Piece => ({ ...p, pos: [...p.pos], rot: [...p.rot], size: [...p.size] });
 function loadBench(): Bench {
@@ -95,7 +98,7 @@ export function playground(d: Deps) {
   let bench = loadBench();
   const save = () => localStorage.setItem(BENCH, JSON.stringify(bench));
   // browse is the bench's pieces, shelf the parts to add; menu holds what acts on the whole bench and goes back to where it opened
-  let mode: 'browse' | 'menu' | 'held' | 'name' | 'shelf' | 'light' = 'browse';
+  let mode: 'browse' | 'menu' | 'held' | 'name' | 'shelf' | 'light' | 'engrave' = 'browse';
   let from: 'browse' | 'shelf' = 'browse';
   let hour = 9; // light: the hour pinned on the field
   let sel = 0; // browse: the pieces, then the actions
@@ -403,12 +406,48 @@ export function playground(d: Deps) {
   /** a tap on the shelf, in view fractions -1 to 1: an icon picks, the picked one is A */
   const tapRay = new THREE.Raycaster();
   tapRay.layers.set(1);
+  // Engrave: cut.ts has the page while mode is 'engrave'; given is a case handed over by main.ts, and who gets it back
+  const cut = cutter({ world, paint: d.paint, ray: (x, y) => (x || y ? tapRay.setFromCamera(new THREE.Vector2(x, y), d.camera) : tapRay.set(d.camera.position, pivot.position.clone().sub(d.camera.position).normalize()), tapRay) });
+  let given: ((r: { solid: Mesh; recipe: Recipe } | null) => void) | null = null;
+  /** the bench as one solid, or the pieces it was before it was last engraved */
+  async function engraveBench() {
+    const whole = bench.plain && bench.pieces.length === 1 && bench.pieces[0].ref?.startsWith(`${IMPORT}engraved-`);
+    const pieces = whole ? bench.plain! : bench.pieces;
+    const m = await solveWith(pieces, false);
+    if (!shown || mode !== 'browse') return;
+    if (!whole) delete bench.plain, delete bench.engraved;
+    bench = { ...bench, plain: pieces.map(copy) };
+    mode = 'engrave';
+    cut.start(m, new THREE.Matrix4(), bench.engraved ?? plain());
+    d.paint();
+  }
+  async function keepCut({ pos, idx }: Mesh, recipe: Recipe) {
+    if (given) return finish({ solid: { pos, idx }, recipe });
+    const b = new THREE.Box3().setFromArray(pos), mid = b.getCenter(new THREE.Vector3()), at = pos.slice();
+    for (let i = 0; i < at.length; i++) at[i] -= mid.getComponent(i % 3);
+    const ref = `${IMPORT}engraved-${Date.now().toString(36)}`;
+    await keepImport(ref, { pos: at, idx });
+    bench = { ...bench, engraved: recipe, pieces: [{ kind: 'stl', ref, pos: mid.toArray(), rot: [0, 0, 0], size: b.getSize(new THREE.Vector3()).toArray(), op: 'join', blend: 0 }] };
+    sel = 0;
+    cut.stop();
+    mode = 'browse';
+    syncGhosts();
+    solve();
+    d.paint();
+  }
+  const finish = (r: Parameters<NonNullable<typeof given>>[0]) => {
+    const g = given;
+    given = null;
+    cut.stop();
+    g?.(r);
+  };
   const iconAt = (x: number, y: number) => {
     tapRay.setFromCamera(new THREE.Vector2(x, y), d.camera);
     const hit = tapRay.intersectObjects(icons.map((it) => it.mesh))[0];
     return icons.findIndex((it) => it.mesh === hit?.object);
   };
   function tap(x: number, y: number) {
+    if (mode === 'engrave') return cut.tap(x, y);
     if (!shelfOn() || card) return;
     const i = iconAt(x, y);
     if (i < 0) return;
@@ -645,14 +684,16 @@ export function playground(d: Deps) {
   }
 
   // the menu: what acts on the whole bench; Light only where the theme lights by the hour
-  type Act = 'import' | 'save' | 'export' | 'light';
-  const ACTS: Act[] = ['import', 'save', 'export', ...(theme.sky ? (['light'] as const) : [])];
-  const actName: Record<Act, string> = { import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light };
+  type Act = 'engrave' | 'import' | 'save' | 'export' | 'light';
+  const ACTS: Act[] = ['engrave', 'import', 'save', 'export', ...(theme.sky ? (['light'] as const) : [])];
+  const actName: Record<Act, string> = { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light };
+  const needs = (a: Act) => a === 'engrave' || a === 'save' || a === 'export';
   /** what a menu row does; false when there is nothing for it to act on */
   function act(a: Act) {
-    if ((a === 'save' || a === 'export') && !bench.pieces.length) return false;
-    mode = from;
+    if (needs(a) && !bench.pieces.length) return false;
+    mode = a === 'engrave' ? 'browse' : from;
     if (a === 'import') file.click();
+    else if (a === 'engrave') void engraveBench().catch(() => sfx.cancel());
     else if (a === 'light') {
       const t = new Date();
       hour = Math.round((t.getHours() + t.getMinutes() / 60) * 2) / 2 % 24;
@@ -734,6 +775,16 @@ export function playground(d: Deps) {
       if (mode === 'menu') (mode = from), sfx.cancel();
       else if ((mode === 'browse' || mode === 'shelf') && !card) (from = mode), (mode = 'menu'), (item = 0), sfx.confirm();
       else return;
+      return d.paint();
+    }
+    if (mode === 'engrave') {
+      if (k === 'zl' || k === 'zr') return zoomBy(k === 'zr' ? 1.15 : 1 / 1.15), sfx.tick();
+      const r = cut.press(k);
+      if (r === 'back') {
+        if (given) return finish(null);
+        cut.stop();
+        mode = 'browse';
+      } else if (r) void keepCut(r.keep as Mesh, r.recipe).catch(() => sfx.cancel());
       return d.paint();
     }
     if (mode === 'held') {
@@ -876,6 +927,7 @@ export function playground(d: Deps) {
 
   function move(dx: number, dy: number) {
     oops = false;
+    if (mode === 'engrave') return cut.move(dx, dy);
     if (mode === 'held') {
       if (!nudge(dx, dy, 0)) return;
     } else if (mode === 'light') {
@@ -986,6 +1038,12 @@ export function playground(d: Deps) {
     // the part pops when a solve lands
     const pop = popAt >= 0 ? clamp((t - popAt) / 0.25, 0, 1) : 1;
     body.scale.setScalar(1 + 0.035 * Math.sin(Math.PI * pop));
+    // Engrave leaves the bed: the part alone, its middle in the view's, large
+    const close = mode === 'engrave';
+    for (const o of [body, plate, grid, volume]) o.visible = !close;
+    const { mid, big } = cut.stage();
+    world.position.set(close ? -mid.x * MM : 0, close ? -mid.z * MM : (-HEIGHT / 2) * MM, close ? mid.y * MM : 0);
+    if (close) pivot.scale.multiplyScalar(clamp((pt ? 230 : 250) / big, 0.6, 12)), cut.frame();
     orb.visible = mode === 'light';
     if (orb.visible) {
       const l = fromHour(hour);
@@ -1032,13 +1090,26 @@ export function playground(d: Deps) {
     const title = (s: string): [HTMLElement, boolean] => [li(d.ink('p', s, 'title')), false];
     const list = (names: string[], at: number, set: (i: number) => void) =>
       names.map((s, i): [HTMLElement, boolean] => [li(button(s, i === at, pick(i === at, () => set(i)))), i === at]);
+    if (mode === 'engrave')
+      return [
+        [li(d.ink('p', cut.status(), 'read')), false],
+        ...cut.rows().map((r): [HTMLElement, boolean] => {
+          const l = document.createElement('li');
+          const tapped = pick(r.on, r.pick);
+          const by = (n: number) => () => (r.step!(n), sfx.tick(), d.paint());
+          l.append(button(r.name, r.on, tapped, r.value ? 'name' : ''));
+          if (r.step) l.append(button('‹', r.on, by(-1), 'step'), button(r.value, r.on, tapped, 'value'), button('›', r.on, by(1), 'step'));
+          else if (r.value) l.append(button(r.value, r.on, tapped, 'value'));
+          return [l, r.on];
+        }),
+      ];
     if (mode === 'light') return [title(S.light), [li(d.ink('p', `${hhmm(hour)}  ${fromHour(hour).night ? S.moon : S.sun}`, 'read')), false]];
     if (mode === 'menu')
       return [
         title(S.menu),
-        // Save and Export dim with nothing on the bench
+        // Engrave, Save and Export dim with nothing on the bench
         ...list(ACTS.map((a) => actName[a]), item, (i) => (item = i)).map(([l, on], i): [HTMLElement, boolean] => {
-          if ((ACTS[i] === 'save' || ACTS[i] === 'export') && !bench.pieces.length) l.classList.add('off');
+          if (needs(ACTS[i]) && !bench.pieces.length) l.classList.add('off');
           return [l, on];
         }),
       ];
@@ -1112,6 +1183,7 @@ export function playground(d: Deps) {
         ['a', S.drop], ['b', S.cancel], ['y', S.tool], ['x', `${S.union}/${S.difference}`],
         ['l', ''], ['r', S.spin], ['zl', ''], ['zr', TOOLS[held!.tool] === 'size' ? S.size : S.lift],
       ];
+    if (mode === 'engrave') return cut.finished ? [['a', S.keepCut], ['b', S.back]] : [['left', ''], ['right', S.change], ['a', S.ok], ['b', S.back], ['x', S.mark], ['y', cut.onArt ? S.remove : S.clear]];
     if (mode === 'light') return [['left', ''], ['up', ''], ['down', ''], ['right', hhmm(hour), S.light], ['b', S.back]];
     if (mode === 'menu') return [['a', S.open], ['b', S.close]];
     if (mode === 'shelf') {
@@ -1144,6 +1216,7 @@ export function playground(d: Deps) {
       held = null;
       carry = null;
       mode = home();
+      given = null;
       sel = clamp(sel, 0, Math.max(bench.pieces.length - 1, 0));
       fillShelf();
       syncGhosts();
@@ -1153,11 +1226,22 @@ export function playground(d: Deps) {
       shown = pivot.visible = shelfRoot.visible = false;
       carry = null;
       if (mode === 'light') d.hour(null);
+      cut.stop();
+    },
+    /** a case from main.ts on the bed, its back up, to engrave; done gets the cut case in the case's own frame, or null */
+    engrave(solid: Mesh, recipe: Recipe | undefined, done: NonNullable<typeof given>) {
+      given = done;
+      mode = 'engrave';
+      const b = new THREE.Box3().setFromArray(solid.pos), c = b.getCenter(new THREE.Vector3());
+      const m = new THREE.Matrix4().makeRotationX(Math.PI).premultiply(new THREE.Matrix4().makeTranslation(-c.x, c.y, b.max.z));
+      for (const g of ghosts) g.visible = false;
+      cut.start(solid, m, recipe ?? plain(true));
     },
     get shown() {
       return shown;
     },
     title: (): [string, string] =>
+      mode === 'engrave' ? [S.engrave, given ? S.case : bench.name] :
       mode === 'shelf' && card === 0 && stock[row] ? [stock[row].name, S.shelf] : [mode === 'name' ? S.savePart : S.play, oops ? S.notSolid : running || queue.length ? S.loading : bench.name || (bench.pieces.length ? '' : S.emptyBench)],
     press,
     release,
