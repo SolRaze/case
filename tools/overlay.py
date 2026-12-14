@@ -10,8 +10,8 @@ Buttons, slots and the SIM tray are measured against their own outer contour: th
 drawn loop round the feature's centre, its size within 0.5 mm of the feature's,
 both ways (samples to the loop and loop to the feature). A keepout the sheet shows
 only as hatching is measured from the hatch ends to the feature. Samples inside a
-disc that the sheet draws over other lines (hall sensors, screw heads, a camera
-keepout, a marker circle) are skipped for every other feature of that view and counted.
+disc or stadium that the sheet draws over other lines (hall sensors, screw heads, a
+camera keepout, a marker circle) are skipped for every other feature of that view and counted.
 Overall sizes are read off the drawn lines under the rebuilt outline and set
 against the sheet's general tolerance, or shown as a plain difference when the
 sheet's tolerance field is empty.
@@ -74,7 +74,8 @@ def iphone_views(s, top, front, back, bottom, left, right, details):
 
 # detail origins set on: X detail A the front sensor keepout centre, E the camera
 # island centre, G the lightning opening centre; the 6, 6s and 7 sheets detail J the receiver
-# slot centre, A the rear camera centre, B the lightning opening centre
+# slot centre, A the rear camera centre (the 7 Plus the camera island centre), B the lightning
+# opening centre
 VIEWS = {
     "pdf/iphone-x.pdf": iphone_views(0.648474, 168.39, 158.54, 344.232, 316.9, 58.56, 280.0, {
         "front": ("detail A", 1.29695, (102.374, 59.706)),
@@ -100,6 +101,10 @@ VIEWS = {
         "front": ("detail J", 1.29188, (97.253, 50.184)),
         "back": ("detail A", 1.29188, (41.517, 361.512)),
         "bottom": ("detail B", 1.29188, (301.904, 272.201))}),
+    "pdf/iphone-7-plus.pdf": iphone_views(0.64594, 163.98, 156.631, 364.18, 321.426, 70.865, 289.334, {
+        "front": ("detail J", 1.29188, (101.604, 41.837)),
+        "back": ("detail A", 1.29188, (48.617, 338.324)),
+        "bottom": ("detail B", 1.29188, (307.707, 266.468))}),
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -112,7 +117,7 @@ VIEWS = {
 # features each sheet draws as hatching, with no outline or a dashed one
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
            "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
-           "pdf/iphone-7.pdf": {"connector keepout"}}
+           "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -162,7 +167,8 @@ def rect_sides(x0, x1, y0, y1, keep=0.0):
 # ---- builders: [(feature name, view, points, kind)], kind "line", "points", "contour"
 # (closed, against its own outer contour) or "contour sides" (two sides of an opening
 # whose length is not dimensioned, against the contour round it, sized across only);
-# hide: [(view, centre, diameter, feature name)] discs drawn over other lines in that view
+# hide: [(view, centre, diameter, feature name)] discs drawn over other lines in that view;
+# a centre may be two end centres, for a stadium
 
 def iphone(s, views):
     """Features of an se-3.json-shaped phone file. Features near the sensors, the
@@ -236,6 +242,13 @@ def iphone(s, views):
     ko = rc.get("turret", {}).get("keepout_diameters")
     if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
         hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))
+    tu = rc.get("turret", {})
+    if "camera_end_x_back" in tu:   # the keepout's camera end drawn round two centres, over the band edge
+        ends = [(x, tu["camera_end_center_y"]) for x in tu["camera_end_x_back"]]
+        name = "camera keepout, camera end, as a stadium"
+        add(name, near("back"), obround(((ends[0][0] + ends[1][0]) / 2, ends[0][1]),
+                                  ends[1][0] - ends[0][0] + ko["camera_end"], ko["camera_end"]))
+        hide.append(("back", ends, ko["camera_end"], name))
     mk = rc.get("note_8_marker")
     if mk:
         c = (mk["x_back"], mk["drawn_center_y"])
@@ -246,12 +259,14 @@ def iphone(s, views):
             add(key.replace("_", " "), near("back"), circle(xb(rc[key]["center"]), rc[key]["diameter"]))
     if "island" in rc:
         i = rc["island"]
-        add("camera island, as a stadium", near("back"), obround(xb(i["center"]), i["length"], i["width"], vertical=True))
+        v = i.get("axis", "y") == "y"   # long axis down the product unless given as x
+        ln, wd = i.get("drawn_length", i["length"]), i.get("drawn_width", i["width"])
+        add("camera island, as a stadium", near("back"), obround(xb(i["center"]), ln, wd, vertical=v))
         for k in ("inner", "outer"):
             o = rc.get("keepout", {}).get(k)
             if o:
                 add(f"camera keepout {k}, centred on the island", near("back"),
-                    obround(xb(i["center"]), o["length"], o["end_diameter"], vertical=True))
+                    obround(xb(i["center"]), o["length"], o["end_diameter"], vertical=v))
     for h in s.get("hall_sensors", []):
         if "drawn_diameter" in h:
             name = f"hall sensor {h['name']}"
@@ -572,8 +587,9 @@ def main():
         dev, at = sheet.measure(view, pts, kind)
         hidden = np.zeros(len(at), bool)
         for plane, c, dia, owner in hide:
-            if owner != name and view == plane:
-                hidden |= np.hypot(*(at - c).T) < dia / 2 + STEP
+            if owner != name and view == plane:   # c a centre, or the two end centres of a stadium
+                a, b = np.reshape(np.asarray(c, float), (-1, 2))[[0, -1]]
+                hidden |= dist(at, a[None], b[None]) < dia / 2 + STEP
         d.extend(dev[~hidden].tolist())
         p.extend(at[~hidden].tolist())
         n[0] += int(hidden.sum())
