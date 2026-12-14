@@ -79,6 +79,7 @@ iphone
 | iPhone 6 | [6.json](iphone/6.json) | 2022-01-07 | - |
 | iPhone 6s Plus | [6s-plus.json](iphone/6s-plus.json) | 2022-01-07 | - |
 | iPhone 6s | [6s.json](iphone/6s.json) | 2022-01-07 | - |
+| iPhone 7 | [7.json](iphone/7.json) | 2022-01-07 | - |
 | iPhone X | [x.json](iphone/x.json) | 2022-01-07 | - |
 
 mac

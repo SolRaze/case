@@ -10,8 +10,8 @@ Buttons, slots and the SIM tray are measured against their own outer contour: th
 drawn loop round the feature's centre, its size within 0.5 mm of the feature's,
 both ways (samples to the loop and loop to the feature). A keepout the sheet shows
 only as hatching is measured from the hatch ends to the feature. Samples inside a
-disc that the sheet draws over other lines (hall sensors, screw heads) are skipped
-for every other feature of that plane and counted.
+disc that the sheet draws over other lines (hall sensors, screw heads, a camera
+keepout, a marker circle) are skipped for every other feature of that view and counted.
 Overall sizes are read off the drawn lines under the rebuilt outline and set
 against the sheet's general tolerance, or shown as a plain difference when the
 sheet's tolerance field is empty.
@@ -73,7 +73,7 @@ def iphone_views(s, top, front, back, bottom, left, right, details):
 
 
 # detail origins set on: X detail A the front sensor keepout centre, E the camera
-# island centre, G the lightning opening centre; 6 and 6 Plus detail J the receiver
+# island centre, G the lightning opening centre; the 6, 6s and 7 sheets detail J the receiver
 # slot centre, A the rear camera centre, B the lightning opening centre
 VIEWS = {
     "pdf/iphone-x.pdf": iphone_views(0.648474, 168.39, 158.54, 344.232, 316.9, 58.56, 280.0, {
@@ -96,6 +96,10 @@ VIEWS = {
         "front": ("detail J", 1.31082, (99.760, 41.636)),
         "back": ("detail A", 1.31082, (47.642, 348.793)),
         "bottom": ("detail B", 1.31082, (311.154, 269.309))}),
+    "pdf/iphone-7.pdf": iphone_views(0.64594, 163.832, 155.528, 370.188, 311.042, 58.674, 279.953, {
+        "front": ("detail J", 1.29188, (97.253, 50.184)),
+        "back": ("detail A", 1.29188, (41.517, 361.512)),
+        "bottom": ("detail B", 1.29188, (301.904, 272.201))}),
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -107,7 +111,8 @@ VIEWS = {
 
 # features each sheet draws as hatching, with no outline or a dashed one
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
-           "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"}}
+           "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
+           "pdf/iphone-7.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -157,7 +162,7 @@ def rect_sides(x0, x1, y0, y1, keep=0.0):
 # ---- builders: [(feature name, view, points, kind)], kind "line", "points", "contour"
 # (closed, against its own outer contour) or "contour sides" (two sides of an opening
 # whose length is not dimensioned, against the contour round it, sized across only);
-# hide: [(plane, centre, diameter, feature name)] discs drawn over other lines
+# hide: [(view, centre, diameter, feature name)] discs drawn over other lines in that view
 
 def iphone(s, views):
     """Features of an se-3.json-shaped phone file. Features near the sensors, the
@@ -210,8 +215,8 @@ def iphone(s, views):
         add("display cutout floor", "front", line((x0 + r1, yb), (x1 - r1, yb)))
         add("display cutout walls", "front", line((x0, y0 - r0), (x0, yb + r1)) + line((x1, y0 - r0), (x1, yb + r1)))
     hb = s.get("home_button")
-    if hb:
-        add("home button", "front", circle(hb["center"], hb["diameter"]))
+    if hb:   # drawn_diameter, where given, is the ring the sheet draws
+        add("home button", "front", circle(hb["center"], hb.get("drawn_diameter", hb["diameter"])))
     fs = s.get("front_sensors", {})
     rs = fs.get("receiver_slot")
     if rs:
@@ -228,6 +233,14 @@ def iphone(s, views):
     rc = s.get("rear_camera", {})
     for f in rc.get("lenses", []):
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"]))
+    ko = rc.get("turret", {}).get("keepout_diameters")
+    if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
+        hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))
+    mk = rc.get("note_8_marker")
+    if mk:
+        c = (mk["x_back"], mk["drawn_center_y"])
+        add("note 8 marker", "back", circle(c, mk["drawn_diameter"]))
+        hide.append(("back", c, mk["drawn_diameter"], "note 8 marker"))
     for key in ("flash", "rear_mic"):
         if key in rc:
             add(key.replace("_", " "), near("back"), circle(xb(rc[key]["center"]), rc[key]["diameter"]))
@@ -262,7 +275,8 @@ def iphone(s, views):
     if sc:
         for x in sc["x"]:   # depth not dimensioned: the midplane, as the ports
             add("screws, at the midplane", "bottom", circle((x, -T / 2), sc["diameter"]))
-            hide.append(("bottom", (x, -T / 2), sc["diameter"], "screws, at the midplane"))
+            for v in {"bottom", near("bottom")}:   # drawn in the bottom view and its detail
+                hide.append((v, (x, -T / 2), sc["diameter"], "screws, at the midplane"))
     ln = be.get("lightning")
     if ln:
         x0, x1 = ln["opening_x"]
@@ -301,8 +315,12 @@ def iphone(s, views):
     st = s.get("sim_tray")
     if st:   # depth not dimensioned: the midplane; drawn_y, where given, is the drawn tray's ends
         y0, y1 = st.get("drawn_y", (st["center_y"] + st["length"] / 2, st["center_y"] - st["length"] / 2))
-        add("sim tray, as a stadium at the midplane", st["side"],
-            obround((-T / 2, (y0 + y1) / 2), y0 - y1, st["width"], vertical=True), "contour")
+        c = (-T / 2, (y0 + y1) / 2)
+        if "corner_radius" in st:
+            add("sim tray, as a rounded rectangle at the midplane", st["side"],
+                rounded_rect(c, y0 - y1, st["width"], st["corner_radius"], vertical=True), "contour")
+        else:
+            add("sim tray, as a stadium at the midplane", st["side"], obround(c, y0 - y1, st["width"], vertical=True), "contour")
     overall = [("width", W, "front", "outline, buttons and connector left out", 0),
                ("length", L, "front", "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
@@ -554,7 +572,7 @@ def main():
         dev, at = sheet.measure(view, pts, kind)
         hidden = np.zeros(len(at), bool)
         for plane, c, dia, owner in hide:
-            if owner != name and view.split(" ")[0] == plane:
+            if owner != name and view == plane:
                 hidden |= np.hypot(*(at - c).T) < dia / 2 + STEP
         d.extend(dev[~hidden].tolist())
         p.extend(at[~hidden].tolist())
