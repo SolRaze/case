@@ -77,6 +77,7 @@ iphone
 | iPhone SE (3rd generation) | [se-3.json](iphone/se-3.json) | 2022-04-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-se-3rd-generation.pdf |
 | iPhone 6 Plus | [6-plus.json](iphone/6-plus.json) | 2022-01-07 | - |
 | iPhone 6 | [6.json](iphone/6.json) | 2022-01-07 | - |
+| iPhone 6s Plus | [6s-plus.json](iphone/6s-plus.json) | 2022-01-07 | - |
 | iPhone 6s | [6s.json](iphone/6s.json) | 2022-01-07 | - |
 | iPhone X | [x.json](iphone/x.json) | 2022-01-07 | - |
 

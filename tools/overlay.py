@@ -92,6 +92,10 @@ VIEWS = {
         "front": ("detail J", 1.3109, (97.622, 43.793)),
         "back": ("detail A", 1.3109, (38.607, 372.931)),
         "bottom": ("detail B", 1.3109, (304.865, 261.141))}),
+    "pdf/iphone-6s-plus.pdf": iphone_views(0.65541, 165.3265, 157.87, 368.453, 319.569, 59.268, 292.513, {
+        "front": ("detail J", 1.31082, (99.760, 41.636)),
+        "back": ("detail A", 1.31082, (47.642, 348.793)),
+        "bottom": ("detail B", 1.31082, (311.154, 269.309))}),
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -103,7 +107,7 @@ VIEWS = {
 
 # features each sheet draws as hatching, with no outline or a dashed one
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
-           "pdf/iphone-6s.pdf": {"connector keepout"}}
+           "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -295,9 +299,10 @@ def iphone(s, views):
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
                 + line((cs["centre_z"] - w / 2, y + h), (cs["centre_z"] - w / 2, y - h)), "contour sides")
     st = s.get("sim_tray")
-    if st:   # depth not dimensioned: the midplane
+    if st:   # depth not dimensioned: the midplane; drawn_y, where given, is the drawn tray's ends
+        y0, y1 = st.get("drawn_y", (st["center_y"] + st["length"] / 2, st["center_y"] - st["length"] / 2))
         add("sim tray, as a stadium at the midplane", st["side"],
-            obround((-T / 2, st["center_y"]), st["length"], st["width"], vertical=True), "contour")
+            obround((-T / 2, (y0 + y1) / 2), y0 - y1, st["width"], vertical=True), "contour")
     overall = [("width", W, "front", "outline, buttons and connector left out", 0),
                ("length", L, "front", "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
