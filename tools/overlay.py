@@ -88,6 +88,10 @@ VIEWS = {
         "front": ("detail J", 1.31096, (99.891, 41.764)),
         "back": ("detail A", 1.31096, (33.664, 276.903)),
         "bottom": ("detail B", 1.31096, (311.241, 269.475))}),
+    "pdf/iphone-6s.pdf": iphone_views(0.65545, 165.176, 150.683, 368.482, 307.228, 52.413, 276.927, {
+        "front": ("detail J", 1.3109, (97.622, 43.793)),
+        "back": ("detail A", 1.3109, (38.607, 372.931)),
+        "bottom": ("detail B", 1.3109, (304.865, 261.141))}),
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -98,7 +102,8 @@ VIEWS = {
 
 
 # features each sheet draws as hatching, with no outline or a dashed one
-HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"}}
+HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
+           "pdf/iphone-6s.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
