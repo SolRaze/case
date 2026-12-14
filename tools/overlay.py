@@ -6,6 +6,12 @@ Each feature is rebuilt from the json alone (outline, circles, slots, ordinate
 points), placed in one view of the sheet and sampled every 0.1 mm. A sample's
 deviation is its distance to the closest drawn segment within 1.5 mm; the table
 gives the worst and the mean per feature, and where the worst sample sits.
+Buttons, slots and the SIM tray are measured against their own outer contour: the
+drawn loop round the feature's centre, its size within 0.5 mm of the feature's,
+both ways (samples to the loop and loop to the feature). A keepout the sheet shows
+only as hatching is measured from the hatch ends to the feature. Samples inside a
+disc that the sheet draws over other lines (hall sensors, screw heads) are skipped
+for every other feature of that plane and counted.
 Overall sizes are read off the drawn lines under the rebuilt outline and set
 against the sheet's general tolerance, or shown as a plain difference when the
 sheet's tolerance field is empty.
@@ -33,6 +39,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely import MultiLineString, Polygon
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -43,6 +50,10 @@ from phone import plan_outline, spline  # noqa: E402
 
 STEP = 0.1      # mm between samples
 WINDOW = 1.5    # mm round a feature in which drawn segments count
+SEARCH = 3.0    # mm round a feature's box in which its own contour is looked for
+REACH = 15.0    # mm along an opening's sides, which may hold more than one button
+GAP = 0.06      # mm, gaps a drawn contour may have and still close
+HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
 
 
 def iphone_views(s, top, front, back, bottom, left, right, details):
@@ -82,6 +93,10 @@ VIEWS = {
 }
 
 
+# features each sheet draws as hatching with no outline
+HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}}
+
+
 # ---- primitives, as point lists in a view's plane (mm)
 
 def line(a, b):
@@ -108,6 +123,16 @@ def obround(c, length, d, vertical=False):
     return [(c[0] + y, c[1] + x) if vertical else (c[0] + x, c[1] + y) for x, y in pts]
 
 
+def rounded_rect(c, length, width, r, vertical=False):
+    """Rectangle with corner radius r: length along its axis, width across."""
+    hx, hy = length / 2 - r, width / 2 - r
+    pts = [(cx + r * math.cos(a), cy + r * math.sin(a))
+           for cx, cy, a0 in ((hx, hy, 0), (-hx, hy, math.pi / 2), (-hx, -hy, math.pi), (hx, -hy, 1.5 * math.pi))
+           for a in np.linspace(a0, a0 + math.pi / 2, max(4, int(math.pi / 2 * r / STEP)))]
+    pts = path(pts, closed=True)
+    return [(c[0] + y, c[1] + x) if vertical else (c[0] + x, c[1] + y) for x, y in pts]
+
+
 def rect_sides(x0, x1, y0, y1, keep=0.0):
     """The four sides of a box, each cut back by keep at both ends so an undimensioned
     corner radius is left out."""
@@ -116,13 +141,16 @@ def rect_sides(x0, x1, y0, y1, keep=0.0):
             + line((x0, y0 + keep), (x0, y1 - keep)) + line((x1, y0 + keep), (x1, y1 - keep)))
 
 
-# ---- builders: [(feature name, view, points, kind)], kind "line" or "points"
+# ---- builders: [(feature name, view, points, kind)], kind "line", "points", "contour"
+# (closed, against its own outer contour) or "contour sides" (two sides of an opening
+# whose length is not dimensioned, against the contour round it, sized across only);
+# hide: [(plane, centre, diameter, feature name)] discs drawn over other lines
 
 def iphone(s, views):
     """Features of an se-3.json-shaped phone file. Features near the sensors, the
     camera and the connector go in the sheet's enlarged view of that plane where it
     has one."""
-    b, out = s["body"], []
+    b, out, hide = s["body"], [], []
     W, L, T = b["width"], b["length"], b["thickness"]
     add = lambda name, view, pts, kind="line": out.append((name, view, pts, kind))
     near = lambda plane: plane + " detail" if plane + " detail" in views else plane
@@ -198,6 +226,11 @@ def iphone(s, views):
             if o:
                 add(f"camera keepout {k}, centred on the island", near("back"),
                     obround(xb(i["center"]), o["length"], o["end_diameter"], vertical=True))
+    for h in s.get("hall_sensors", []):
+        if "drawn_diameter" in h:
+            name = f"hall sensor {h['name']}"
+            add(name, "back", circle(xb(h["center"]), h["drawn_diameter"]))
+            hide.append(("back", xb(h["center"]), h["drawn_diameter"], name))
     wc = s.get("wireless_charging")
     if wc:
         add("wireless charging", "back", circle((W - wc["center_x"], wc["center_y"]), wc["diameter"]))
@@ -216,13 +249,16 @@ def iphone(s, views):
     if sc:
         for x in sc["x"]:   # depth not dimensioned: the midplane, as the ports
             add("screws, at the midplane", "bottom", circle((x, -T / 2), sc["diameter"]))
+            hide.append(("bottom", (x, -T / 2), sc["diameter"], "screws, at the midplane"))
     ln = be.get("lightning")
     if ln:
         x0, x1 = ln["opening_x"]
         add("lightning opening", near("bottom"), obround(((x0 + x1) / 2, ln["opening_centre_z"]), x1 - x0, ln["opening_height"]))
         k = ln["recommended_connector_keepout"]
         if "center_x" in k:
-            add("connector keepout", near("bottom"), obround((k["center_x"], -k["center_z_from_front"]), k["width"], k["height"]))
+            c = (k["center_x"], -k["center_z_from_front"])
+            add("connector keepout", near("bottom"), rounded_rect(c, k["width"], k["height"], k["corner_radius"])
+                if "corner_radius" in k else obround(c, k["width"], k["height"]))
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))
@@ -236,21 +272,27 @@ def iphone(s, views):
     for bt in s.get("buttons", []):
         name, y = bt["name"].replace("_", " "), bt["center_y"]
         if bt["name"] == "ring_silent_switch":
-            z0, z1 = [-v for v in cs["switch"]["slot_z_from_face"]]
-            add(f"{name} slot, as a stadium", bt["side"], obround(((z0 + z1) / 2, y), bt["length"], z0 - z1, vertical=True))
+            sw = cs["switch"]
+            z0, z1 = [-v for v in sw["slot_z_from_face"]]
+            c = ((z0 + z1) / 2, y)
+            if "slot_corner_radius" in sw:
+                add(f"{name} slot", bt["side"], rounded_rect(c, bt["length"], z0 - z1, sw["slot_corner_radius"], vertical=True), "contour")
+            else:
+                add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
         elif "width_across_thickness" in cs:
-            add(f"{name}, as a stadium", bt["side"], obround((cs["centre_z"], y), bt["length"], w, vertical=True))
+            add(f"{name}, as a stadium", bt["side"], obround((cs["centre_z"], y), bt["length"], w, vertical=True), "contour")
         else:   # the width is the opening's, the length the button's: the opening's sides only
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
-                + line((cs["centre_z"] - w / 2, y + h), (cs["centre_z"] - w / 2, y - h)))
+                + line((cs["centre_z"] - w / 2, y + h), (cs["centre_z"] - w / 2, y - h)), "contour sides")
     st = s.get("sim_tray")
     if st:   # depth not dimensioned: the midplane
-        add("sim tray, as a stadium at the midplane", st["side"], obround((-T / 2, st["center_y"]), st["length"], st["width"], vertical=True))
+        add("sim tray, as a stadium at the midplane", st["side"],
+            obround((-T / 2, st["center_y"]), st["length"], st["width"], vertical=True), "contour")
     overall = [("width", W, "front", "outline, buttons and connector left out", 0),
                ("length", L, "front", "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
-    return out, overall
+    return out, overall, hide
 
 
 def airtag(s, views):
@@ -275,7 +317,7 @@ def airtag(s, views):
     out.append(("dome top at the axis, side view", "side", line((D / 2 - 1, H), (D / 2 + 1, H)), "line"))
     overall = [("diameter", D, "bottom", f"bottom view circle {D:.2f}", 0),
                ("height", H, "side", ("bottom at the axis, side view", "dome top at the axis, side view"), 1)]
-    return out, overall
+    return out, overall, []
 
 
 BUILDERS = {"iphone": iphone, "airtag": airtag}
@@ -319,6 +361,68 @@ class Sheet:
         out = dist(q, a, b) / self.scale(view)
         out[out > WINDOW] = np.inf
         return out
+
+    def own_contour(self, view, pts, axes, reach=(SEARCH, SEARCH)):
+        """The outer loop the sheet draws round a feature, as plane points: drawn segments
+        wholly inside the feature's box widened by reach, grouped by shared endpoints;
+        of the groups round the feature's centre whose size on axes is within 0.5 mm of
+        the feature's, the largest; its outermost edge. None when no group qualifies."""
+        p = np.asarray(pts, float)
+        lo, hi = p.min(0), p.max(0)
+        c, pad = (lo + hi) / 2, np.array(reach)
+        a, b = self.to_plane(view, self.a), self.to_plane(view, self.b)
+        k = np.where((np.minimum(a, b) >= lo - pad).all(1) & (np.maximum(a, b) <= hi + pad).all(1))[0]
+        segs = [("l", tuple(self.a[i]), tuple(self.b[i])) for i in k]
+        if not segs:
+            return None
+        _, index = geom.components(segs)
+        group = np.array([index[geom._key(s[1])] for s in segs])
+        best = None
+        for g in np.unique(group):
+            m = k[group == g]
+            q = np.vstack([a[m], b[m]])
+            size = q.max(0) - q.min(0)
+            if (q.min(0) < c).all() and (q.max(0) > c).all() and all(abs(size[i] - (hi - lo)[i]) <= 0.5 for i in axes):
+                if best is None or np.prod(size) > best[0]:
+                    best = (np.prod(size), m)
+        if best is None:
+            return None
+        m = best[1]
+        lines = MultiLineString([[tuple(u), tuple(v)] for u, v in zip(a[m], b[m])]).buffer(GAP)
+        lines = max(getattr(lines, "geoms", [lines]), key=lambda g: g.area)
+        inner = Polygon(lines.exterior).buffer(-GAP)
+        ring = max(getattr(inner, "geoms", [inner]), key=lambda g: g.area).exterior.segmentize(STEP)
+        return np.asarray(ring.coords)
+
+    def hatch_ends(self, view, pts):
+        """Ends of the 45 degree hatch lines within the window of a feature, plane mm."""
+        p = np.asarray(pts, float)
+        lo, hi = p.min(0) - WINDOW, p.max(0) + WINDOW
+        a, b = self.to_plane(view, self.a), self.to_plane(view, self.b)
+        d = b - a
+        angle = np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 90
+        k = ((np.minimum(a, b) >= lo).all(1) & (np.maximum(a, b) <= hi).all(1)
+             & (np.hypot(d[:, 0], d[:, 1]) >= HATCH) & (abs(angle - 45) < 2))
+        return np.vstack([a[k], b[k]])
+
+    def measure(self, view, pts, kind):
+        """Deviations in mm and where each was taken, plane points, by kind."""
+        p = np.asarray(pts, float)
+        if kind in ("line", "points"):
+            return self.deviation(view, p), p
+        closed = np.vstack([p, p[:1]])
+        if kind == "hatch":
+            ends = self.hatch_ends(view, p)
+            d = dist(ends, closed[:-1], closed[1:])
+            return d[d <= WINDOW], ends[d <= WINDOW]
+        sides = kind == "contour sides"
+        ring = self.own_contour(view, p, (0,) if sides else (0, 1), (SEARCH, REACH) if sides else (SEARCH, SEARCH))
+        if ring is None:
+            return np.full(len(p), np.inf), p
+        d = dist(p, ring[:-1], ring[1:])
+        if sides:
+            return d, p
+        return np.concatenate([d, dist(ring, closed[:-1], closed[1:])]), np.vstack([p, ring])
 
     def extent(self, view, pts, axis):
         """Size along a plane axis of the drawn lines under the samples: each sample's
@@ -394,7 +498,8 @@ def main():
     if src not in VIEWS or path.parent.name not in BUILDERS:
         sys.exit(f"no view frames for {src} or no builder for ref/{path.parent.name} yet")
     views = VIEWS[src]
-    feats, overall = BUILDERS[path.parent.name](s, views)
+    feats, overall, hide = BUILDERS[path.parent.name](s, views)
+    feats = [(n, v, p, "hatch" if n in HATCHED.get(src, ()) else k) for n, v, p, k in feats]
     if args.shift:
         name, dx, dy = args.shift[0], float(args.shift[1]), float(args.shift[2])
         assert any(f[0] == name for f in feats), f"no feature named {name}"
@@ -416,12 +521,22 @@ def main():
 
     rows, worst = {}, []
     for name, view, pts, kind in feats:
-        d, p = rows.setdefault((name, view), ([], []))
-        d.extend(sheet.deviation(view, pts).tolist())
-        p.extend(pts)
+        d, p, n = rows.setdefault((name, view), ([], [], [0]))
+        dev, at = sheet.measure(view, pts, kind)
+        hidden = np.zeros(len(at), bool)
+        for plane, c, dia, owner in hide:
+            if owner != name and view.split(" ")[0] == plane:
+                hidden |= np.hypot(*(at - c).T) < dia / 2 + STEP
+        d.extend(dev[~hidden].tolist())
+        p.extend(at[~hidden].tolist())
+        n[0] += int(hidden.sum())
     print(f"\n{'feature':<48}{'view':<12}{'max':>7}{'mean':>7}  {'worst at':<17}samples")
-    for (name, view), (d, p) in rows.items():
+    for (name, view), (d, p, (hid,)) in rows.items():
         d = np.array(d)
+        if not len(d):
+            print(f"  {name:<46}{sheet.label[view]:<12}  nothing to measure")
+            worst.append((name, math.inf))
+            continue
         if np.isinf(d).all():
             print(f"  {name:<46}{sheet.label[view]:<12}  nothing drawn within {WINDOW} mm")
             worst.append((name, math.inf))
@@ -431,7 +546,8 @@ def main():
         at = p[int(fin.argmax())]
         over = "   over limit" if d.max() > limit else ""
         print(f"  {name:<46}{sheet.label[view]:<12}{fin.max():7.3f}{d[np.isfinite(d)].mean():7.3f}  "
-              f"{at[0]:7.2f} {at[1]:8.2f} {len(d)}" + (f", {miss} with nothing drawn near" if miss else "") + over)
+              f"{at[0]:7.2f} {at[1]:8.2f} {len(d)}" + (f", {miss} with nothing drawn near" if miss else "")
+              + (f", {hid} hidden" if hid else "") + over)
         worst.append((name, float(d.max())))
     bad = [n for n, v in worst if v > limit]
     print(f"\nlimit {limit} mm ({'sheet tolerance' if tol is not None else '--limit, the sheet has none'}); "
