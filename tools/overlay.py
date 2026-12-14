@@ -75,7 +75,8 @@ def iphone_views(s, top, front, back, bottom, left, right, details):
 # detail origins set on: X detail A the front sensor keepout centre, E the camera
 # island centre, G the lightning opening centre; the 6, 6s and 7 sheets detail J the receiver
 # slot centre, A the rear camera centre (the 7 Plus the camera island centre), B the lightning
-# opening centre
+# opening centre; the 8 detail A the receiver slot centre, C the rear camera centre, F the
+# lightning opening centre
 VIEWS = {
     "pdf/iphone-x.pdf": iphone_views(0.648474, 168.39, 158.54, 344.232, 316.9, 58.56, 280.0, {
         "front": ("detail A", 1.29695, (102.374, 59.706)),
@@ -101,6 +102,10 @@ VIEWS = {
         "front": ("detail J", 1.29188, (97.253, 50.184)),
         "back": ("detail A", 1.29188, (41.517, 361.512)),
         "bottom": ("detail B", 1.29188, (301.904, 272.201))}),
+    "pdf/iphone-8.pdf": iphone_views(0.64845, 163.448, 149.108, 364.598, 311.208, 51.997, 273.994, {
+        "front": ("detail A", 1.2969, (106.2315, 42.8877)),
+        "back": ("detail C", 1.2969, (33.9476, 349.6664)),
+        "bottom": ("detail F", 1.2969, (301.9661, 266.1896))}),
     "pdf/iphone-7-plus.pdf": iphone_views(0.64594, 163.98, 156.631, 364.18, 321.426, 70.865, 289.334, {
         "front": ("detail J", 1.29188, (101.604, 41.837)),
         "back": ("detail A", 1.29188, (48.617, 338.324)),
@@ -117,7 +122,8 @@ VIEWS = {
 # features each sheet draws as hatching, with no outline or a dashed one
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
            "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
-           "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"}}
+           "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"},
+           "pdf/iphone-8.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -192,7 +198,8 @@ def iphone(s, views):
         spans.append(((None, -L), ((x0 + x1) / 2, (x1 - x0) / 2 + ln["opening_height"])))
     on = lambda p, edge, mid, half: (abs(p[0] - edge[0]) < 1e-6 and abs(p[1] - mid) < half if edge[1] is None
                                      else abs(p[1] - edge[1]) < 1e-6 and abs(p[0] - mid) < half)
-    ring = [p for p in path(plan_outline(spline(corner), W, L), closed=True)
+    traced = b["corner"].get("polyline")   # the corner traced off the drawing, where given
+    ring = [p for p in path(plan_outline(traced or spline(corner), W, L), closed=True)
             if not any(on(p, edge, *m) for edge, m in spans)]
     add("outline, buttons and connector left out", "front", ring)
     add("corner points", "front", corner, "points")
@@ -249,11 +256,12 @@ def iphone(s, views):
         add(name, near("back"), obround(((ends[0][0] + ends[1][0]) / 2, ends[0][1]),
                                   ends[1][0] - ends[0][0] + ko["camera_end"], ko["camera_end"]))
         hide.append(("back", ends, ko["camera_end"], name))
-    mk = rc.get("note_8_marker")
-    if mk:
-        c = (mk["x_back"], mk["drawn_center_y"])
-        add("note 8 marker", "back", circle(c, mk["drawn_diameter"]))
-        hide.append(("back", c, mk["drawn_diameter"], "note 8 marker"))
+    for key in ("note_8_marker", "compass"):
+        mk = rc.get(key)
+        if mk:
+            c, name = (mk["x_back"], mk.get("center_y", mk.get("drawn_center_y"))), key.replace("_", " ")
+            add(name, "back", circle(c, mk["drawn_diameter"]))
+            hide.append(("back", c, mk["drawn_diameter"], name))
     for key in ("flash", "rear_mic"):
         if key in rc:
             add(key.replace("_", " "), near("back"), circle(xb(rc[key]["center"]), rc[key]["diameter"]))
@@ -315,7 +323,7 @@ def iphone(s, views):
         name, y = bt["name"].replace("_", " "), bt["center_y"]
         if bt["name"] == "ring_silent_switch":
             sw = cs["switch"]
-            z0, z1 = [-v for v in sw["slot_z_from_face"]]
+            z0, z1 = [-v for v in sw.get("slot_z_drawn", sw["slot_z_from_face"])]   # the drawn slot, where given
             c = ((z0 + z1) / 2, y)
             if "slot_corner_radius" in sw:
                 add(f"{name} slot", bt["side"], rounded_rect(c, bt["length"], z0 - z1, sw["slot_corner_radius"], vertical=True), "contour")
