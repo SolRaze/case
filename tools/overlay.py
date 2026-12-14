@@ -73,8 +73,8 @@ def iphone_views(s, top, front, back, bottom, left, right, details):
 
 
 # detail origins set on: X detail A the front sensor keepout centre, E the camera
-# island centre, G the lightning opening centre; 6 detail J the receiver slot centre,
-# A the rear camera centre, B the lightning opening centre
+# island centre, G the lightning opening centre; 6 and 6 Plus detail J the receiver
+# slot centre, A the rear camera centre, B the lightning opening centre
 VIEWS = {
     "pdf/iphone-x.pdf": iphone_views(0.648474, 168.39, 158.54, 344.232, 316.9, 58.56, 280.0, {
         "front": ("detail A", 1.29695, (102.374, 59.706)),
@@ -84,6 +84,10 @@ VIEWS = {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
         "bottom": ("detail B", 1.31074, (305.03, 261.27))}),
+    "pdf/iphone-6-plus.pdf": iphone_views(0.65548, 165.414, 157.958, 368.541, 319.675, 59.243, 292.619, {
+        "front": ("detail J", 1.31096, (99.891, 41.764)),
+        "back": ("detail A", 1.31096, (33.664, 276.903)),
+        "bottom": ("detail B", 1.31096, (311.241, 269.475))}),
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -93,8 +97,8 @@ VIEWS = {
 }
 
 
-# features each sheet draws as hatching with no outline
-HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}}
+# features each sheet draws as hatching, with no outline or a dashed one
+HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)

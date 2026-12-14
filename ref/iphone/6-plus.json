@@ -1,0 +1,462 @@
+{
+  "product": "iPhone 6 Plus",
+  "source": {
+    "file": "pdf/iphone-6-plus.pdf",
+    "title": "44.31 iPhone 6 Plus",
+    "publisher": "Apple Inc.",
+    "sheet_date": "2022-01-07",
+    "title_block_date": "2015-09-09",
+    "revision": null,
+    "sheets": 1,
+    "page_label": "227",
+    "projection": "third angle",
+    "extracted_by": "vector outlines with no font, read off high zoom renders and checked against the drawn lines",
+    "extracted_on": "2026-12-14",
+    "url": null
+  },
+  "units": "mm",
+  "angle_units": "degrees",
+  "general_tolerance": null,
+  "general_tolerance_note": "title block tolerance field is empty",
+  "datum": {
+    "origin": "top-left corner of the product outline, viewed from the front",
+    "x": "+X toward the right edge; product spans x 0 .. 77.79",
+    "y": "-Y down the length; product spans y 0 .. -158.07",
+    "z": "z 0 at the front face; -Z into the body. Back face at z = -7.10",
+    "x_back": "back view: x from the back-left edge, x = 77.79 - x_back"
+  },
+  "body": {
+    "width": 77.79,
+    "length": 158.07,
+    "thickness": 7.1,
+    "edge_profile": {
+      "label": "detail G, PROFILE (ALL SIDES)",
+      "symmetric_about_midplane": true,
+      "frame": "[offset in from the side edge, z from the midplane toward that face]",
+      "front_half": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.44,
+          1.78
+        ],
+        [
+          1.07,
+          2.6
+        ],
+        [
+          2.23,
+          3.3
+        ],
+        [
+          4.37,
+          3.55
+        ]
+      ],
+      "back_half": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.44,
+          1.78
+        ],
+        [
+          1.07,
+          2.6
+        ],
+        [
+          2.23,
+          3.3
+        ],
+        [
+          4.37,
+          3.55
+        ]
+      ],
+      "x_offsets": {
+        "1X": 0.0,
+        "2X": [
+          0.44,
+          1.07,
+          2.23,
+          4.37
+        ]
+      },
+      "half_thickness": 3.55,
+      "note": "both halves printed the same; the coverglass leader points to the top half"
+    },
+    "corner": {
+      "type": "blend",
+      "source": "detail J, PROFILE (ALL FOUR CORNERS)",
+      "dimensioned_points": [
+        [
+          0.0,
+          -14.06
+        ],
+        [
+          0.1,
+          -10.31
+        ],
+        [
+          0.92,
+          -6.47
+        ],
+        [
+          3.11,
+          -3.11
+        ],
+        [
+          6.47,
+          -0.92
+        ],
+        [
+          10.32,
+          -0.1
+        ],
+        [
+          14.06,
+          -0.0
+        ]
+      ],
+      "dimensioned_points_note": "x row 0.00 0.10 0.92 3.11 6.47 10.32 14.06, y column 0.00 0.10 0.92 3.11 6.47 10.31 14.06 (2X 5.15 and 2X 9.61 in the same column locate sensors); each pair is a marked point on the drawn curve",
+      "disagreement": "the mirrored point is printed x 10.32 and y 10.31; the drawn curve passes x 10.306 at y 0.10 and y 10.408 at x 0.10. Both printed values kept",
+      "polyline": null,
+      "applies_to": "all four corners, mirrored"
+    },
+    "spline_to_flat": 4.37
+  },
+  "glass": {
+    "housing_to_coverglass": 0.95,
+    "rear_camera_turret_height": 0.67,
+    "rear_camera_turret_diameter": 7.66
+  },
+  "display": {
+    "active_area_width": 68.36,
+    "active_area_length": 121.54,
+    "side_to_active_area": 4.71
+  },
+  "home_button": {
+    "diameter": 10.9,
+    "center": [
+      38.89,
+      -148.31
+    ],
+    "from_bottom": 9.76,
+    "from_right": 38.9,
+    "keepout_cone_angle": 100.0,
+    "keepout_at_surface": 14.6,
+    "note": 5,
+    "center_note": "center x = 77.79 - 38.90, y = -(158.07 - 9.76)"
+  },
+  "buttons": [
+    {
+      "name": "ring_silent_switch",
+      "side": "left",
+      "top_y": -18.71,
+      "center_y": -21.515,
+      "length": 5.61,
+      "center_from": "top 18.71 plus half of 5.61",
+      "protrusion": 0.43
+    },
+    {
+      "name": "volume_up",
+      "side": "left",
+      "center_y": -35.48,
+      "length": 10.2,
+      "length_source": "2X 5.10",
+      "protrusion": 0.3
+    },
+    {
+      "name": "volume_down",
+      "side": "left",
+      "center_y": -48.09,
+      "length": 10.2,
+      "length_source": "2X 5.10",
+      "protrusion": 0.3
+    },
+    {
+      "name": "side_power",
+      "side": "right",
+      "center_y": -35.48,
+      "length": 10.2,
+      "length_source": "2X 5.10",
+      "protrusion": 0.3
+    }
+  ],
+  "button_cross_section": {
+    "opening_width": 2.8,
+    "centre_from_back": {
+      "left": 3.53,
+      "right": 3.55
+    },
+    "centre_z": -3.55,
+    "callouts": [
+      "2.80",
+      "3.53 on the left side view",
+      "2.80 and 3.55 on the right side view"
+    ],
+    "switch": {
+      "slot_z_from_face": [
+        2.57,
+        4.53
+      ],
+      "slot_corner_radius": 0.61,
+      "slot_z_note": "printed 2.57 and 4.53, both from the back face; 7.10 less each gives the same pair from the front"
+    },
+    "note": "2.80 spans the opening around both volume buttons and around the side button; 3.53 and 3.55 run from the back face to the opening's centre, drawn 3.549 on both sides"
+  },
+  "sim_tray": {
+    "side": "right",
+    "top_y": -55.8,
+    "center_y": -63.705,
+    "length": 15.81,
+    "width": 2.44,
+    "back_face_to_tray": 2.33,
+    "center_from": "top 55.80 plus half of 15.81",
+    "width_from": "the tray's outer lines run on below it, where 2.44 is printed between them; 2.33 runs from the back face to the tray"
+  },
+  "right_side_unlabelled": {
+    "width": 2.44,
+    "note": "printed 2.44 below the SIM tray, drawn y 71.67 .. 79.66 from the top, no label"
+  },
+  "bottom_edge": {
+    "frame": "x from the left edge, bottom view; z from the front face",
+    "audio_jack": {
+      "diameter": 4.05,
+      "center_x": 13.06,
+      "center_from_back": 3.55
+    },
+    "audio_jack_mating_keepout": {
+      "diameter": 6.5,
+      "requirement": "mating connector keepout area flush to body outward 14.0 mm"
+    },
+    "screws": {
+      "diameter": 1.6,
+      "count": 2,
+      "x": [
+        32.5,
+        45.29
+      ],
+      "x_note": "32.50 printed, the second is 12.79 further"
+    },
+    "lightning": {
+      "opening_x": [
+        34.55,
+        43.25
+      ],
+      "opening_width": 8.7,
+      "opening_height": 2.95,
+      "opening_top_from_front": 2.07,
+      "opening_centre_z": -3.545,
+      "opening_centre_z_from": "2.07 + 2.95 / 2",
+      "recommended_connector_keepout": {
+        "width": 13.65,
+        "height": 6.85,
+        "corner_radius": 3.4,
+        "corner_radius_count": 2,
+        "right_edge_to_body_edge": 32.07,
+        "lower_callout": 3.55,
+        "center_x": 38.895,
+        "center_z_from_front": 3.55,
+        "center_from": "x = 77.79 - 32.07 - 13.65 / 2; z = 7.10 less 3.55, the lower callout running from the back face to the keepout centre",
+        "requirement": "mating connector keepout area flush to body outward 14.0 mm"
+      }
+    },
+    "ports": {
+      "diameter": 1.6,
+      "count": 9,
+      "left_group": {
+        "count": 1,
+        "x_span": [
+          17.14,
+          18.74
+        ],
+        "center_x": 17.94,
+        "label": "bottom mic"
+      },
+      "right_group": {
+        "count": 8,
+        "x_span": [
+          50.74,
+          68.09
+        ],
+        "span": 17.35,
+        "right_edge_to_body_edge": 9.7,
+        "label": "speaker"
+      },
+      "x_span_note": "edge to edge of the outer holes: bottom mic 17.94 -+ 0.80; speaker 77.79 - 9.70 = 68.09, less 17.35",
+      "hole_top_from_front": 2.75,
+      "centre_z": -3.55,
+      "centre_z_from": "2.75 + 1.60 / 2",
+      "note": 2
+    }
+  },
+  "front_sensors": {
+    "frame": "detail J, x from the left edge, y down from the top",
+    "x_ordinates": [
+      28.25,
+      34.31,
+      38.9,
+      44.25
+    ],
+    "y_ordinates": [
+      5.15,
+      9.61
+    ],
+    "front_camera": {
+      "center": [
+        28.25,
+        -9.61
+      ],
+      "fov_at_surface": 2.96,
+      "fov_cone_angle": 71.0,
+      "keepout_cone_angle": 86.0,
+      "keepout_at_surface": 3.8
+    },
+    "als": {
+      "center": [
+        34.31,
+        -5.15
+      ],
+      "cone_angle": 120.0,
+      "at_surface": 3.85
+    },
+    "proximity": {
+      "center": [
+        38.9,
+        -5.15
+      ],
+      "cone_angle": 120.0,
+      "at_surface": 4.35
+    },
+    "receiver_slot": {
+      "width": 10.7,
+      "height": 1.2,
+      "right_end_x": 44.25,
+      "center_y": -9.61
+    },
+    "notes": [
+      2,
+      3,
+      4
+    ]
+  },
+  "rear_camera": {
+    "label": "back view, x from the back-left edge",
+    "lenses": [
+      {
+        "name": "rear_camera",
+        "diameter": 7.66,
+        "x_back": 14.03,
+        "center": [
+          63.76,
+          -7.2
+        ]
+      }
+    ],
+    "rear_mic": {
+      "diameter": 1.6,
+      "x_back": 20.99,
+      "center": [
+        56.8,
+        -7.2
+      ]
+    },
+    "flash": {
+      "diameter": 4.11,
+      "x_back": 26.09,
+      "center": [
+        51.7,
+        -7.2
+      ]
+    },
+    "turret": {
+      "turret_height": 0.67,
+      "keepout_height_above_surface": 1.4,
+      "camera_to_flash": 12.06,
+      "keepout_diameters": [
+        8.28,
+        9.71
+      ]
+    },
+    "keepout_cones": {
+      "rear_camera": {
+        "angle": 96.2,
+        "base_diameter": 5.18,
+        "base": "rear camera keepout at surface"
+      },
+      "flash": {
+        "inner_angle": 100.0,
+        "inner_below": 1.56,
+        "outer_angle": 146.0,
+        "keepout_at_surface": 4.1
+      }
+    }
+  },
+  "antenna_keepouts": {
+    "rule": "do not obstruct this area with metal",
+    "regions": [
+      {
+        "name": "top_band",
+        "y": [
+          0.0,
+          -13.87
+        ]
+      },
+      {
+        "name": "bottom_band",
+        "y": [
+          -144.2,
+          -158.07
+        ],
+        "from_bottom": 13.87
+      }
+    ]
+  },
+  "design_notes": [
+    {
+      "n": 1,
+      "text": "No metal contact with the phone's metal."
+    },
+    {
+      "n": 2,
+      "text": "Keep the acoustic openings clear: front mic, rear mic, bottom mic, earpiece, speaker."
+    },
+    {
+      "n": 3,
+      "text": "Keep the imaging features clear: front camera, rear camera, rear flash."
+    },
+    {
+      "n": 4,
+      "text": "Keep the proximity sensor and ambient light sensor clear."
+    },
+    {
+      "n": 5,
+      "text": "Keep the home button clear."
+    },
+    {
+      "n": 6,
+      "text": "Do not touch glass."
+    }
+  ],
+  "case_hard_limits": {
+    "connector_clearance_outward": 14.0
+  },
+  "magsafe": null,
+  "unverified": [
+    "no text layer | values read from renders and checked against the drawn lines",
+    "body.edge_profile.front_half | both halves printed the same in detail G",
+    "button_cross_section.centre_from_back | left side prints 3.53, right side 3.55, both from the back face; the drawn opening centre is 3.549 from it on both sides",
+    "sim_tray.width | 2.44 is printed below the tray between lines that continue the tray's outer lines; the tray is drawn 2.44 across",
+    "right_side_unlabelled | 2.44 printed with no label",
+    "bottom_edge.lightning.recommended_connector_keepout.center_x | worked out from 32.07 and 13.65",
+    "bottom_edge.screws.x[1] | 32.50 + 12.79",
+    "rear_camera.turret.keepout_diameters | detail A Ø8.28 and Ø9.71, which end of the keepout each sizes is not settled from the lines",
+    "front_sensors.front_camera.keepout_at_surface | 3.80 in section E-E read as the 86 degree keepout at the surface beside the 2.96 field of view",
+    "button_cross_section.switch.slot_corner_radius | not dimensioned; read from the slot's outer drawn contour in the left side view, a rounded rectangle, 0.65548 pt/mm"
+  ]
+}

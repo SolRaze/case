@@ -75,6 +75,67 @@
    "detail": "6.json",
    "note": "rotated sheet, details in 6.json"
   },
+  "6-plus": {
+   "body": {
+    "w": 77.79,
+    "l": 158.07,
+    "t": 7.1
+   },
+   "corner": {"x":[0.1,0.92,3.11,6.47,10.32,14.06],"y":[0.1,0.92,3.11,6.47,10.31,14.06]},
+   "left": {
+    "ring": {
+     "c": 21.515,
+     "len": 5.61,
+     "c_from": "top 18.71 plus half of 5.61"
+    },
+    "vol_up": {
+     "c": 35.48,
+     "len": 10.2
+    },
+    "vol_down": {
+     "c": 48.09,
+     "len": 10.2
+    },
+    "w": 2.8,
+    "c": 3.55,
+    "w_from": "2.80 opening round the buttons, centred 3.53 from the back on the left side view and 3.55 on the right"
+   },
+   "right": {
+    "side": {
+     "c": 35.48,
+     "len": 10.2
+    },
+    "sim": {
+     "c": 63.705,
+     "len": 15.81
+    }
+   },
+   "camera": {
+    "plateau": null,
+    "lens": [
+     {
+      "x": 14.03,
+      "y": -7.2,
+      "d": 7.66
+     }
+    ],
+    "flash": {
+     "x": 26.09,
+     "y": -7.2,
+     "d": 4.11
+    },
+    "mic": {
+     "x": 20.99,
+     "y": -7.2,
+     "d": 1.6
+    }
+   },
+   "proud": {
+    "turret": 0.67
+   },
+   "detail": "6-plus.json",
+   "note": "rotated sheet, details in 6-plus.json"
+  },
   "x": {
    "body": {
     "w": 70.94,
