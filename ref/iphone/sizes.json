@@ -445,6 +445,71 @@
    "detail": "8.json",
    "note": "rotated sheet, details in 8.json | the spline through the corner points runs up to 0.15 off the drawn corner; 8.json carries a traced polyline"
   },
+  "8-plus": {
+   "body": {
+    "w": 78.1,
+    "l": 158.38,
+    "t": 7.52
+   },
+   "corner": [0.11,0.99,3.16,6.43,10.26,14.21],
+   "left": {
+    "ring": {
+     "c": 21.665,
+     "len": 5.61,
+     "c_from": "top 18.86 plus half of 5.61"
+    },
+    "vol_up": {
+     "c": 35.63,
+     "len": 10.62
+    },
+    "vol_down": {
+     "c": 48.24,
+     "len": 10.62
+    },
+    "w": 2.48,
+    "c": 3.76,
+    "w_from": "2.48 opening round the buttons, centred 3.76 from the back on the left side view; the right side view prints 3.65 from a line 0.11 in front of the back face"
+   },
+   "right": {
+    "side": {
+     "c": 35.63,
+     "len": 10.62
+    },
+    "sim": {
+     "c": 63.865,
+     "len": 15.81
+    }
+   },
+   "camera": {
+    "plateau": {
+     "x": [
+      6.66,
+      24.82
+     ],
+     "y": [
+      -6.96,
+      -14.15
+     ]
+    },
+    "lens": [],
+    "flash": {
+     "x": 33.27,
+     "y": -10.555,
+     "d": 4.1
+    },
+    "mic": {
+     "x": 28.59,
+     "y": -10.555,
+     "d": 1.4
+    }
+   },
+   "proud": {
+    "plateau": 1.09,
+    "turret": 1.09
+   },
+   "detail": "8-plus.json",
+   "note": "rotated sheet, details in 8-plus.json | plateau is the camera island 18.16 x 7.19 | lenses not dimensioned or drawn | flash and mic as printed; drawn 3.75 and 1.50 at 28.675"
+  },
   "x": {
    "body": {
     "w": 70.94,

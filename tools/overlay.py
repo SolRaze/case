@@ -102,6 +102,10 @@ VIEWS = {
         "front": ("detail J", 1.29188, (97.253, 50.184)),
         "back": ("detail A", 1.29188, (41.517, 361.512)),
         "bottom": ("detail B", 1.29188, (301.904, 272.201))}),
+    "pdf/iphone-8-plus.pdf": iphone_views(0.6484, 163.6, 144.448, 353.676, 322.969, 70.243, 282.112, {
+        "front": ("detail A", 1.2968, (102.307, 41.680)),
+        "back": ("detail C", 1.2968, (45.868, 336.655)),
+        "bottom": ("detail F", 1.2968, (302.083, 253.782))}),
     "pdf/iphone-8.pdf": iphone_views(0.64845, 163.448, 149.108, 364.598, 311.208, 51.997, 273.994, {
         "front": ("detail A", 1.2969, (106.2315, 42.8877)),
         "back": ("detail C", 1.2969, (33.9476, 349.6664)),
@@ -123,7 +127,7 @@ VIEWS = {
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
            "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
            "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"},
-           "pdf/iphone-8.pdf": {"connector keepout"}}
+           "pdf/iphone-8.pdf": {"connector keepout"}, "pdf/iphone-8-plus.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -253,8 +257,12 @@ def iphone(s, views):
     if "camera_end_x_back" in tu:   # the keepout's camera end drawn round two centres, over the band edge
         ends = [(x, tu["camera_end_center_y"]) for x in tu["camera_end_x_back"]]
         name = "camera keepout, camera end, as a stadium"
-        add(name, near("back"), obround(((ends[0][0] + ends[1][0]) / 2, ends[0][1]),
-                                  ends[1][0] - ends[0][0] + ko["camera_end"], ko["camera_end"]))
+        pts = obround(((ends[0][0] + ends[1][0]) / 2, ends[0][1]), ends[1][0] - ends[0][0] + ko["camera_end"], ko["camera_end"])
+        if "flash_end_x_back" in tu:   # drawn as one outline round the camera end and the flash end circle
+            name = "camera keepout, round both ends"
+            hull = Polygon(pts + circle((tu["flash_end_x_back"], ends[0][1]), ko["flash_end"])).convex_hull
+            pts = path(list(hull.exterior.coords)[:-1], closed=True)
+        add(name, near("back"), pts)
         hide.append(("back", ends, ko["camera_end"], name))
     for key in ("note_8_marker", "compass"):
         mk = rc.get(key)
@@ -263,8 +271,10 @@ def iphone(s, views):
             add(name, "back", circle(c, mk["drawn_diameter"]))
             hide.append(("back", c, mk["drawn_diameter"], name))
     for key in ("flash", "rear_mic"):
-        if key in rc:
-            add(key.replace("_", " "), near("back"), circle(xb(rc[key]["center"]), rc[key]["diameter"]))
+        if key in rc:   # drawn_diameter, drawn_x_back and view, where given: the circle the sheet draws, and where
+            f = rc[key]
+            c = (f["drawn_x_back"], f["center"][1]) if "drawn_x_back" in f else xb(f["center"])
+            add(key.replace("_", " "), f.get("view", near("back")), circle(c, f.get("drawn_diameter", f["diameter"])))
     if "island" in rc:
         i = rc["island"]
         v = i.get("axis", "y") == "y"   # long axis down the product unless given as x
