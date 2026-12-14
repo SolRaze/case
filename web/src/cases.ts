@@ -104,14 +104,15 @@ export function seat({ pos, idx }: Solid, min: number[], max: number[]): Solid {
 }
 
 /** parts shipped in public/featured as <slug>.stl, lying flat with z their thin axis: the playground's palette adds them, and each is seeded once as a saved part; twin names a set part of the same shape, which edit lists in its place;
- * face is the file axis the shelf icon shows toward the viewer, for a part with no thin side (0 x, 1 y, 2 z) */
-export const FEATURED: { slug: string; name: string; twin?: string; face?: number }[] = [
+ * face is the file axis the shelf icon shows toward the viewer, for a part with no thin side (0 x, 1 y, 2 z);
+ * rev goes up when the stl changes, so a browser that keeps the mesh fetches it again: the file's outline must stay the same, or placed ones shift */
+export const FEATURED: { slug: string; name: string; twin?: string; face?: number; rev?: number }[] = [
   { slug: 'knuckle-plain', name: 'Plain knuckle' }, // sol, cad out/playground/knuckle-gta.stl
-  { slug: 'mcknuckle', name: 'McKnuckle' }, // MehTechArt, printables.com/model/1327313, CC BY-NC-SA
-  { slug: 'knuckle-duster', name: 'Knuckle duster' }, // Picanto, printables.com/model/298271, CC BY
+  { slug: 'mcknuckle', name: 'McKnuckle', rev: 1 }, // MehTechArt, printables.com/model/1327313, CC BY-NC-SA, finger holes resized by sol
+  { slug: 'knuckle-duster', name: 'Knuckle duster', rev: 1 }, // Picanto, printables.com/model/298271, CC BY, finger holes resized by sol
   { slug: 'ar-knuckle', name: 'AR knuckle' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
   { slug: 'ar-knuckle-twin', name: 'AR knuckle twin' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
-  { slug: 'spiky-knuckle', name: 'Spiky knuckle' }, // mattie, printables.com/model/1384614, CC BY-NC
+  { slug: 'spiky-knuckle', name: 'Spiky knuckle', rev: 1 }, // mattie, printables.com/model/1384614, CC BY-NC, finger holes resized by sol
   { slug: 'spiked-knuckle', name: 'Spiked knuckle' }, // Kavitate, printables.com/model/355631, public domain
   { slug: 'spine-chain', name: 'Spine chain', face: 0 }, // sol, CC BY; out/stand/fused/whole.stl decimated
   { slug: 'vertebra-c3', name: 'C3 vertebra', twin: 'C3', face: 0 }, // sol, CC BY; out/stand/fused/C3.stl decimated, same for C4-C7
@@ -120,12 +121,12 @@ export const FEATURED: { slug: string; name: string; twin?: string; face?: numbe
   { slug: 'vertebra-c6', name: 'C6 vertebra', twin: 'C6' }, // sol, CC BY
   { slug: 'vertebra-c7', name: 'C7 vertebra', twin: 'C7' }, // sol, CC BY
 ];
-/** a featured part's mesh, centred like an import, kept in case.imports under IMPORT + slug; fetched once */
-export async function featuredSolid(slug: string): Promise<Solid> {
+/** a featured part's mesh, centred like an import, kept in case.imports under IMPORT + slug; fetched once, or again when fresh */
+export async function featuredSolid(slug: string, fresh = false): Promise<Solid> {
   const ref = IMPORT + slug;
-  const kept = await partSolid('', ref);
+  const kept = !fresh && (await partSolid('', ref));
   if (kept) return kept;
-  const stl = new STLLoader().parse(await (await fetch(`featured/${slug}.stl`)).arrayBuffer());
+  const stl = new STLLoader().parse(await (await fetch(`featured/${slug}.stl`, { cache: 'no-cache' })).arrayBuffer());
   const g = mergeVertices(new THREE.BufferGeometry().setAttribute('position', stl.getAttribute('position')));
   g.center();
   const s = { pos: Float32Array.from(g.getAttribute('position').array), idx: Uint32Array.from(g.index!.array) };
@@ -138,20 +139,26 @@ export function featuredPiece(slug: string, { pos }: Solid): Piece {
   const size = b.getSize(new THREE.Vector3()).toArray();
   return { kind: 'stl', ref: IMPORT + slug, pos: [0, 0, size[2] / 2], rot: [0, 0, 0], size, op: 'join', blend: 0 };
 }
-/** the featured slugs seeded before; one deleted from the shelf is not seeded again */
+/** the featured slugs seeded before, slug@rev once a part has a rev; one deleted from the shelf, or saved over, is not seeded again */
 const SEEDED = 'case.featured';
 /** each featured part not seeded yet becomes a saved part: its mesh under MY + slug in the part frame, bed at z 0 */
 export async function seedFeatured() {
   const done = new Set<string>(JSON.parse(localStorage.getItem(SEEDED) ?? '[]'));
-  for (const { slug, name } of FEATURED.filter((f) => !done.has(f.slug))) {
-    const s = await featuredSolid(slug);
+  const idOf = (f: { slug: string; rev?: number }) => (f.rev ? `${f.slug}@${f.rev}` : f.slug);
+  for (const f of FEATURED.filter((f) => !done.has(idOf(f)))) {
+    const { slug, name } = f, seeded = done.has(slug);
+    const s = await featuredSolid(slug, seeded);
+    done.add(slug).add(idOf(f));
+    if (seeded && !loadMy()[MY + slug]?.featured) {
+      localStorage.setItem(SEEDED, JSON.stringify([...done]));
+      continue;
+    }
     const piece = featuredPiece(slug, s);
     const pos = s.pos.slice();
     for (let i = 2; i < pos.length; i += 3) pos[i] += piece.size[2] / 2;
     await keepImport(MY + slug, { pos, idx: s.idx });
     const my = loadMy();
     saveMy({ ...my, [MY + slug]: { name, version: (my[MY + slug]?.version ?? 0) + 1, pieces: [piece], featured: true } });
-    done.add(slug);
     localStorage.setItem(SEEDED, JSON.stringify([...done]));
   }
 }
