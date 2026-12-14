@@ -201,7 +201,8 @@
       "slot_z_from_face": [
         2.46,
         4.44
-      ]
+      ],
+      "slot_corner_radius": 0.64
     },
     "note": "2.80 spans the opening around both volume buttons and around the side button; the buttons are drawn 2.06 across"
   },
@@ -448,6 +449,7 @@
     "right_side_unlabelled | 2.25 printed with no label",
     "rear_camera.turret.keepout_diameters | detail A Ø8.24 and Ø9.71, which end of the keepout each sizes is not settled from the lines",
     "home_button.diameter | two concentric circles drawn, the printed size taken as the outer one it matches",
+    "button_cross_section.switch.slot_corner_radius | not dimensioned; read from the slot's outer drawn contour in the left side view, a rounded rectangle, 0.65537 pt/mm",
     "front_sensors.front_camera.keepout_at_surface | 3.80 in section E-E read as the 86 degree keepout at the surface beside the 2.91 field of view"
   ]
 }

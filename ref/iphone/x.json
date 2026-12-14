@@ -195,7 +195,8 @@
       "slot_z_from_face": [
         2.82,
         4.88
-      ]
+      ],
+      "slot_corner_radius": 0.7
     },
     "right_side": {
       "button_face_to_edge": 2.47
@@ -350,6 +351,7 @@
     {
       "name": "upper",
       "x_back": 24.65,
+      "drawn_diameter": 8.0,
       "center": [
         46.29,
         -41.42
@@ -358,6 +360,7 @@
     {
       "name": "lower",
       "x_back": 27.85,
+      "drawn_diameter": 8.0,
       "center": [
         43.09,
         -129.73
@@ -453,7 +456,8 @@
     "bottom_edge.lightning.opening_height | 3.01 assigned to the opening height from its leader, drawn 3.022",
     "rear_camera.island.center | island centre y taken as the flash centre 18.27, drawn island 6.215 .. 30.348 from the top",
     "rear_camera.lenses | not dimensioned; drawn as filled dots 2.99 across at x_back 11.624, y 11.558 and x_back 11.547, y 24.488 in the back view, 0.648474 pt/mm",
-    "hall_sensors | no diameter printed",
+    "button_cross_section.switch.slot_corner_radius | not dimensioned; read from the slot's outer drawn contour in the left side view, a rounded rectangle, 0.648474 pt/mm",
+    "hall_sensors[].drawn_diameter | no diameter printed; the hatched disc in the back view is drawn 8.00 across, 0.648474 pt/mm",
     "word_mark.x | not dimensioned"
   ]
 }
