@@ -370,7 +370,9 @@ class Sheet:
         """The outer loop the sheet draws round a feature, as plane points: drawn segments
         wholly inside the feature's box widened by reach, grouped by shared endpoints;
         of the groups round the feature's centre whose size on axes is within 0.5 mm of
-        the feature's, the largest; its outermost edge. None when no group qualifies."""
+        the feature's, the largest, joined with the other groups that touch it within GAP
+        while the size stays within 0.5 mm; its outermost edge. None when no group
+        qualifies."""
         p = np.asarray(pts, float)
         lo, hi = p.min(0), p.max(0)
         c, pad = (lo + hi) / 2, np.array(reach)
@@ -391,8 +393,21 @@ class Sheet:
                     best = (np.prod(size), m)
         if best is None:
             return None
-        m = best[1]
-        lines = MultiLineString([[tuple(u), tuple(v)] for u, v in zip(a[m], b[m])]).buffer(GAP)
+        shape = lambda m: MultiLineString([[tuple(u), tuple(v)] for u, v in zip(a[m], b[m])]).buffer(GAP)
+        m, lines = best[1], shape(best[1])
+        pieces = {g: shape(k[group == g]) for g in np.unique(group)}
+        grown = True
+        while grown:
+            grown = False
+            for g, piece in list(pieces.items()):
+                if np.isin(k[group == g], m).all() or not piece.intersects(lines):
+                    continue
+                joined = lines.union(piece)
+                x0, y0, x1, y1 = joined.bounds
+                size = np.array([x1 - x0, y1 - y0]) - 2 * GAP
+                if all(abs(size[i] - (hi - lo)[i]) <= 0.5 for i in axes):
+                    m, lines, grown = np.concatenate([m, k[group == g]]), joined, True
+                del pieces[g]
         lines = max(getattr(lines, "geoms", [lines]), key=lambda g: g.area)
         inner = Polygon(lines.exterior).buffer(-GAP)
         ring = max(getattr(inner, "geoms", [inner]), key=lambda g: g.area).exterior.segmentize(STEP)
