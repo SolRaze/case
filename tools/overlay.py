@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely import MultiLineString, Polygon
+from shapely import MultiLineString, MultiPolygon, Polygon
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -54,7 +54,7 @@ SEARCH = 3.0    # mm round a feature's box in which its own contour is looked fo
 REACH = 15.0    # mm along an opening's sides, which may hold more than one button
 GAP = 0.06      # mm, gaps a drawn contour may have and still close
 HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
-HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
+HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30, "pdf/iphone-5s.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
 
 
 def iphone_views(s, top, front, back, bottom, left, right, details):
@@ -111,6 +111,12 @@ VIEWS = {
         "front": ("detail A", 1.2969, (106.2315, 42.8877)),
         "back": ("detail C", 1.2969, (33.9476, 349.6664)),
         "bottom": ("detail F", 1.2969, (301.9661, 266.1896))}),
+    "pdf/iphone-5s.pdf": {**iphone_views(0.972716, 133.454, 128.869, 318.99, 302.564, 51.064, 248.672, {
+        "back": ("detail A", 1.945432, (36.098, 236.048)),
+        "bottom": ("detail B", 1.296955, (301.054, 247.186))}),
+                          "jack detail": ((300.909, 27.281), (0.0, 1.296955), (-1.296955, 0.0), "detail G"),
+                          "home detail": ((157.406, 370.171), (0.0, 1.296955), (-1.296955, 0.0), "detail K"),
+                          "top": ((77.49, 128.869), (0.0, 0.972716), (0.972716, 0.0), "top view")},
     "pdf/iphone-5c.pdf": {**iphone_views(0.974871, 170.937, 130.776, 321.321, 340.72, 53.094, 251.144, {
         "back": ("detail H", 1.299828, (78.702, 236.352)),
         "bottom": ("detail B", 1.299828, (339.646, 231.317))}),
@@ -139,7 +145,9 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"},
            "pdf/iphone-8.pdf": {"connector keepout"}, "pdf/iphone-8-plus.pdf": {"connector keepout"},
            "pdf/iphone-5.pdf": {"connector keepout", "camera keepout, as a stadium"},
-           "pdf/iphone-5c.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout"}}
+           "pdf/iphone-5c.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout"},
+           "pdf/iphone-5s.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout",
+                                 "home button keepout at the surface"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -249,6 +257,8 @@ def iphone(s, views):
     hb = s.get("home_button")
     if hb:   # drawn_diameter, where given, is the ring the sheet draws
         add("home button", "front", circle(hb["center"], hb.get("drawn_diameter", hb["diameter"])))
+        if "keepout_at_surface_diameter" in hb and "home detail" in views:
+            add("home button keepout at the surface", "home detail", circle(hb["center"], hb["keepout_at_surface_diameter"]))
     fs = s.get("front_sensors", {})
     rs = fs.get("receiver_slot")
     if rs:
@@ -293,8 +303,9 @@ def iphone(s, views):
         if key in rc:   # drawn_diameter, drawn_x_back and view, where given: the circle the sheet draws, and where
             f = rc[key]
             c = (f["drawn_x_back"], f["center"][1]) if "drawn_x_back" in f else xb(f["center"])
-            if "length" in f:   # a slot: length across, width down the product
-                add(key.replace("_", " ") + ", as a stadium", f.get("view", near("back")), obround(c, f["length"], f["width"]))
+            if "length" in f:   # a slot: length across, width down the product; with axis y, length down the product
+                add(key.replace("_", " ") + ", as a stadium", f.get("view", near("back")),
+                    obround(c, f["length"], f["width"], vertical=f.get("axis") == "y"))
             else:
                 add(key.replace("_", " "), f.get("view", near("back")), circle(c, f.get("drawn_diameter", f["diameter"])))
     if "island" in rc:
@@ -313,9 +324,8 @@ def iphone(s, views):
         add("camera keepout, as a stadium", near("back"), obround(c, ko["length"], ko["width"]))
         for e in zip(edge, edge[1:] + edge[:1]):   # its hatching also stops on the outline, mirrored to the back
             hide.append((near("back"), [(W - x, y) for x, y in e], 0.0, "outline"))
-    if ko.get("shape") == "two circles":   # the hull of a circle round the camera and one round the flash
-        hull = Polygon(circle((ko["circles"][0]["x_back"], ko["circles"][0]["y"]), 2 * ko["circles"][0]["radius"])).union(
-            Polygon(circle((ko["circles"][1]["x_back"], ko["circles"][1]["y"]), 2 * ko["circles"][1]["radius"]))).convex_hull
+    if ko.get("shape") in ("two circles", "three circles"):   # the hull of circles round the camera and the flash
+        hull = MultiPolygon([Polygon(circle((c["x_back"], c["y"]), 2 * c["radius"])) for c in ko["circles"]]).convex_hull
         add("camera keepout, round camera and flash", near("back"), [tuple(q) for q in hull.exterior.coords[:-1]])
         for e in zip(edge, edge[1:] + edge[:1]):   # its hatching also stops on the outline, mirrored to the back
             hide.append((near("back"), [(W - x, y) for x, y in e], 0.0, "outline"))
@@ -541,6 +551,16 @@ class Sheet:
                 bend = abs((turn[j] - own + 90) % 180 - 90)
                 if ((bend > 2) & (bend < 20)).any():
                     k[i] = False
+            # nor is it the base of an arrowhead: two equal, longer sides joining its ends at a tip
+            ln, sa, sb = np.hypot(d[i, 0], d[i, 1]), a[near], b[near]
+            for p, q in ((sa, sb), (sb, sa)):
+                at = np.hypot(*(p - a[i]).T) < 1e-3
+                for tip in q[at]:
+                    side = np.hypot(*(tip - a[i]))
+                    back = np.hypot(*(np.vstack([sa, sb]) - b[i]).T) < 1e-3
+                    other = np.vstack([sb, sa])[back]
+                    if side > ln and (np.hypot(*(other - tip).T) < 1e-3).any() and abs(np.hypot(*(tip - b[i])) - side) < 0.02 * side:
+                        k[i] = False
         return np.vstack([a[k], b[k]])
 
     def measure(self, view, pts, kind):

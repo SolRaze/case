@@ -105,10 +105,62 @@
     "l": 123.83,
     "t": 7.6
    },
-   "camera": {
-    "lens_d": 6.14
+   "left": {
+    "ring": {
+     "c": 19.86,
+     "len": 5.7,
+     "c_from": "top 17.01 plus half of 5.70"
+    },
+    "vol_up": {
+     "c": 30.93,
+     "len": 4.3
+    },
+    "vol_down": {
+     "c": 41.22,
+     "len": 4.3
+    },
+    "w": 4.3,
+    "c": 4.04,
+    "w_from": "the volume buttons are round, 4.30 across; c is 7.60 less the printed 3.56 from the back"
    },
-   "note": "rotated sheet, body and lens only"
+   "right": {
+    "sim": {
+     "c": 61.185,
+     "len": 15.57
+    }
+   },
+   "top": {
+    "sleep": {
+     "c": 44.02,
+     "len": 9.5,
+     "c_from": "on the top edge, from the left edge: 58.57 less 9.80 less half of 9.50"
+    }
+   },
+   "camera": {
+    "plateau": null,
+    "lens": [
+     {
+      "x": 9.28,
+      "y": -7.35,
+      "d": 6.14
+     }
+    ],
+    "flash": {
+     "x": 18.615,
+     "y": -7.35,
+     "len": 5.06,
+     "w": 2.75,
+     "axis": "y"
+    },
+    "mic": {
+     "x": 14.74,
+     "y": -7.35,
+     "d": 1.15
+    }
+   },
+   "proud": null,
+   "detail": "5s.json",
+   "note": "rotated sheet, details in 5s.json | no corner profile is dimensioned; the corner is traced in 5s.json | the sleep/wake button is on the top edge | the flash is a stadium 2.75 across and 5.06 down the product, not a circle"
   },
   "6": {
    "body": {

@@ -65,6 +65,7 @@ iphone
 | iPhone 17 Pro Max | [17-pro-max.json](iphone/17-pro-max.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro-max.pdf |
 | iPhone 17 Pro | [17-pro.json](iphone/17-pro.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro.pdf |
 | iPhone 17 | [17.json](iphone/17.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17.pdf |
+| iPhone 5s | [5s.json](iphone/5s.json) | 2025-09-09 | - |
 | iPhone Air | [air.json](iphone/air.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-air.pdf |
 | iPhone 16e | [16e.json](iphone/16e.json) | 2025-03-17 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16e.pdf |
 | iPhone 16 Plus | [16-plus.json](iphone/16-plus.json) | 2024-09-19 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-16-plus.pdf |
