@@ -93,6 +93,7 @@ iphone
 | iPhone 8 | [8.json](iphone/8.json) | 2022-01-07 | - |
 | iPhone X | [x.json](iphone/x.json) | 2022-01-07 | - |
 | iPhone XR | [xr.json](iphone/xr.json) | 2022-01-07 | - |
+| iPhone XS Max | [xs-max.json](iphone/xs-max.json) | 2022-01-07 | - |
 | iPhone XS | [xs.json](iphone/xs.json) | 2022-01-07 | - |
 | iPhone 13 | [13.json](iphone/13.json) | 2021-09-28 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-13.pdf |
 | iPhone 12 | [12.json](iphone/12.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-12.pdf |

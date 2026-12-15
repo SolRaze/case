@@ -91,6 +91,10 @@ VIEWS = {
         "front": ("detail A", 1.296924, (109.685, 51.002)),
         "back": ("detail E", 1.296924, (143.071, 474.121)),
         "bottom": ("detail G", 1.296924, (307.375, 264.836))}),
+    "pdf/iphone-xs-max.pdf": iphone_views(0.648467, 145.577, 116.24, 322.503, 308.935, 53.539, 251.891, {
+        "front": ("detail P", 0.972701, (88.546, 33.386)),
+        "back": ("detail D", 1.945401, (111.027, 457.699)),
+        "bottom": ("detail C", 1.296934, (298.293, 235.327))}),
     "pdf/iphone-6.pdf": iphone_views(0.65537, 165.26, 150.77, 368.57, 307.33, 52.39, 277.03, {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
@@ -157,7 +161,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-5s.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout",
                                  "home button keepout at the surface"},
            "pdf/iphone-xr.pdf": {"connector keepout", "camera turret keepout"},
-           "pdf/iphone-xs.pdf": {"connector keepout"}}
+           "pdf/iphone-xs.pdf": {"connector keepout"},
+           "pdf/iphone-xs-max.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
