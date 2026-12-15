@@ -54,6 +54,7 @@ SEARCH = 3.0    # mm round a feature's box in which its own contour is looked fo
 REACH = 15.0    # mm along an opening's sides, which may hold more than one button
 GAP = 0.06      # mm, gaps a drawn contour may have and still close
 HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
+HATCH_ANGLE = {"pdf/iphone-5.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
 
 
 def iphone_views(s, top, front, back, bottom, left, right, details):
@@ -110,6 +111,10 @@ VIEWS = {
         "front": ("detail A", 1.2969, (106.2315, 42.8877)),
         "back": ("detail C", 1.2969, (33.9476, 349.6664)),
         "bottom": ("detail F", 1.2969, (301.9661, 266.1896))}),
+    "pdf/iphone-5.pdf": {**iphone_views(0.97479, 171.158, 131.15, 321.676, 340.628, 53.179, 251.209, {
+        "back": ("detail A", 1.94958, (73.594, 238.557)),
+        "bottom": ("detail B", 1.29972, (339.554, 231.780))}),
+                         "top": ((115.074, 131.15), (0.0, 0.97479), (0.97479, 0.0), "top view")},
     "pdf/iphone-7-plus.pdf": iphone_views(0.64594, 163.98, 156.631, 364.18, 321.426, 70.865, 289.334, {
         "front": ("detail J", 1.29188, (101.604, 41.837)),
         "back": ("detail A", 1.29188, (48.617, 338.324)),
@@ -127,7 +132,8 @@ VIEWS = {
 HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {"connector keepout"},
            "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
            "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"},
-           "pdf/iphone-8.pdf": {"connector keepout"}, "pdf/iphone-8-plus.pdf": {"connector keepout"}}
+           "pdf/iphone-8.pdf": {"connector keepout"}, "pdf/iphone-8-plus.pdf": {"connector keepout"},
+           "pdf/iphone-5.pdf": {"connector keepout", "camera keepout, as a stadium"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -194,7 +200,8 @@ def iphone(s, views):
     # outline: left out where the front view draws a side button or the connector
     # opening through the edge; those are measured in the side and bottom views
     corner = [tuple(p) for p in b["corner"]["dimensioned_points"]]
-    spans = [((0 if bt["side"] == "left" else W, None), (bt["center_y"], bt["length"] / 2 + w))
+    spans = [((None, 0) if bt["side"] == "top" else (0 if bt["side"] == "left" else W, None),
+              (bt["center_x"] if bt["side"] == "top" else bt["center_y"], bt["length"] / 2 + w))
              for bt in s.get("buttons", [])]
     ln = s.get("bottom_edge", {}).get("lightning")
     if ln:
@@ -203,10 +210,12 @@ def iphone(s, views):
     on = lambda p, edge, mid, half: (abs(p[0] - edge[0]) < 1e-6 and abs(p[1] - mid) < half if edge[1] is None
                                      else abs(p[1] - edge[1]) < 1e-6 and abs(p[0] - mid) < half)
     traced = b["corner"].get("polyline")   # the corner traced off the drawing, where given
-    ring = [p for p in path(plan_outline(traced or spline(corner), W, L), closed=True)
+    edge = plan_outline(traced or spline(corner), W, L)
+    ring = [p for p in path(edge, closed=True)
             if not any(on(p, edge, *m) for edge, m in spans)]
     add("outline, buttons and connector left out", "front", ring)
-    add("corner points", "front", corner, "points")
+    if corner:   # a sheet with no corner profile prints no points
+        add("corner points", "front", corner, "points")
     g = s.get("glass", {})
     if "front_glass_width" in g:
         gx, gy = (W - g["front_glass_width"]) / 2, (L - g["front_glass_length"]) / 2
@@ -242,6 +251,10 @@ def iphone(s, views):
     ko = fs.get("camera_and_sensors_keepout")
     if ko:
         add("front sensor keepout", near("front"), obround((ko["center_x"], ko["center_y"]), ko["length"], ko["end_diameter"]))
+    for key in ("proximity", "als"):
+        f = fs.get(key, {})
+        if "at_surface_view" in f:   # the sensor's cone at the surface, drawn in the given view
+            add(f"{key.replace('als', 'ALS')} at the surface", f["at_surface_view"], circle(f["center"], f["at_surface"]))
     fc = fs.get("front_camera", {})
     if "fov_at_surface" in fc:
         add("front camera view at the surface", near("front"), circle(fc["center"], fc["fov_at_surface"]))
@@ -274,7 +287,10 @@ def iphone(s, views):
         if key in rc:   # drawn_diameter, drawn_x_back and view, where given: the circle the sheet draws, and where
             f = rc[key]
             c = (f["drawn_x_back"], f["center"][1]) if "drawn_x_back" in f else xb(f["center"])
-            add(key.replace("_", " "), f.get("view", near("back")), circle(c, f.get("drawn_diameter", f["diameter"])))
+            if "length" in f:   # a slot: length across, width down the product
+                add(key.replace("_", " ") + ", as a stadium", f.get("view", near("back")), obround(c, f["length"], f["width"]))
+            else:
+                add(key.replace("_", " "), f.get("view", near("back")), circle(c, f.get("drawn_diameter", f["diameter"])))
     if "island" in rc:
         i = rc["island"]
         v = i.get("axis", "y") == "y"   # long axis down the product unless given as x
@@ -285,6 +301,12 @@ def iphone(s, views):
             if o:
                 add(f"camera keepout {k}, centred on the island", near("back"),
                     obround(xb(i["center"]), o["length"], o["end_diameter"], vertical=v))
+    ko = rc.get("keepout", {})
+    if ko.get("shape") == "stadium":   # one stadium round camera, flash and mic, ends and sides given
+        c = (sum(ko["x_back"]) / 2, sum(ko["y"]) / 2)
+        add("camera keepout, as a stadium", near("back"), obround(c, ko["length"], ko["width"]))
+        for e in zip(edge, edge[1:] + edge[:1]):   # its hatching also stops on the outline, mirrored to the back
+            hide.append((near("back"), [(W - x, y) for x, y in e], 0.0, "outline"))
     for h in s.get("hall_sensors", []):
         if "drawn_diameter" in h:
             name = f"hall sensor {h['name']}"
@@ -302,17 +324,19 @@ def iphone(s, views):
     if p:
         for g in ("left_group", "right_group"):
             x0, x1 = p[g]["x_span"]
-            for x in np.linspace(x0 + p["diameter"] / 2, x1 - p["diameter"] / 2, p[g]["count"]):
-                add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, p["centre_z"]), p["diameter"]))
+            for z in p.get("rows_z", [p.get("centre_z")]):   # rows_z, where given: one row of holes at each
+                for x in np.linspace(x0 + p["diameter"] / 2, x1 - p["diameter"] / 2, p[g]["count"]):
+                    add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, z), p["diameter"]))
     sc = be.get("screws")
     if sc:
-        for x in sc["x"]:   # depth not dimensioned: the midplane, as the ports
-            add("screws, at the midplane", "bottom", circle((x, -T / 2), sc["diameter"]))
+        z, name = (sc["centre_z"], "screws") if "centre_z" in sc else (-T / 2, "screws, at the midplane")
+        for x in sc["x"]:   # depth, where not given: the midplane, as the ports
+            add(name, "bottom", circle((x, z), sc["diameter"]))
             for v in {"bottom", near("bottom")}:   # drawn in the bottom view and its detail
-                hide.append((v, (x, -T / 2), sc["diameter"], "screws, at the midplane"))
+                hide.append((v, (x, z), sc["diameter"], name))
     ln = be.get("lightning")
     if ln:
-        x0, x1 = ln["opening_x"]
+        x0, x1 = ln.get("drawn_opening_x", ln["opening_x"])   # the drawn opening, where given
         add("lightning opening", near("bottom"), obround(((x0 + x1) / 2, ln["opening_centre_z"]), x1 - x0, ln["opening_height"]))
         k = ln["recommended_connector_keepout"]
         if "center_x" in k:
@@ -322,16 +346,20 @@ def iphone(s, views):
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))
-    ep = b["edge_profile"]
-    for x in (0.0, W):
+    ep = b.get("edge_profile")
+    for x in (0.0, W) if ep else ():
         sgn = 1 if x == 0 else -1
         add("edge profile points", "bottom", [(x + sgn * o, -T / 2 + z) for o, z in ep["front_half"]]
             + [(x + sgn * o, -T / 2 - z) for o, z in ep["back_half"]], "points")
     add("front and back faces", "bottom", line((10, 0), (W - 10, 0)) + line((10, -T), (W - 10, -T)))
 
     for bt in s.get("buttons", []):
-        name, y = bt["name"].replace("_", " "), bt["center_y"]
-        if bt["name"] == "ring_silent_switch":
+        name, y = bt["name"].replace("_", " "), bt.get("center_y")
+        if bt["side"] == "top":   # in the top view: x along the edge, z into the body
+            add(f"{name}, as a stadium", "top", obround((bt["center_x"], bt["center_z"]), bt["length"], bt["height"]), "contour")
+        elif bt.get("round"):
+            add(f"{name}, as a circle", bt["side"], circle((cs["centre_z"], y), bt["length"]), "contour")
+        elif bt["name"] == "ring_silent_switch":
             sw = cs["switch"]
             z0, z1 = [-v for v in sw.get("slot_z_drawn", sw["slot_z_from_face"])]   # the drawn slot, where given
             c = ((z0 + z1) / 2, y)
@@ -346,14 +374,14 @@ def iphone(s, views):
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
                 + line((cs["centre_z"] - w / 2, y + h), (cs["centre_z"] - w / 2, y - h)), "contour sides")
     st = s.get("sim_tray")
-    if st:   # depth not dimensioned: the midplane; drawn_y, where given, is the drawn tray's ends
+    if st:   # depth, where not given: the midplane; drawn_y, where given, is the drawn tray's ends
         y0, y1 = st.get("drawn_y", (st["center_y"] + st["length"] / 2, st["center_y"] - st["length"] / 2))
-        c = (-T / 2, (y0 + y1) / 2)
+        c = (st.get("centre_z", -T / 2), (y0 + y1) / 2)
         if "corner_radius" in st:
-            add("sim tray, as a rounded rectangle at the midplane", st["side"],
+            add("sim tray, as a rounded rectangle" + ("" if "centre_z" in st else " at the midplane"), st["side"],
                 rounded_rect(c, y0 - y1, st["width"], st["corner_radius"], vertical=True), "contour")
         else:
-            add("sim tray, as a stadium at the midplane", st["side"], obround(c, y0 - y1, st["width"], vertical=True), "contour")
+            add("sim tray, as a stadium" + ("" if "centre_z" in st else " at the midplane"), st["side"], obround(c, y0 - y1, st["width"], vertical=True), "contour")
     overall = [("width", W, "front", "outline, buttons and connector left out", 0),
                ("length", L, "front", "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
@@ -396,7 +424,8 @@ def drawing_segments(pdf):
 
 
 class Sheet:
-    def __init__(self, segs, views):
+    def __init__(self, segs, views, hatch=45):
+        self.hatch = hatch
         self.a = np.array([s[1] for s in segs], float)
         self.b = np.array([s[2] for s in segs], float)
         self.views = {k: (np.array(o, float), np.array([u, v], float).T) for k, (o, u, v, _) in views.items()}
@@ -475,14 +504,24 @@ class Sheet:
         return np.asarray(ring.coords)
 
     def hatch_ends(self, view, pts):
-        """Ends of the 45 degree hatch lines within the window of a feature, plane mm."""
+        """Ends of the sheet's hatch lines (45 degrees unless set) within the window of a feature, plane mm."""
         p = np.asarray(pts, float)
         lo, hi = p.min(0) - WINDOW, p.max(0) + WINDOW
         a, b = self.to_plane(view, self.a), self.to_plane(view, self.b)
         d = b - a
         angle = np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 90
         k = ((np.minimum(a, b) >= lo).all(1) & (np.maximum(a, b) <= hi).all(1)
-             & (np.hypot(d[:, 0], d[:, 1]) >= HATCH) & (abs(angle - 45) < 2))
+            & (np.hypot(d[:, 0], d[:, 1]) >= HATCH) & (abs(angle - self.hatch) < 2))
+        # a hatch line stands alone: a segment that meets another end to end at a slight bend is part of a drawn curve
+        near = (np.minimum(a, b) >= lo - 1).all(1) & (np.maximum(a, b) <= hi + 1).all(1)
+        ends, turn = np.vstack([a[near], b[near]]), np.tile(np.degrees(np.arctan2(d[near, 1], d[near, 0])) % 180, 2)
+        for i in np.flatnonzero(k):
+            own = np.degrees(np.arctan2(d[i, 1], d[i, 0])) % 180
+            for e in (a[i], b[i]):
+                j = np.hypot(*(ends - e).T) < 1e-3
+                bend = abs((turn[j] - own + 90) % 180 - 90)
+                if ((bend > 2) & (bend < 20)).any():
+                    k[i] = False
         return np.vstack([a[k], b[k]])
 
     def measure(self, view, pts, kind):
@@ -584,11 +623,15 @@ def main():
         name, dx, dy = args.shift[0], float(args.shift[1]), float(args.shift[2])
         assert any(f[0] == name for f in feats), f"no feature named {name}"
         feats = [(n, v, [(x + dx, y + dy) for x, y in p] if n == name else p, k) for n, v, p, k in feats]
-    sheet = Sheet(drawing_segments(ROOT / src), views)
+    sheet = Sheet(drawing_segments(ROOT / src), views, HATCH_ANGLE.get(src, 45))
 
     tol = s.get("general_tolerance")
     tol = tol[0]["tol"] if isinstance(tol, list) else tol
-    limit = tol if tol is not None else args.limit
+    why = "sheet tolerance" if tol is not None else "--limit, the sheet has none"
+    if isinstance(tol, dict):   # a tolerance by decimal places: the overall sizes are printed to two
+        tol, limit, why = tol["x.xx"], args.limit, "--limit, the sheet's tolerance goes by decimal places"
+    else:
+        limit = tol if tol is not None else args.limit
     print(f"{s['product']}: {path.relative_to(ROOT) if path.is_absolute() else path} over the paths drawn in {src}")
     print(f"\n{'overall':<48}{'json':>9}{'drawn':>10}{'diff':>9}")
     for label, want, view, fname, axis in overall:
@@ -631,7 +674,7 @@ def main():
               + (f", {hid} hidden" if hid else "") + over)
         worst.append((name, float(d.max())))
     bad = [n for n, v in worst if v > limit]
-    print(f"\nlimit {limit} mm ({'sheet tolerance' if tol is not None else '--limit, the sheet has none'}); "
+    print(f"\nlimit {limit} mm ({why}); "
           f"{len(bad)} of {len(worst)} features over" + (": " + ", ".join(bad) if bad else ""))
     if args.svg:
         args.svg.mkdir(parents=True, exist_ok=True)

@@ -3,6 +3,53 @@
  "frame": "body w x l x t. corner: profile ordinates from the corner, one list when x and y match. buttons: c = centre from the top edge, len = full length; left/right w = button width across the thickness, c = its centre depth from the front glass. sim: centre from top, length. camera: back-view frame, x from the back-left edge, y down from the top edge (negative), d = diameter; plateau x/y = outer edge. proud: back glass to plateau and to lens glass. detail: the phone's own drawing file, read for ports, button protrusion and light cones. null = not dimensioned on the sheet",
  "source": "page 2 main sheet of each pdf/iphone-*.pdf, read off the drawing",
  "phones": {
+  "5": {
+   "body": {
+    "w": 58.57,
+    "l": 123.83,
+    "t": 7.6
+   },
+   "left": {
+    "ring": {
+     "c": 19.86,
+     "len": 6.0,
+     "c_from": "top 16.86 plus half of 6.00"
+    },
+    "vol_up": {
+     "c": 30.93,
+     "len": 4.8
+    },
+    "vol_down": {
+     "c": 41.22,
+     "len": 4.8
+    },
+    "w": 4.8,
+    "c": 4.04,
+    "w_from": "the volume buttons are round, 4.80 across; c is 7.60 less the printed 3.56 from the back"
+   },
+   "right": {
+    "sim": {
+     "c": 61.185,
+     "len": 15.57
+    }
+   },
+   "top": {
+    "sleep": {
+     "c": 44.02,
+     "len": 9.5,
+     "c_from": "on the top edge, from the left edge: 58.57 less 9.80 less half of 9.50"
+    }
+   },
+   "camera": {
+    "plateau": null,
+    "lens": [{"x": 9.28, "y": -7.35, "d": 6.46}],
+    "flash": {"x": 18.73, "y": -7.35, "d": 3.7},
+    "mic": {"x": 14.695, "y": -7.35, "len": 1.65, "w": 1.02}
+   },
+   "proud": null,
+   "detail": "5.json",
+   "note": "rotated sheet, details in 5.json | no corner profile is dimensioned; the corner is traced in 5.json | the sleep/wake button is on the top edge | the rear mic is a slot, not a hole"
+  },
   "5s": {
    "body": {
     "w": 58.57,
