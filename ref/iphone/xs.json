@@ -1,0 +1,479 @@
+{
+  "product": "iPhone XS",
+  "source": {
+    "file": "pdf/iphone-xs.pdf",
+    "title": "44.22 iPhone XS",
+    "publisher": "Apple Inc.",
+    "sheet_date": "2022-01-07",
+    "title_block_date": "2018-09-12",
+    "revision": null,
+    "sheets": 1,
+    "page_label": "218",
+    "projection": "third angle",
+    "extracted_by": "vector outlines with no font, read off 600 dpi renders and checked against the drawn lines",
+    "extracted_on": "2026-12-15",
+    "url": null
+  },
+  "units": "mm",
+  "angle_units": "degrees",
+  "general_tolerance": null,
+  "general_tolerance_note": "title block tolerance field is empty; REV. field empty",
+  "datum": {
+    "origin": "top-left corner of the product outline, viewed from the front",
+    "x": "+X toward the right edge; product spans x 0 .. 70.94",
+    "y": "-Y down the length; product spans y 0 .. -143.57",
+    "z": "z 0 at the front face; -Z into the body. Back face at z = -7.7",
+    "x_back": "back view: x from the back-left edge, x = 70.94 - x_back"
+  },
+  "body": {
+    "width": 70.94,
+    "length": 143.57,
+    "thickness": 7.7,
+    "edge_profile": {
+      "label": "detail H, PROFILE (ALL SIDES)",
+      "symmetric_about_midplane": false,
+      "frame": "[offset in from the side edge, z from the midplane toward that face]",
+      "front_half": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.39,
+          1.85
+        ],
+        [
+          1.0,
+          2.81
+        ],
+        [
+          1.79,
+          3.38
+        ],
+        [
+          4.24,
+          3.85
+        ]
+      ],
+      "back_half": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.39,
+          1.78
+        ],
+        [
+          1.0,
+          2.7
+        ],
+        [
+          1.79,
+          3.34
+        ],
+        [
+          4.24,
+          3.85
+        ]
+      ],
+      "x_offsets": {
+        "1X": 0.0,
+        "2X": [
+          0.39,
+          1.0,
+          1.79,
+          4.24
+        ]
+      },
+      "half_thickness": 3.85,
+      "drawn_vs_printed": "the front cross at 1.79 is drawn 3.44 from the midplane; 3.38 is printed. Both kept, the printed value used",
+      "note": "the 1.85 / 2.81 / 3.38 side is the front: the bottom view, placed below the front view, draws those offsets on its front side"
+    },
+    "corner": {
+      "type": "blend",
+      "source": "detail A, PROFILE (ALL FOUR CORNERS)",
+      "dimensioned_points": [
+        [
+          0.0,
+          -15.78
+        ],
+        [
+          0.07,
+          -10.81
+        ],
+        [
+          0.82,
+          -6.86
+        ],
+        [
+          2.88,
+          -3.42
+        ],
+        [
+          6.17,
+          -1.09
+        ],
+        [
+          10.07,
+          -0.13
+        ],
+        [
+          16.21,
+          0.0
+        ]
+      ],
+      "dimensioned_points_note": "x row 0.00 0.07 0.82 2.88 6.17 10.07 16.21, y column 0.00 -0.13 -1.09 -3.42 -5.13 -5.87 -6.86 -10.81 -15.78; each pair is a marked cross on the drawn curve. -5.13 and -5.87 in the same column locate the sensor keepout and the receiver",
+      "polyline": null,
+      "applies_to": "all four corners, mirrored"
+    },
+    "spline_to_flat": 4.24,
+    "spline_to_flat_note": "4.24 all around: housing spline to start of flat area, front and back"
+  },
+  "glass": {
+    "front_glass_width": 67.36,
+    "front_glass_length": 139.99,
+    "rear_camera_turret_height": 1.4
+  },
+  "display": {
+    "active_area_width": 63.13,
+    "active_area_length": 135.75,
+    "top_to_active_area": 3.91,
+    "side_to_active_area": 3.91,
+    "cutout_width": 34.03,
+    "cutout_depth": 4.99,
+    "cutout_radii": [
+      1.42,
+      3.19
+    ],
+    "cutout_radii_note": "2X R1.42 at the top of the cutout and 2X R3.19 at its floor"
+  },
+  "buttons": [
+    {
+      "name": "ring_silent_switch",
+      "side": "left",
+      "top_y": -19.28,
+      "center_y": -22.14,
+      "length": 5.72,
+      "center_from": "top 19.28 plus half of 5.72",
+      "protrusion": 0.42
+    },
+    {
+      "name": "volume_up",
+      "side": "left",
+      "center_y": -34.83,
+      "length": 10.92,
+      "length_source": "4X 5.46",
+      "protrusion": 0.38
+    },
+    {
+      "name": "volume_down",
+      "side": "left",
+      "center_y": -47.94,
+      "length": 10.92,
+      "length_source": "4X 5.46",
+      "protrusion": 0.38
+    },
+    {
+      "name": "side_power",
+      "side": "right",
+      "center_y": -41.39,
+      "length": 17.1,
+      "length_source": "2X 8.55",
+      "protrusion": 0.38
+    }
+  ],
+  "button_cross_section": {
+    "width_across_thickness": 2.78,
+    "centre_from_front_glass": 3.85,
+    "centre_z": -3.85,
+    "callouts": [
+      "2X 2.78 and 2X 3.85 on the left side view",
+      "2.78 and 3.85 on the right side view"
+    ],
+    "switch": {
+      "slot_z_from_face": [
+        2.82,
+        4.88
+      ],
+      "slot_corner_radius": 0.7,
+      "slot_z_note": "4.88 and 2.82 printed above the left side view"
+    }
+  },
+  "sim_tray": {
+    "side": "right",
+    "top_y": -63.46,
+    "center_y": -71.445,
+    "length": 15.97,
+    "width": 2.3,
+    "centre_z": -3.85,
+    "center_from": "top 63.46 plus half of 15.97",
+    "pin_hole": "a SIM ejector hole is drawn 1.40 across at y -78.28; not dimensioned"
+  },
+  "bottom_edge": {
+    "frame": "x from the left edge, bottom view; z from the front face",
+    "ports": {
+      "diameter": 1.45,
+      "count": 9,
+      "left_group": {
+        "count": 3,
+        "x_span": [
+          18.85,
+          24.81
+        ],
+        "label": "bottom mic 1",
+        "callout": "3X 1.45"
+      },
+      "right_group": {
+        "count": 6,
+        "x_span": [
+          46.12,
+          58.84
+        ],
+        "label": "bottom mic 2 and speaker",
+        "callout": "6X 1.45 PORTS"
+      },
+      "x_span_note": "spans are edge to edge of the outer holes",
+      "centre_z": -3.85,
+      "face_to_port_edge": 3.125
+    },
+    "screws": {
+      "diameter": 1.7,
+      "count": 2,
+      "x": [
+        29.07,
+        41.86
+      ]
+    },
+    "lightning": {
+      "opening_x": [
+        31.44,
+        39.49
+      ],
+      "drawn_opening_x": [
+        31.085,
+        39.845
+      ],
+      "opening_height": 3.01,
+      "opening_x_note": "31.44 and 39.49 are printed to the opening's inner contour (drawn 8.05 by 2.30); 3.01 in detail G is the outer contour's height, drawn 8.76 by 3.01 at 31.085 .. 39.845. Both kept; the outer contour is measured",
+      "opening_centre_z": -3.85,
+      "opening_centre_z_from": "3.85 printed in detail G",
+      "recommended_connector_keepout": {
+        "width": 13.65,
+        "height": 6.85,
+        "corner_radius": 3.4,
+        "corner_radius_count": 2,
+        "center_x": 35.47,
+        "center_z_from_front": 3.85,
+        "center_from": "35.47 from the right edge in detail G; 3.85 to the centre depth",
+        "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
+      }
+    }
+  },
+  "front_sensors": {
+    "frame": "detail A, x from the left edge, y down from the top",
+    "label": "PORTS, RECEIVER, FRONT MIC; FRONT CAMERA AND FORWARD FACING SENSORS (BASE OF KEEPOUT CONE CONTACTING DATUM A)",
+    "receiver_slot": {
+      "width": 8.7,
+      "height": 1.3,
+      "center_x": 35.47,
+      "center_y": -5.87
+    },
+    "camera_and_sensors_keepout": {
+      "shape": "obround",
+      "length": 33.9,
+      "end_diameter": 6.23,
+      "center_x": 35.47,
+      "center_y": -5.13
+    },
+    "keepout_cone_angle": 120.0,
+    "keepout_cone_note": "detail B, front camera and forward facing sensor keepout cone, datum A",
+    "notes": [
+      2,
+      3,
+      4,
+      7
+    ]
+  },
+  "rear_camera": {
+    "label": "back view, x from the back-left edge",
+    "island": {
+      "width": 11.26,
+      "length": 24.23,
+      "drawn_length": 24.523,
+      "x_back": 11.82,
+      "center": [
+        59.12,
+        -18.67
+      ],
+      "length_note": "24.23 is printed between extension lines that meet the island off its ends; the island is drawn 24.52 long, centred on the flash. Both kept, the drawn length measured"
+    },
+    "rear_mic": {
+      "diameter": 1.1,
+      "x_back": 14.6,
+      "center": [
+        56.34,
+        -21.69
+      ]
+    },
+    "flash": {
+      "diameter": 4.35,
+      "x_back": 11.82,
+      "center": [
+        59.12,
+        -18.67
+      ]
+    },
+    "turret": {
+      "turret_height": 1.4
+    },
+    "keepout": {
+      "height_above_housing": 1.5,
+      "inner": {
+        "shape": "obround",
+        "length": 18.89,
+        "end_diameter": 5.18,
+        "end_radius_source": "2X R2.59",
+        "note": "rear camera, base of keepout cone contacting datum B"
+      },
+      "outer": {
+        "shape": "obround",
+        "length": 25.13,
+        "end_diameter": 11.8,
+        "end_radius_source": "2X R5.90",
+        "note": "RCAM turret keepout, 1.50 above the housing surface"
+      }
+    },
+    "keepout_cones": {
+      "rear_camera": {
+        "angle": 82.0,
+        "base_diameter": 5.18,
+        "base": "end diameter of the detail E inner obround"
+      },
+      "flash": {
+        "inner_angle": 104.0,
+        "inner_below": 3.25,
+        "outer_angle": 157.0,
+        "keepout_at_surface": 4.02,
+        "origin_to_cover_glass": 7.53,
+        "note": "detail C, datum B"
+      }
+    },
+    "compass": {
+      "x_back": 67.33,
+      "center_y": -93.1,
+      "drawn_diameter": 8.0,
+      "drawn": "a cross-hatched circle labelled COMPASS in the back view; its size is read from the drawn circle"
+    }
+  },
+  "hall_sensors": [
+    {
+      "name": "upper",
+      "x_back": 58.1,
+      "drawn_diameter": 8.0,
+      "center": [
+        12.84,
+        -18.93
+      ]
+    },
+    {
+      "name": "lower",
+      "x_back": 27.68,
+      "drawn_diameter": 8.0,
+      "center": [
+        43.26,
+        -34.06
+      ]
+    }
+  ],
+  "word_mark": {
+    "bottom_from_product_bottom": 34.07,
+    "height": 3.47,
+    "x": null
+  },
+  "antenna_keepouts": {
+    "rule": "do not obstruct with metal, full product volume",
+    "regions": [
+      {
+        "name": "top_band",
+        "y": [
+          0.0,
+          -15.28
+        ],
+        "strips": "2X 5.33 wide at the sides, running on to 27.94 from the top"
+      },
+      {
+        "name": "bottom_band",
+        "y": [
+          -130.18,
+          -143.57
+        ],
+        "from_bottom": 13.39,
+        "strips": "2X 7.29 wide at the sides, running on to 28.48 from the bottom"
+      }
+    ]
+  },
+  "wireless_charging": {
+    "diameter": 57.5,
+    "center_x": 35.47,
+    "center_y": -71.79,
+    "rule": "do not obstruct this area with metal or other conductive material"
+  },
+  "design_notes": [
+    {
+      "n": 1,
+      "text": "No metal contact with the phone."
+    },
+    {
+      "n": 2,
+      "text": "Keep the acoustic openings clear: front mic, rear mic, bottom mic 1, bottom mic 2, receiver, speaker."
+    },
+    {
+      "n": 3,
+      "text": "Keep the imaging features clear: front camera, rear camera, rear flash."
+    },
+    {
+      "n": 4,
+      "text": "Keep the forward facing sensors clear."
+    },
+    {
+      "n": 5,
+      "text": "Relative magnetic permeability of any metal on the case 1.05 max."
+    },
+    {
+      "n": 6,
+      "text": "Do not touch glass."
+    },
+    {
+      "n": 7,
+      "text": "Keep the ports clear."
+    },
+    {
+      "n": 8,
+      "text": "No high powered magnets."
+    },
+    {
+      "n": 9,
+      "text": "Case thickness on the back 5.0 mm max."
+    }
+  ],
+  "case_hard_limits": {
+    "max_backside_thickness": 5.0,
+    "max_relative_permeability": 1.05,
+    "connector_clearance_outward": 14.0
+  },
+  "magsafe": null,
+  "unverified": [
+    "no text layer | values read from renders and checked against the drawn lines",
+    "body.edge_profile.front_half / back_half | which half is the front is read from the third-angle placement of the bottom view",
+    "bottom_edge.ports.left_group.label / right_group.label | the leaders go to single holes; the sheet labels the groups",
+    "bottom_edge.lightning.drawn_opening_x | the outer contour's ends are not printed; read from the drawn contour in detail G",
+    "rear_camera.island.drawn_length | read from the drawn island in the back view",
+    "rear_camera.lenses | not dimensioned; drawn as filled dots 3.00 across at x_back 11.786, y 11.377 and x_back 11.737, y 25.798 in the back view",
+    "button_cross_section.switch.slot_corner_radius | not dimensioned; read from the slot's outer drawn contour in the left side view, a rounded rectangle: 0.7 fits it best (0.014 max; 0.6 and 0.8 give 0.048 and 0.055)",
+    "hall_sensors[].drawn_diameter | no diameter printed; the hatched disc in the back view is drawn 8.00 across",
+    "rear_camera.compass.drawn_diameter | no diameter printed; the cross-hatched disc in the back view is drawn 8.00 across",
+    "sim_tray.pin_hole | not dimensioned",
+    "word_mark.x | not dimensioned"
+  ]
+}
