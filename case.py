@@ -705,6 +705,10 @@ def build(name="17e", style="case", **knobs):
             pts += rounded(x1 - x0 + 2 * FEATURE_MARGIN, y1 - y0 + 2 * FEATURE_MARGIN, 4.0 + FEATURE_MARGIN,
                            (x0 + x1) / 2, (y0 + y1) / 2)
         opening = hull(pts)
+    if BACK - p["lens_z"] < MIN_GAP:
+        # the ring has to stand: open it out to the lens cones at its top, or they cut it away
+        opening = Polygon(hull([q for lx, ly, _ in p["lenses"]
+                                for q in circle(lens_r(Z_RING) + FEATURE_MARGIN, lx, ly)] + list(opening)))
     opening = (Polygon(opening) & Polygon(offset(ring, CAM_INSET))).buffer(-2).buffer(2)
     # Flash and mic outside it get their own flush hole in the back.
     loose = [f for f in feats[len(p["lenses"]):] if not opening.contains(Point(f[:2]))]

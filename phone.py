@@ -232,7 +232,7 @@ def from_sizes(e):
                   if DETAIL_NAMES.get(b["name"], b["name"]) not in own["protrusion"]]
     assert all(b["length"] for b in buttons), "button without a length on the sheet"
     shift = (W - ref["W"]) / 2
-    rd, rz, rg = ref["speakers"]
+    rd, _rz, rg = ref["speakers"]
     flash = feat(cam.get("flash"))
     if flash is None:
         notes.append("flash not located on the sheet, no flash cone")
@@ -248,6 +248,15 @@ def from_sizes(e):
         plateau = (W - xs[1], W - xs[0], ys[1], ys[0])
     elif plateau is not None:
         plateau = "full"
+    lenses = [feat(f) for f in cam["lens"]]
+    if not lenses and isinstance(plateau, tuple):
+        # an island whose lenses the sheet does not dimension (7 Plus, 8 Plus): one lens
+        # per end centre of the long axis, as wide as the island, where Apple centres
+        # the camera keepout
+        x0, x1, y0, y1 = plateau
+        d, cy = abs(y1 - y0), (y0 + y1) / 2
+        lenses = [(x0 + d / 2, cy, d), (x1 - d / 2, cy, d)]
+        notes.append("lenses at the island's end centres")
     lens_z = proud.get("glass") or proud.get("turret") or proud["plateau"] + proud["glass_above_plateau"]
     fi, fo = ref["flash_inner"], ref["flash_outer"]
     fd = (flash or ref["flash"])[2] - ref["flash"][2]
@@ -259,7 +268,7 @@ def from_sizes(e):
         "usb": own.get("usb", (W / 2, -T / 2, *ref["usb"][2:])),
         "speakers": own.get("speakers", (rd, -T / 2, [[x0 + shift, x1 + shift] for x0, x1 in rg])),
         "receiver": own.get("receiver", ref["receiver"]),
-        "lenses": [feat(f) for f in cam["lens"]],
+        "lenses": lenses,
         "flash": flash,
         "others": others,
         "plateau": plateau,

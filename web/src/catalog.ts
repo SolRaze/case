@@ -1,7 +1,7 @@
 import type { PhoneSpec } from './phone';
 
 /** models whose case is finished against a full drawing; the rest show greyed and do not open */
-export const READY = new Set(['17e', 'x', '8', '7', '6s', '6s-plus', '6', '6-plus']);
+export const READY = new Set(['17e', 'x', '8', '7', '6s', '6s-plus', '6', '6-plus', '7-plus', '8-plus']);
 
 /** launch month per model; se-2-3 takes the SE 3's */
 const RELEASED: Record<string, string> = {
