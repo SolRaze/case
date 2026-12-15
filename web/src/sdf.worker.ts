@@ -1,11 +1,13 @@
-// the playground's solver: the shape pieces as one signed distance field meshed by Manifold.levelSet, then the stl pieces added or cut exactly.
+// the playground's solver: the shape pieces as one signed distance field meshed by march.ts, then the stl pieces added or cut exactly.
 // play.ts posts one job at a time and answers each with an indexed mesh in the part frame, or an error
 import * as THREE from 'three';
 import Module, { type Manifold, type Mat4 } from 'manifold-3d';
 import wasmUrl from 'manifold-3d/manifold.wasm?url';
+import { march } from './march';
 import { partSolid, pieceMatrix, type Piece, type Shape } from './cases';
 
-const wasm = Module({ locateFile: () => wasmUrl }).then((m) => (m.setup(), m));
+const load = () => Module({ locateFile: () => wasmUrl }).then((m) => (m.setup(), m));
+let wasm = load();
 
 // unit shapes filling [-1, 1] on every axis, negative inside; the torus's tube is 0.3 of its outline across and fills it along z, as play.ts draws it
 const len2 = (a: number, b: number) => Math.sqrt(a * a + b * b);
@@ -57,10 +59,15 @@ function stl(ref: string) {
   return stls.get(ref)!;
 }
 
+// a wasm trap leaves the instance's memory broken for every later job: the next job gets a fresh instance and fresh stl solids
 self.onmessage = (e: MessageEvent<{ pieces: Piece[]; edge: number }>) =>
-  run(e.data.pieces, e.data.edge).catch((err) => self.postMessage({ error: String(err?.message ?? err) }));
+  run(e.data.pieces, e.data.edge).catch((err) => {
+    wasm = load();
+    stls.clear();
+    self.postMessage({ error: String(err?.message ?? err) });
+  });
 async function run(pieces: Piece[], edge: number) {
-  const { Manifold } = await wasm;
+  const { Manifold, Mesh } = await wasm;
   // each shape: the part frame into its own, its half-size, and the factor from unit distance back to mm
   const fields = pieces
     .filter((p) => p.kind !== 'stl')
@@ -87,7 +94,8 @@ async function run(pieces: Piece[], edge: number) {
       }
       return -d;
     };
-    out = Manifold.levelSet(sdf, { min: box.min.toArray(), max: box.max.toArray() }, edge);
+    const g = march(sdf, box.min.toArray(), box.max.toArray(), edge);
+    out = new Manifold(new Mesh({ numProp: 3, vertProperties: g.pos, triVerts: g.idx }));
   }
   for (const p of pieces.filter((p) => p.kind === 'stl' && p.ref)) {
     const { m, native } = await stl(p.ref!);
