@@ -1,0 +1,638 @@
+{
+  "product": "iPad (9th generation)",
+  "source": {
+    "url": "https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-9th-generation.pdf",
+    "file": "pdf/ipad-9th-generation.pdf",
+    "publisher": "Apple Accessory Design Guidelines dimensional drawing",
+    "sheet_date": "2021-09-28"
+  },
+  "units": "mm",
+  "angle_units": "deg",
+  "sheets": 4,
+  "sheet_date": "2021-09-28",
+  "general_tolerance": {
+    "X.X": 0.2,
+    "X.XX": 0.1,
+    "X.XXX": 0.05,
+    "angles": 0.5
+  },
+  "covers": "title block reads iPad (7th, 8th, and 9th generation); items for 7th & 8th gen only are labelled",
+  "extracted_by": "drawing sheets are vector outlines with no font; outline glyphs decoded and checked against the drawn dimension lines",
+  "notes": {
+    "1": "do not obstruct acoustic openings: side mic, rear mic, audio jack, speakers",
+    "2": "do not obstruct imaging features: front camera, rear camera",
+    "3": "do not obstruct ambient light sensor (ALS)",
+    "4": "do not obstruct the home button",
+    "5": "do not obstruct glass with metal",
+    "6": "do not obstruct enclosure with metal",
+    "7": "cellular system only"
+  },
+  "frames": {
+    "front": "portrait, viewed from display | home button at the bottom, front camera top centre",
+    "top_edge": "viewed from top | from_left_end as in the front view | z from the display face",
+    "back": "viewed from back | rear camera top-left, smart connector on the right (left long edge in the front view)",
+    "sensors_and_magnets": "sheet 2, landscape with the home button right: x from the vertical centre line, +x toward the cover flap (right) edge in the front view; y from the horizontal centre line, +y toward the top"
+  },
+  "body": {
+    "width": 174.08,
+    "height": 250.59,
+    "thickness": 7.5
+  },
+  "display_active_area": {
+    "width": 155.52,
+    "height": 207.36,
+    "border": 9.28
+  },
+  "edge_views": {
+    "top": {
+      "audio_jack": {
+        "from_left_end": 14.62,
+        "center_from_display_face": 4.31,
+        "mating_keepout_diameter": 6.5,
+        "mating_connector_keepout": "flush to body and outward 14.0",
+        "note": 1
+      },
+      "top_mic": {
+        "keepout_diameter": 1.6,
+        "note": 1
+      },
+      "antenna_window": "6&7 antenna keepout: do not obstruct this area with metal | keepout includes entire plastic window"
+    },
+    "bottom": {
+      "speaker_hole_diameter": 1.6,
+      "speaker_hole_count": 26,
+      "speaker_slot_height": 3.52,
+      "speaker_holes_from_each_end": [
+        46.39,
+        75.23
+      ],
+      "io_connector_centerline_z": 4.23,
+      "vertical_2x": 1.42,
+      "note": "46.39 and 75.23 printed 2X, once from each end; 1.42 printed 2X at the right end; 4.23 IO connector centreline; note 1 on all"
+    }
+  },
+  "sleep_wake_button": {
+    "edge": "top",
+    "end_from_right_end": 9.37,
+    "length": 10.0,
+    "from_display_face": 4.11,
+    "height": 1.87
+  },
+  "home_button": {
+    "center_from_left_edge": 87.04,
+    "center_from_bottom": 10.06,
+    "keepout_at_surface_diameter": 14.6,
+    "keepout_cone_angle": 100.0,
+    "detail": "A",
+    "note": 4
+  },
+  "front_camera": {
+    "center_from_left_edge": 87.04,
+    "center_from_top": 11.07,
+    "diameter": 3.5,
+    "image_cone_area_at_surface_diameter": 3.5,
+    "keepout_zone_angle": 132.2,
+    "detail": "Y, 3:1",
+    "note": 2,
+    "7th_and_8th_gen": {
+      "diameter": 2.45,
+      "keepout_zone_diameter": 3.93,
+      "fov_area_at_surface_diameter": 3.0,
+      "fov_angle": 71.0,
+      "keepout_zone_angle": 87.1,
+      "detail": "C, 3:1"
+    }
+  },
+  "front_mic": null,
+  "als": {
+    "count": 2,
+    "sensor_1": {
+      "center_from_right_edge": 21.53,
+      "from_vertical_centre_line": 65.5,
+      "from_horizontal_centre_line": 114.27
+    },
+    "sensor_2": {
+      "center_from_left_edge": 21.83,
+      "from_vertical_centre_line": 65.23,
+      "from_horizontal_centre_line": 114.27
+    },
+    "center_from_top": 11.03,
+    "diameter": 3.0,
+    "keepout_zone_diameter": 3.0,
+    "cone_angle": 120.0,
+    "section": "X-X, sheet 3",
+    "note": 3,
+    "rule": "11.03 and 3.00 printed for all ALS; 65.50, 65.23 and 114.27 from sheet 3, ALS locations for 9th gen iPad",
+    "7th_and_8th_gen": {
+      "center_from_left_edge": 82.64,
+      "sensor": {
+        "x": null,
+        "y": 114.27
+      },
+      "section": "P-P, sheet 2"
+    }
+  },
+  "lightning": {
+    "center_from_right_end": 87.04,
+    "keepout_from_right_end": 80.21,
+    "recommended_keepout": [
+      13.65,
+      6.85
+    ],
+    "recommended_keepout_radius": 3.42,
+    "connector_keepout": 4.1,
+    "mating_connector_keepout": "flush to product surface | 14.0 outward required",
+    "detail": "A"
+  },
+  "apple_pencil": {
+    "diameter": 8.9,
+    "rule": "ensure no interference with pencil charging",
+    "detail": "T",
+    "section_U": {
+      "pencil_keepout_when_inserted": 8.9,
+      "connector_keepout_region": {
+        "height": 6.85,
+        "depth": 2.73
+      }
+    }
+  },
+  "antenna_keepouts": {
+    "side_width_from_left_edge": 25.13,
+    "side_width_from_right_edge": 25.13,
+    "top_height": 20.34,
+    "top_glass": "5&7: do not obstruct this area with metal on glass surface",
+    "note": 7,
+    "bottom_glass": {
+      "count": 2,
+      "inset_from_side": 6.39,
+      "width": 38.7,
+      "height_from_bottom": 15.07,
+      "rule": "do not obstruct this glass area with metal",
+      "note": 5
+    }
+  },
+  "rear_camera": {
+    "from_left_edge": 14.37,
+    "from_top": 11.66,
+    "keepout_at_surface_diameter": 8.24,
+    "image_cone_at_surface_diameter": 6.09,
+    "keepout_zone_angle": 86.0,
+    "detail": "B",
+    "note": 2
+  },
+  "rear_mic": {
+    "from_left_edge": 87.04,
+    "from_top": 11.09,
+    "keepout_diameter": 1.6,
+    "note": 1
+  },
+  "speakers": {
+    "slot_from_bottom_edge": 1.17,
+    "count": 2,
+    "view": "back",
+    "note": 1
+  },
+  "volume_buttons": {
+    "plus": {
+      "center_from_top": 26.25,
+      "length": 10.0
+    },
+    "minus": {
+      "center_from_top": 39.68,
+      "length": 10.0
+    },
+    "note": "right edge in the front view; 26.25 and 39.68 run from the top end to each button's centre"
+  },
+  "sim_tray": {
+    "length": 15.94,
+    "lower_end_from_bottom": 24.44
+  },
+  "smart_connector": {
+    "edge": "left long edge in the front view, viewed from back",
+    "center_from_bottom": 119.82,
+    "count": 3,
+    "pitch": 3.95,
+    "contact_diameters": [
+      2.5,
+      3.1
+    ],
+    "contacts_viewed_at": "23.3 deg from vertical edge",
+    "glass_to_enclosure_hole": null,
+    "glass_to_contact": null,
+    "contacts": "ground, power, data",
+    "detail": "R"
+  },
+  "sensors": {
+    "hall_effect": {
+      "HES1": {
+        "x": -68.34,
+        "y": 113.41
+      },
+      "HES2": {
+        "x": 83.68,
+        "y": 56.37
+      }
+    },
+    "compass": {
+      "x": 5.85,
+      "y": 120.14
+    },
+    "als_7th_and_8th_gen": {
+      "x": null,
+      "y": 114.27
+    }
+  },
+  "magnets": {
+    "sheet": "2, magnet layout",
+    "coordinates": "y ordinates from the horizontal centre line, +y toward the top; each magnet runs between two printed ordinates",
+    "spine": {
+      "edge": "left",
+      "region_length": 190.75,
+      "region_top_from_top_edge": 29.92,
+      "ordinates": [
+        95.38,
+        89.38,
+        83.38,
+        77.38,
+        71.38,
+        59.38,
+        47.38,
+        41.38,
+        35.38,
+        29.38,
+        23.38,
+        17.38,
+        11.38,
+        0.0,
+        -11.38,
+        -17.38,
+        -23.38,
+        -35.38,
+        -41.38,
+        -47.38,
+        -59.38,
+        -71.38,
+        -77.38,
+        -83.38,
+        -89.38,
+        -95.38
+      ],
+      "magnets": [
+        {
+          "y": [
+            89.38,
+            95.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            83.38,
+            89.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            77.38,
+            83.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            71.38,
+            77.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            59.38,
+            71.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            47.38,
+            59.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            41.38,
+            47.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            35.38,
+            41.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            29.38,
+            35.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            23.38,
+            29.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            17.38,
+            23.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            11.38,
+            17.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -17.38,
+            -11.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -23.38,
+            -17.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -35.38,
+            -23.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -41.38,
+            -35.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -47.38,
+            -41.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -59.38,
+            -47.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -71.38,
+            -59.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -77.38,
+            -71.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -83.38,
+            -77.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -89.38,
+            -83.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -95.38,
+            -89.38
+          ],
+          "pole": "S"
+        }
+      ],
+      "polarity_note": "indicated spine magnet polarity is facing towards outside of product",
+      "section_D": {
+        "magnet_center_line_to_glass_angle": 17.8
+      }
+    },
+    "cover_flap": {
+      "edge": "right",
+      "region_length": 118.75,
+      "region_top_from_top_edge": 77.92,
+      "ordinates": [
+        47.37,
+        41.375,
+        29.37,
+        17.37,
+        0.0,
+        -17.38,
+        -29.38,
+        -41.38,
+        -48.43,
+        -53.38,
+        -65.38,
+        -71.38
+      ],
+      "magnets": [
+        {
+          "y": [
+            41.375,
+            47.37
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            29.37,
+            41.375
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            17.37,
+            29.37
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            0.0,
+            17.37
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -17.38,
+            0.0
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -29.38,
+            -17.38
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -41.38,
+            -29.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -53.38,
+            -48.43
+          ],
+          "pole": "S"
+        },
+        {
+          "y": [
+            -65.38,
+            -53.38
+          ],
+          "pole": "N"
+        },
+        {
+          "y": [
+            -71.38,
+            -65.38
+          ],
+          "pole": "S"
+        }
+      ],
+      "polarity_note": "indicated cover flap magnet polarity is facing towards cover glass | dimensions to center of product",
+      "section_S": {
+        "magnet_angle_to_glass": 20.3
+      }
+    }
+  },
+  "sections": {
+    "L": {
+      "title": "mic exit to cover glass",
+      "scale": "8:1",
+      "to_cover_glass": 3.95,
+      "dims": [
+        0.55,
+        0.8
+      ],
+      "angle": 25.0
+    },
+    "F": {
+      "title": "buttons to cover glass",
+      "scale": "8:1",
+      "dims": [
+        0.59,
+        2.2,
+        5.18
+      ],
+      "angle": 32.0
+    },
+    "N": {
+      "title": "SIM tray",
+      "scale": "8:1",
+      "dims": [
+        2.02,
+        4.97,
+        3.96
+      ]
+    },
+    "G": {
+      "title": "speaker hole exit and keep out area",
+      "scale": "8:1",
+      "dims": [
+        1.6,
+        4.37
+      ],
+      "angles": [
+        26.0,
+        84.0
+      ]
+    }
+  },
+  "corner_profile": {
+    "detail": "J",
+    "scale": "5:1",
+    "applies_to": "all four corners",
+    "x": [
+      0.0,
+      4.17,
+      8.69,
+      12.74,
+      15.06,
+      15.59,
+      15.61
+    ],
+    "y": [
+      0.0,
+      0.02,
+      0.56,
+      2.87,
+      6.91,
+      11.43,
+      15.61
+    ],
+    "note": "x 15.61 and y 0.00 printed as reference"
+  },
+  "side_contact_profile": {
+    "detail": "M",
+    "scale": "2:1",
+    "x": [
+      0.0,
+      1.82,
+      3.56,
+      5.05,
+      6.18,
+      6.46,
+      null
+    ],
+    "y": [
+      0.0,
+      0.22,
+      0.85,
+      2.04,
+      4.1,
+      5.65,
+      7.04
+    ],
+    "note": "x and y 0.00 printed as reference; the 7.04 point has no x dimension"
+  },
+  "unverified": [
+    "magnets.spine.ordinates[2]",
+    "corner_profile.x[4]"
+  ]
+}
