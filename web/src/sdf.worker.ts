@@ -1,4 +1,4 @@
-// the playground's solver: the shape pieces as one signed distance field meshed by march.ts, then the stl pieces added or cut exactly.
+// the playground's solver: the shape pieces as exact solids when none blends, else as one signed distance field meshed by march.ts; then the stl pieces added or cut exactly.
 // play.ts posts one job at a time and answers each with an indexed mesh in the part frame, or an error
 import * as THREE from 'three';
 import Module, { type Manifold, type Mat4 } from 'manifold-3d';
@@ -84,7 +84,36 @@ async function run(pieces: Piece[], edge: number) {
     }
   const temp: Manifold[] = [];
   let out: Manifold | null = null;
-  if (!box.isEmpty()) {
+  if (!box.isEmpty() && fields.every((f) => f.k <= 0)) {
+    // no blend anywhere: each shape as an exact solid, joined and cut in the field's order; round ones get about one segment per cell
+    const { Manifold: M, CrossSection } = await wasm;
+    for (const { p, h, cut } of fields) {
+      const n = Math.min(256, Math.max(16, Math.ceil((2 * Math.PI * Math.max(h[0], h[1])) / edge)));
+      const kind = p.kind as Shape;
+      const u =
+        kind === 'box' ? M.cube([2, 2, 2], true)
+        : kind === 'sphere' ? M.sphere(1, n)
+        : kind === 'cylinder' ? M.cylinder(2, 1, 1, n, true)
+        : kind === 'cone' ? M.cylinder(2, 1, 0, n, true)
+        : (() => {
+            const ring = CrossSection.circle(0.3, Math.max(16, n / 4)).translate([0.7, 0]);
+            const t = M.revolve(ring, n).scale([1, 1, 1 / 0.3]);
+            ring.delete();
+            return t;
+          })();
+      const t = u.transform(pieceMatrix(p).scale(new THREE.Vector3(...(h as [number, number, number]))).elements as unknown as Mat4);
+      u.delete();
+      if (!out) {
+        if (cut) t.delete();
+        else out = t;
+        continue;
+      }
+      const next = cut ? out.subtract(t) : out.add(t);
+      out.delete();
+      t.delete();
+      out = next;
+    }
+  } else if (!box.isEmpty()) {
     // levelSet's positive is inside: the field negated; d starts at 1e9, Infinity turns smin's mix into NaN
     const sdf = ([x, y, z]: number[]) => {
       let d = 1e9;
