@@ -1,0 +1,400 @@
+{
+  "product": "iPad mini (6th generation)",
+  "source": {
+    "url": "https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-mini-6th-generation.pdf",
+    "file": "pdf/ipad-mini-6th-generation.pdf",
+    "publisher": "Apple Accessory Design Guidelines dimensional drawing",
+    "sheet_date": "2021-09-28"
+  },
+  "units": "mm",
+  "angle_units": "deg",
+  "sheets": 6,
+  "sheet_date": "2021-09-28",
+  "general_tolerance": {
+    "x.x": 0.2,
+    "x.xx": 0.1,
+    "x.xxx": 0.05,
+    "angles": 0.5
+  },
+  "covers": "title block reads iPad mini (6th generation) Wi-Fi + Cellular; ALS items for one model only are labelled cell only or WF only",
+  "extracted_by": "drawing sheets are vector outlines with no font; outline glyphs decoded and checked against the drawn dimension lines",
+  "notes": {
+    "1": "do not obstruct acoustic openings: rear mic, speakers (SPKR)",
+    "2": "do not obstruct rear camera (RCAM), rear flash",
+    "3": "do not obstruct ambient light sensor (ALS)",
+    "4": "do not obstruct front camera",
+    "5": "do not have metal contact with device cover glass",
+    "6": "do not obstruct sleep/wake button"
+  },
+  "frames": {
+    "front": "portrait, viewed from display | x from left edge | y from top or bottom edge as dimensioned",
+    "back": "viewed from back | rear camera top-left | vertical ordinates end on the back view's horizontal centreline",
+    "magnets": "sheet 3, viewed from back | x from the left edge of that view (0.00), y up from the bottom edge (0.00)"
+  },
+  "body": {
+    "width": 134.75,
+    "height": 195.43,
+    "thickness": 6.32,
+    "thickness_label": "system thickness"
+  },
+  "display_active_area": {
+    "width": 117.06,
+    "height": 177.75,
+    "border": 8.84
+  },
+  "front_camera": {
+    "x": 67.37,
+    "keepout_zone_angle": 132.15,
+    "keepout_at_surface_diameter": 5.18,
+    "note": 4
+  },
+  "als": {
+    "aperture_diameter": 2.5,
+    "count": 3,
+    "keepout_zone_angle": 120.0,
+    "keepout_at_surface": 3.27,
+    "top_right": {
+      "from_right": 23.99,
+      "from_top": 4.38,
+      "variant": "cell only"
+    },
+    "right_edge_upper": {
+      "from_top": 16.61,
+      "from_right": 3.43,
+      "variant": "wi-fi only"
+    },
+    "right_edge_lower": {
+      "from_bottom": 40.24,
+      "from_right": 3.43
+    },
+    "note": 3
+  },
+  "top_edge": {
+    "frame": "top edge view, x from left edge",
+    "sleep_wake_button": {
+      "x": [
+        12.69,
+        17.12
+      ],
+      "width_across_thickness": 3.45,
+      "keepout_zone_angle": 120.0,
+      "keepout_at_surface": 20.12,
+      "keepout_to_cover_glass": 0.0,
+      "keepout_to_housing_backside": 0.0,
+      "note": 6
+    },
+    "speakers": {
+      "left_group": {
+        "x_start": 17.96,
+        "x_end": 32.74
+      },
+      "right_group": {
+        "from_right": [
+          37.87,
+          12.82
+        ],
+        "note_text": "12.82 SPKR and 37.87 SPKR measured from the right"
+      },
+      "centre_z": 3.14,
+      "keepout": "1 mm all around at 45 deg outward angle",
+      "note": 1
+    },
+    "note": "top edge also carries the volume buttons, from the right"
+  },
+  "volume_buttons": {
+    "frame": "top edge, from the right edge",
+    "length": 10.06,
+    "count": 2,
+    "up_from_right": 24.88,
+    "down_from_right": 12.82,
+    "width_across_thickness": 2.46,
+    "centre_z": 3.14,
+    "centre_z_note": "3X 3.14 BTNS: sleep/wake and both volume buttons centred 3.14 from the cover glass"
+  },
+  "bottom_edge": {
+    "usb_c": {
+      "x": [
+        63.1,
+        71.65
+      ],
+      "centre_z": 3.14,
+      "recommended_keepout": null,
+      "mating_connector_keepout": null
+    },
+    "speakers": {
+      "hole_diameter": 1.76,
+      "centre_z": 3.14,
+      "right_group_from_right": [
+        27.61,
+        23.08
+      ],
+      "right_group_note": "2X 27.61 SPKR to the near hole, 2X 23.08 SPKR chained from it to the far hole",
+      "keepout": "1 mm all around at 45 deg outward angle",
+      "note": 1
+    }
+  },
+  "front_camera_detail": "detail A: 132.15 keepout zone, 5.18 at surface",
+  "rear_camera": {
+    "from_right": 109.36,
+    "from_right_note": "3X 109.36: rear camera, rear mic and strobe on one column; its dimension line measures 54.68 at sheet scale from the back view's vertical centreline",
+    "lens_diameter": 9.89,
+    "trim_side_wall_diameter": 10.54,
+    "turret_side_wall_diameter": 11.89,
+    "ring_diameter": 15.44,
+    "keepout_at_surface_diameter": 3.73,
+    "keepout_zone_angle": 76.9,
+    "window_to_housing_backside": 1.74,
+    "window_to_cover_glass_side": 8.07,
+    "note": 2,
+    "y_dim": 170.04,
+    "y_datum": null,
+    "y_dim_note": "170.04 RCAM dimension line ends on the back view's horizontal centreline and measures 85.02 at sheet scale, half the printed value; stored as printed"
+  },
+  "rear_mic": {
+    "through_hole_diameter": 0.8,
+    "keepout_diameter": 1.6,
+    "note": 1,
+    "y_dim": 75.33,
+    "y_datum": "back view horizontal centreline"
+  },
+  "flash": {
+    "name": "strobe",
+    "window_diameter": 3.75,
+    "keepout_at_surface_diameter": 4.15,
+    "keepout_depth": 2.6,
+    "keepout_zone_angles": [
+      135.0,
+      157.0
+    ],
+    "note": 2,
+    "y_dim": 70.1,
+    "y_datum": "back view horizontal centreline"
+  },
+  "camera_bump_profile": {
+    "detail": "F",
+    "applies": "profile all around",
+    "z": [
+      1.76,
+      0.86,
+      0.2,
+      0.04,
+      -0.01,
+      0.0
+    ],
+    "x": [
+      -1.53,
+      -1.06,
+      -0.69,
+      -0.15,
+      0.0
+    ]
+  },
+  "inductive_charging_window": {
+    "rule": "inductive charging window",
+    "y_from_bottom": 84.97,
+    "length": 25.5,
+    "depth": 3.94,
+    "centre_z": 3.14
+  },
+  "sim_tray": {
+    "y_from_bottom": 20.98,
+    "length": 15.83,
+    "width_across_thickness": 2.25,
+    "centre_z": 3.14
+  },
+  "side_section": {
+    "thickness": 6.32,
+    "button_centre_z": 3.14
+  },
+  "magnets": {
+    "polarity_frame": "pole toward the surface of the enclosure",
+    "polarity_outer": {
+      "PM-FH-3": "S",
+      "PM-CH-3": "S",
+      "BVA-11": "N",
+      "BVA-12": "N",
+      "BVA-13": "S",
+      "BVA-14": "N",
+      "BVA-15": "S",
+      "BVA-21": "S",
+      "BVA-22": "N",
+      "BVB-11": "N",
+      "BVB-12": "S",
+      "BVB-13": "N",
+      "BVC-11": "S",
+      "BVC-12": "N",
+      "BVC-13": "S",
+      "BVE-11": "S",
+      "BVE-12": "N",
+      "BVE-13": "S",
+      "BVE-14": "N",
+      "BVE-15": "S",
+      "BVE-21": "S",
+      "BVE-22": "N",
+      "BVF-11": "N",
+      "BVF-12": "S",
+      "BVF-13": "N"
+    },
+    "left_edge_from_bottom": {
+      "BVE-15": 173.56,
+      "BVE-22": 173.56,
+      "BVE-14": 169.98,
+      "BVE-21": 169.98,
+      "BVE-13": 164.42,
+      "BVE-12": 159.52,
+      "BVE-11": 154.62,
+      "BVF-13": 97.72,
+      "BVF-12": 85.03,
+      "BVF-11": 80.13,
+      "BVA-15": 53.84,
+      "BVA-14": 48.94,
+      "BVA-13": 38.55,
+      "BVA-12": 33.65,
+      "BVA-22": 27.04,
+      "BVA-11": 21.87,
+      "BVA-21": 21.87
+    },
+    "left_edge_x": {
+      "outer_column": 5.34,
+      "outer_column_count": 12,
+      "outer_column_top": 5.8,
+      "inner_column": [
+        9.77,
+        11.92,
+        12.48
+      ],
+      "inner_column_note": "2X 9.77"
+    },
+    "right_edge_from_bottom": {
+      "BVC-13": 138.46,
+      "BVC shunt": 134.66,
+      "BVC-12": 134.26,
+      "BVC-11": 130.45,
+      "BVB-13": 64.1,
+      "BVB-12": 55.21,
+      "BVB shunt": 54.21,
+      "BVB-11": 45.25,
+      "PM-FH group": [
+        124.69,
+        121.09,
+        117.49
+      ],
+      "PM-CH group": [
+        77.94,
+        74.34,
+        70.74
+      ],
+      "pm_note": "PM-FH-3 labelled at 121.09, PM-CH-3 at 74.34, each between two unlabelled ordinates"
+    },
+    "right_edge_x": {
+      "bv_column": 130.06,
+      "bv_column_count": 4,
+      "bv_column_lower": 129.28,
+      "bv_column_lower_count": 4,
+      "pm_column": 131.39,
+      "pm_column_count": 6,
+      "keepout_block": null,
+      "flux_line": null
+    },
+    "right_edge_keepouts_from_bottom": null,
+    "magnet_keepout_zone": null,
+    "magnetic_flux_keepout": null,
+    "flux_line_limit": null,
+    "flux_keepout_to_housing_outside": null,
+    "shunts": {
+      "C3": {
+        "x": 111.78,
+        "y": 148.31
+      },
+      "C2": {
+        "x": 111.87,
+        "y": 21.21
+      }
+    },
+    "hall_effect": {
+      "HES1": {
+        "x": 12.54,
+        "y": 45.62,
+        "depth": null
+      },
+      "HES2": {
+        "x": 116.59,
+        "y": 40.35,
+        "depth": null
+      }
+    },
+    "compass": {
+      "x": 85.37,
+      "y": 173.36,
+      "depth": null
+    }
+  },
+  "unverified": [],
+  "top_module_magnets": {
+    "label": "top module magnets, polarity at surface of cover glass indicated",
+    "frame": "sheet 4, x from the left edge (0.00), y up from the bottom edge (0.00)",
+    "x": [
+      130.8,
+      130.52
+    ],
+    "x_note": "130.80 upper magnet, 130.52 lower magnet",
+    "from_bottom": {
+      "133.45": "N above the line, S below",
+      "56.09": "N above the line, S below"
+    }
+  },
+  "corner_profile": {
+    "detail": "K",
+    "applies": "4x corner profile",
+    "x": [
+      0.0,
+      0.01,
+      0.07,
+      1.53,
+      6.76,
+      13.15,
+      18.79
+    ],
+    "y": [
+      18.79,
+      14.68,
+      12.88,
+      6.76,
+      1.53,
+      0.05,
+      0.0
+    ],
+    "note": "x row along the bottom edge, y column up the side"
+  },
+  "edge_profile": {
+    "detail": "J",
+    "applies": "2x profile all around product",
+    "x": [
+      0.0,
+      0.06,
+      0.43,
+      1.12
+    ],
+    "z": [
+      1.12,
+      0.43,
+      0.06,
+      0.0
+    ]
+  },
+  "antenna_keepout": {
+    "rule": "do not obstruct this area with metal",
+    "band_from_housing_outside": 8.0,
+    "band_from_housing_inside": 11.89,
+    "band_note": "2X 8.00 all around housing outside, 2X 11.89 all around housing inside, top and bottom bands",
+    "band_inner_edge_from_centreline": 75.04,
+    "side": {
+      "edge": "right, front view",
+      "y_from_centreline": [
+        36.95,
+        85.44
+      ],
+      "width_from_right_edge": 13.47
+    }
+  }
+}
