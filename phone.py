@@ -172,13 +172,16 @@ def from_detail(s):
     drawing file, se-3.json's shape. Keys the file does not dimension are left out."""
     out = {"protrusion": {b["name"]: b["protrusion"] for b in s.get("buttons", []) if b.get("protrusion")}}
     bot = s.get("bottom_edge", {})
-    port = bot.get("lightning", {})
-    if "opening_centre_z" in port:
-        ko = port["recommended_connector_keepout"]
-        out["usb"] = (sum(port["opening_x"]) / 2, port["opening_centre_z"], ko["width"], ko["height"])
-    if "ports" in bot:
-        p = bot["ports"]
-        out["speakers"] = (p["diameter"], p["centre_z"], [p["left_group"]["x_span"], p["right_group"]["x_span"]])
+    port = bot.get("lightning") or bot.get("usb_c") or {}
+    ko = port.get("recommended_connector_keepout", {})
+    # 14-16 files carry the opening's z only as the keepout centre
+    cz = port.get("opening_centre_z", -ko["center_z_from_front"] if "center_z_from_front" in ko else None)
+    if "opening_x" in port and cz is not None:
+        out["usb"] = (sum(port["opening_x"]) / 2, cz, ko["width"], ko["height"])
+    p = bot.get("ports", {})
+    pz = p.get("centre_z", -p["centre_from_front_glass"] if "centre_from_front_glass" in p else None)
+    if pz is not None and "left_group" in p:
+        out["speakers"] = (p["diameter"], pz, [p["left_group"]["x_span"], p["right_group"]["x_span"]])
     rec = s.get("top_edge", {}).get("receiver_slot", {})
     if "z_from_front" in rec:
         out["receiver"] = (rec["width"], rec["z_from_front"])
@@ -196,8 +199,9 @@ def from_detail(s):
     if "max_backside_thickness" in s.get("case_hard_limits", {}):
         out["max_back"] = s["case_hard_limits"]["max_backside_thickness"]
     edge = s.get("body", {}).get("edge_profile")
-    if edge:
-        # [inset from the side's widest line, z from the midplane] toward each face
+    if edge and "front_half" in edge:
+        # [inset from the side's widest line, z from the midplane] toward each face;
+        # 12-16 files give only printed ordinates, their cases keep the plain wall
         out["edge"] = (edge["front_half"], edge["back_half"])
     return out
 

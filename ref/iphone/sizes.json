@@ -800,7 +800,8 @@
    "proud": {
     "plateau": 0.73,
     "glass": 1.51
-   }
+   },
+   "detail": "12.json"
   },
   "12-pro": {
    "body": {
@@ -1127,7 +1128,8 @@
    "proud": {
     "plateau": 1.5,
     "glass": 2.59
-   }
+   },
+   "detail": "13.json"
   },
   "13-pro": {
    "body": {
@@ -1385,7 +1387,8 @@
    "proud": {
     "plateau": 1.85,
     "glass": 3.42
-   }
+   },
+   "detail": "14.json"
   },
   "14-plus": {
    "body": {
