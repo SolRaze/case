@@ -95,7 +95,10 @@ async function run(pieces: Piece[], edge: number) {
       return -d;
     };
     const g = march(sdf, box.min.toArray(), box.max.toArray(), edge);
-    out = new Manifold(new Mesh({ numProp: 3, vertProperties: g.pos, triVerts: g.idx }));
+    // flat and gently curved runs of cells merge into a few triangles; the surface moves at most edge * 0.05
+    const raw = new Manifold(new Mesh({ numProp: 3, vertProperties: g.pos, triVerts: g.idx }));
+    out = raw.simplify(edge * 0.05);
+    raw.delete();
   }
   for (const p of pieces.filter((p) => p.kind === 'stl' && p.ref)) {
     const { m, native } = await stl(p.ref!);

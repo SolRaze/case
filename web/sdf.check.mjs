@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import Module from 'manifold-3d';
 import { march } from './src/march.ts';
+import { cellsOf } from './src/load.ts';
 const m = await Module();
 m.setup();
 for (const [L, W, H, e] of [[50, 30, 8, 0.2], [40, 40, 8, 0.22], [30, 30, 30, 0.29], [10, 10, 10, 1]]) {
@@ -15,7 +16,13 @@ for (const [L, W, H, e] of [[50, 30, 8, 0.2], [40, 40, 8, 0.22], [30, 30, 30, 0.
   assert.strictEqual(s.genus(), 0, `${L} x ${W} x ${H} at ${e}: holes`);
   // a cell rounds each edge and corner by up to its own size
   assert(Math.abs(s.volume() / (L * W * H) - 1) < 0.03 + e / Math.min(L, W, H), `${L} x ${W} x ${H} at ${e}: volume ${s.volume()}`);
-  console.log(L, W, H, e, s.numTri(), 'triangles');
+  // simplified as sdf.worker.ts does: same load cells within a hair, so the engrave solve sees the same part
+  const t = s.simplify(e * 0.05), cut = (x) => { const g = x.getMesh(); return cellsOf({ pos: g.vertProperties, idx: g.triVerts }, 1); };
+  const c0 = cut(s), c1 = cut(t);
+  assert.deepStrictEqual(c1.n, c0.n);
+  assert(c0.fill.every((f, i) => Math.abs(f - c1.fill[i]) < 0.02), `${L} x ${W} x ${H} at ${e}: simplified fill differs`);
+  console.log(L, W, H, e, s.numTri(), 'triangles,', t.numTri(), 'simplified');
   s.delete();
+  t.delete();
 }
 console.log('ok');
