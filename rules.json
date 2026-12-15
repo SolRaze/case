@@ -267,6 +267,7 @@
       "text": "Phones whose sheet has no corner profile can't be built.",
       "phones": [
         "5",
+        "5c",
         "5s"
       ],
       "why": "sheet has no corner profile",
@@ -446,6 +447,28 @@
   ],
   "invalid": {
     "5": {
+      "base": "sheet has no corner profile",
+      "case": "sheet has no corner profile",
+      "slot": "sheet has no corner profile",
+      "magsafe": "sheet has no corner profile",
+      "sides": "sheet has no corner profile",
+      "corners": "sheet has no corner profile",
+      "frame": "sheet has no corner profile",
+      "edge": "sheet has no corner profile",
+      "plateframe": "sheet has no corner profile",
+      "plate": "sheet has no corner profile",
+      "spine": "sheet has no corner profile",
+      "slider": "sheet has no corner profile",
+      "leather": "sheet has no corner profile",
+      "cig": "sheet has no corner profile",
+      "money": "sheet has no corner profile",
+      "corner": "sheet has no corner profile",
+      "ribs": "sheet has no corner profile",
+      "ribcorner": "sheet has no corner profile",
+      "flip": "sheet has no corner profile",
+      "cover": "sheet has no corner profile"
+    },
+    "5c": {
       "base": "sheet has no corner profile",
       "case": "sheet has no corner profile",
       "slot": "sheet has no corner profile",

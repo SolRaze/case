@@ -54,7 +54,7 @@ SEARCH = 3.0    # mm round a feature's box in which its own contour is looked fo
 REACH = 15.0    # mm along an opening's sides, which may hold more than one button
 GAP = 0.06      # mm, gaps a drawn contour may have and still close
 HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
-HATCH_ANGLE = {"pdf/iphone-5.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
+HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
 
 
 def iphone_views(s, top, front, back, bottom, left, right, details):
@@ -111,6 +111,11 @@ VIEWS = {
         "front": ("detail A", 1.2969, (106.2315, 42.8877)),
         "back": ("detail C", 1.2969, (33.9476, 349.6664)),
         "bottom": ("detail F", 1.2969, (301.9661, 266.1896))}),
+    "pdf/iphone-5c.pdf": {**iphone_views(0.974871, 170.937, 130.776, 321.321, 340.72, 53.094, 251.144, {
+        "back": ("detail H", 1.299828, (78.702, 236.352)),
+        "bottom": ("detail B", 1.299828, (339.646, 231.317))}),
+                          "jack detail": ((338.631, 42.221), (0.0, 1.299828), (-1.299828, 0.0), "detail G"),
+                        "top": ((115.143, 130.776), (0.0, 0.974871), (0.974871, 0.0), "top view")},
     "pdf/iphone-5.pdf": {**iphone_views(0.97479, 171.158, 131.15, 321.676, 340.628, 53.179, 251.209, {
         "back": ("detail A", 1.94958, (73.594, 238.557)),
         "bottom": ("detail B", 1.29972, (339.554, 231.780))}),
@@ -133,7 +138,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-6s.pdf": {"connector keepout"}, "pdf/iphone-6s-plus.pdf": {"connector keepout"},
            "pdf/iphone-7.pdf": {"connector keepout"}, "pdf/iphone-7-plus.pdf": {"connector keepout"},
            "pdf/iphone-8.pdf": {"connector keepout"}, "pdf/iphone-8-plus.pdf": {"connector keepout"},
-           "pdf/iphone-5.pdf": {"connector keepout", "camera keepout, as a stadium"}}
+           "pdf/iphone-5.pdf": {"connector keepout", "camera keepout, as a stadium"},
+           "pdf/iphone-5c.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -307,6 +313,12 @@ def iphone(s, views):
         add("camera keepout, as a stadium", near("back"), obround(c, ko["length"], ko["width"]))
         for e in zip(edge, edge[1:] + edge[:1]):   # its hatching also stops on the outline, mirrored to the back
             hide.append((near("back"), [(W - x, y) for x, y in e], 0.0, "outline"))
+    if ko.get("shape") == "two circles":   # the hull of a circle round the camera and one round the flash
+        hull = Polygon(circle((ko["circles"][0]["x_back"], ko["circles"][0]["y"]), 2 * ko["circles"][0]["radius"])).union(
+            Polygon(circle((ko["circles"][1]["x_back"], ko["circles"][1]["y"]), 2 * ko["circles"][1]["radius"]))).convex_hull
+        add("camera keepout, round camera and flash", near("back"), [tuple(q) for q in hull.exterior.coords[:-1]])
+        for e in zip(edge, edge[1:] + edge[:1]):   # its hatching also stops on the outline, mirrored to the back
+            hide.append((near("back"), [(W - x, y) for x, y in e], 0.0, "outline"))
     for h in s.get("hall_sensors", []):
         if "drawn_diameter" in h:
             name = f"hall sensor {h['name']}"
@@ -325,8 +337,9 @@ def iphone(s, views):
         for g in ("left_group", "right_group"):
             x0, x1 = p[g]["x_span"]
             for z in p.get("rows_z", [p.get("centre_z")]):   # rows_z, where given: one row of holes at each
-                for x in np.linspace(x0 + p["diameter"] / 2, x1 - p["diameter"] / 2, p[g]["count"]):
-                    add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, z), p["diameter"]))
+                dia = p[g].get("diameter", p.get("diameter"))   # a group's own hole size, where given
+                for x in np.linspace(x0 + dia / 2, x1 - dia / 2, p[g]["count"]):
+                    add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, z), dia))
     sc = be.get("screws")
     if sc:
         z, name = (sc["centre_z"], "screws") if "centre_z" in sc else (-T / 2, "screws, at the midplane")
@@ -346,6 +359,9 @@ def iphone(s, views):
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))
+        if "connector_keepout_diameter" in j and "jack detail" in views:
+            add("audio jack connector keepout", "jack detail",
+                circle((j["center_x"], -(T - j["center_from_back"])), j["connector_keepout_diameter"]))
     ep = b.get("edge_profile")
     for x in (0.0, W) if ep else ():
         sgn = 1 if x == 0 else -1
@@ -363,7 +379,10 @@ def iphone(s, views):
             sw = cs["switch"]
             z0, z1 = [-v for v in sw.get("slot_z_drawn", sw["slot_z_from_face"])]   # the drawn slot, where given
             c = ((z0 + z1) / 2, y)
-            if "slot_corner_radius" in sw:
+            if sw.get("drawn_joined_to_extension_lines"):   # no loop of its own to find: each sample to the nearest drawn line
+                add(f"{name} slot, to the nearest drawn line", bt["side"],
+                    rounded_rect(c, bt["length"], z0 - z1, sw["slot_corner_radius"], vertical=True))
+            elif "slot_corner_radius" in sw:
                 add(f"{name} slot", bt["side"], rounded_rect(c, bt["length"], z0 - z1, sw["slot_corner_radius"], vertical=True), "contour")
             else:
                 add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
