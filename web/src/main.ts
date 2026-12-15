@@ -180,7 +180,7 @@ function item(object: THREE.Object3D, materials: THREE.Material[], h: number): I
 }
 
 // the models page: one finish for every phone, a black silhouette where no case is finished yet
-// mono draws every model's creases
+// a theme with a sheet draws every model's creases
 look(theme.sheet ? 1 : 0, theme.sheet);
 const bodies = phones.map((p) => (READY.has(p.id) ? buildPhone(p, finish, 8) : buildLocked(p, 8)));
 const models = bodies.map((b, i) => item(b.object, b.materials, phones[i].L));

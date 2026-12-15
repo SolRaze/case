@@ -286,9 +286,5 @@
     "on": "On",
     "cord": "Cord",
     "perSide": "per side"
-  },
-  "sheet": {
-    "edge": "#ffffff",
-    "grey": true
   }
 }
