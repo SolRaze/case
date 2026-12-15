@@ -6,7 +6,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import styles from '../../styles.json';
 import type { Move, Moves, Op } from './parts';
-import type { Recipe } from './engrave';
+import type { Look, Recipe } from './engrave';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
@@ -105,19 +105,19 @@ export function seat({ pos, idx }: Solid, min: number[], max: number[]): Solid {
 
 /** parts shipped in public/featured as <slug>.stl, lying flat with z their thin axis: the playground's palette adds them, and each is seeded once as a saved part; twin names a set part of the same shape, which edit lists in its place;
  * face is the file axis the shelf icon shows toward the viewer, for a part with no thin side (0 x, 1 y, 2 z);
- * rev goes up when the stl changes, so a browser that keeps the mesh fetches it again: the file's outline must stay the same, or placed ones shift */
-export const FEATURED: { slug: string; name: string; twin?: string; face?: number; rev?: number }[] = [
+ * rev goes up when the stl changes, so a browser that keeps the mesh fetches it again: the file's outline must stay the same, or placed ones shift; look is the pattern Engrave opens on */
+export const FEATURED: { slug: string; name: string; twin?: string; face?: number; rev?: number; look?: Look }[] = [
   { slug: 'knuckle-plain', name: 'Plain knuckle' }, // sol, cad out/playground/knuckle-gta.stl
-  { slug: 'mcknuckle', name: 'McKnuckle', rev: 1 }, // MehTechArt, printables.com/model/1327313, CC BY-NC-SA, finger holes resized by sol
-  { slug: 'knuckle-duster', name: 'Knuckle duster', rev: 1 }, // Picanto, printables.com/model/298271, CC BY, finger holes resized by sol
-  { slug: 'ar-knuckle', name: 'AR knuckle' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
-  { slug: 'ar-knuckle-twin', name: 'AR knuckle twin' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
-  { slug: 'spiky-knuckle', name: 'Spiky knuckle', rev: 1 }, // mattie, printables.com/model/1384614, CC BY-NC, finger holes resized by sol
-  { slug: 'spiked-knuckle', name: 'Spiked knuckle' }, // Kavitate, printables.com/model/355631, public domain
-  { slug: 'spine-chain', name: 'Spine chain', face: 0 }, // sol, CC BY; out/stand/fused/whole.stl decimated
+  { slug: 'mcknuckle', name: 'McKnuckle', rev: 1, look: 'flow' }, // MehTechArt, printables.com/model/1327313, CC BY-NC-SA, finger holes resized by sol
+  { slug: 'knuckle-duster', name: 'Knuckle duster', rev: 1, look: 'ripple' }, // Picanto, printables.com/model/298271, CC BY, finger holes resized by sol
+  { slug: 'ar-knuckle', name: 'AR knuckle', look: 'ripple' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
+  { slug: 'ar-knuckle-twin', name: 'AR knuckle twin', look: 'bone' }, // Joji_Griez, printables.com/model/431868, CC BY-NC
+  { slug: 'spiky-knuckle', name: 'Spiky knuckle', rev: 1, look: 'bone' }, // mattie, printables.com/model/1384614, CC BY-NC, finger holes resized by sol
+  { slug: 'spiked-knuckle', name: 'Spiked knuckle', look: 'flow' }, // Kavitate, printables.com/model/355631, public domain
+  { slug: 'spine-chain', name: 'Spine chain', face: 0, look: 'none' }, // sol, CC BY; out/stand/fused/whole.stl decimated
   { slug: 'vertebra-c3', name: 'C3 vertebra', twin: 'C3', face: 0 }, // sol, CC BY; out/stand/fused/C3.stl decimated, same for C4-C7
   { slug: 'vertebra-c4', name: 'C4 vertebra', twin: 'C4' }, // sol, CC BY
-  { slug: 'vertebra-c5', name: 'C5 vertebra', twin: 'C5' }, // sol, CC BY
+  { slug: 'vertebra-c5', name: 'C5 vertebra', twin: 'C5', look: 'bone' }, // sol, CC BY
   { slug: 'vertebra-c6', name: 'C6 vertebra', twin: 'C6' }, // sol, CC BY
   { slug: 'vertebra-c7', name: 'C7 vertebra', twin: 'C7' }, // sol, CC BY
 ];

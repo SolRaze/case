@@ -418,7 +418,8 @@ export function playground(d: Deps) {
     if (!whole) delete bench.plain, delete bench.engraved;
     bench = { ...bench, plain: pieces.map(copy) };
     mode = 'engrave';
-    cut.start(m, new THREE.Matrix4(), bench.engraved ?? plain());
+    const look = pieces.map((p) => FEATURED.find((f) => IMPORT + f.slug === p.ref)?.look).find(Boolean);
+    cut.start(m, new THREE.Matrix4(), bench.engraved ?? { ...plain(), ...(look && { look }) });
     d.paint();
   }
   async function keepCut({ pos, idx }: Mesh, recipe: Recipe) {
