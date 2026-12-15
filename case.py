@@ -63,6 +63,7 @@ From Python: import case; case.build("16", "magsafe", WALLS="sides"); case.check
 
 import json
 import math
+import shutil
 import subprocess
 import sys
 from itertools import pairwise
@@ -1066,9 +1067,10 @@ def export_stl(obj, path):
     bpy.ops.wm.stl_export(filepath=str(path), export_selected_objects=True, ascii_format=False)
 
 
-def preview(obj, path, size=200):
-    """Solid-shaded view of the back, three-quarter from above the camera corner,
-    orthographic and framed on the object."""
+def preview(obj, path, size=900):
+    """Back of the case, three-quarter from above the camera corner, orthographic and framed on
+    the object. House look: black part on a black ground, lit edges, pale outline. PNG8 through
+    ImageMagick when it is installed."""
     path.parent.mkdir(parents=True, exist_ok=True)
     s = bpy.context.scene
     only(obj)
@@ -1089,18 +1091,25 @@ def preview(obj, path, size=200):
     cam.matrix_world = Matrix.Translation(Vector(mid + look * 400)) @ Matrix(rot.tolist()).to_4x4()
     cam.data.ortho_scale = float(max(hi - lo)) * 1.08
     cam.data.clip_end = 2000
+    obj.color = (0.06, 0.06, 0.07, 1)
     s.render.engine = "BLENDER_WORKBENCH"
-    s.display.shading.light = "STUDIO"
-    s.display.shading.color_type = "SINGLE"
-    s.display.shading.single_color = (0.62, 0.66, 0.72)
-    s.display.shading.show_cavity = True
-    s.render.film_transparent = True
+    sh = s.display.shading
+    sh.color_type, sh.light = "OBJECT", "STUDIO"
+    sh.show_cavity = sh.show_object_outline = sh.show_specular_highlight = True
+    # black part on black ground reads by its lit edges and pale outline alone
+    sh.cavity_type, sh.cavity_ridge_factor, sh.curvature_ridge_factor = "BOTH", 2.5, 2.0
+    sh.object_outline_color = (0.7, 0.7, 0.72)
+    sh.background_type, sh.background_color = "VIEWPORT", (0, 0, 0)
+    s.view_settings.view_transform, s.view_settings.look = "Standard", "Medium High Contrast"
+    s.render.film_transparent = False
     s.render.resolution_x = s.render.resolution_y = size
     s.render.image_settings.file_format = "PNG"
-    s.render.image_settings.color_mode = "RGBA"
+    s.render.image_settings.color_mode = "RGB"
     s.render.image_settings.compression = 100
     s.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
+    if shutil.which("magick"):
+        subprocess.run(["magick", str(path), "-colors", "96", "-strip", f"PNG8:{path}"], check=True)
 
 
 def main(args):

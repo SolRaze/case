@@ -67,8 +67,8 @@ rules | build skips a phone and style that break one, and says which
 - Leaving the camera without a ring needs a banded back, and no slider or leather skin.
 - Vents run out of the inner channels, so they need ribs on the phone side.
 - Phones whose sheet has no corner profile can't be built. Ruled out: 5s.
-- The slider can't cover a full-width camera plateau. Fits only se-2-3, 12, 16e, 17e.
-- The slider needs room for its right rail beside the camera. Fits only se-2-3, 12, 16e, 17e.
+- The slider can't cover a full-width camera plateau. Ruled out: air, 17-pro, 17-pro-max, 18-pro, 18-pro-max.
+- The slider needs room for its right rail beside the camera. Fits only 6, 6-plus, 6s, 6s-plus, 7, 7-plus, 8, 8-plus, x, se-2-3, 12, 16e, 17e.
 - The cigarette clip needs a phone long enough to hold it. Ruled out: 12-mini, 13-mini.
 - The flip cover's top knuckle starts 1 mm past the corner arc and must clear the left buttons. Ruled out: 12-mini, 12, 12-pro, 13-mini, se-2-3.
 
@@ -84,10 +84,10 @@ limits | from the apple accessory design guidelines and the phone sheets, checke
 
 checks
 - every build: closed mesh, one solid, glass gap >= 0.85 for front glass, lens cover, back glass
-- 518 of 600 phone x style build and pass | the rest are in rules.json invalid
+- 698 of 780 phone x style build and pass | the rest are in rules.json invalid
 
 previews
-- from the back, one section per phone in previews/README.md | 29 of 30 phones
+- from the back, one section per phone in previews/README.md | 38 of 39 phones
 
 requirements
 - `pip install -r requirements.txt` | blender's python module, numpy, pymupdf | libegl for headless previews
