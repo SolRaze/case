@@ -41,6 +41,11 @@ ipad
 | iPad Pro 11-inch (4th generation) | [pro-11-inch-4th-generation.json](ipad/pro-11-inch-4th-generation.json) | 2022-10-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-pro-11-inch-4th-generation.pdf |
 | iPad Pro 12.9-inch (6th generation) | [pro-12.9-inch-6th-generation.json](ipad/pro-12.9-inch-6th-generation.json) | 2022-10-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-pro-12.9-inch-6th-generation.pdf |
 | iPad Air (5th generation) | [air-5th-generation.json](ipad/air-5th-generation.json) | 2022-04-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-air-5th-generation.pdf |
+| iPad (9th generation) | [9th-generation.json](ipad/9th-generation.json) | 2021-09-28 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-9th-generation.pdf |
+| iPad mini (6th generation) | [mini-6th-generation.json](ipad/mini-6th-generation.json) | 2021-09-28 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-mini-6th-generation.pdf |
+| iPad Pro 11-inch (3rd generation) | [pro-11-inch-3rd-generation.json](ipad/pro-11-inch-3rd-generation.json) | 2021-04-23 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-pro-11-inch-3rd-generation.pdf |
+| iPad Pro 12.9-inch (5th generation) | [pro-12.9-inch-5th-generation.json](ipad/pro-12.9-inch-5th-generation.json) | 2021-04-23 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-pro-12.9-inch-5th-generation.pdf |
+| iPad (8th generation) | [8th-generation.json](ipad/8th-generation.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-8th-generation.pdf |
 | iPad Air (4th generation) | [air-4th-generation.json](ipad/air-4th-generation.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-air-4th-generation.pdf |
 | iPad (A16) | [a16.json](ipad/a16.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-a16.pdf |
 | iPad Air 11-inch (M3) | [air-11-inch-m3.json](ipad/air-11-inch-m3.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/ipad-air-11-inch-m3.pdf |
@@ -104,6 +109,7 @@ tv
 |---|---|---|---|
 | Apple TV 4K (3rd generation) | [apple-tv-4k-3rd-generation.json](tv/apple-tv-4k-3rd-generation.json) | 2022-10-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-tv-4k-3rd-generation.pdf |
 | Siri Remote (3rd generation) | [siri-remote-3rd-generation.json](tv/siri-remote-3rd-generation.json) | 2022-10-26 | https://developer.apple.com/download/files/accessories/dimensional-drawings/siri-remote-3rd-generation.pdf |
+| Siri Remote (2nd generation) | [siri-remote-2nd-generation.json](tv/siri-remote-2nd-generation.json) | 2021-09-28 | https://developer.apple.com/download/files/accessories/dimensional-drawings/siri-remote-2nd-generation.pdf |
 
 vision
 
@@ -126,6 +132,12 @@ watch
 | Apple Watch Series 8, 41 mm | [series-8-41mm.json](watch/series-8-41mm.json) | 2022-09-21 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-8-41mm.pdf |
 | Apple Watch Series 8, 45 mm | [series-8-45mm.json](watch/series-8-45mm.json) | 2022-09-21 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-8-45mm.pdf |
 | Apple Watch Ultra | [ultra.json](watch/ultra.json) | 2022-09-21 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-ultra.pdf |
+| Apple Watch Series 7, 41 mm | [series-7-41mm.json](watch/series-7-41mm.json) | 2022-01-07 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-7-41mm.pdf |
+| Apple Watch Series 7, 45 mm | [series-7-45mm.json](watch/series-7-45mm.json) | 2022-01-07 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-7-45mm.pdf |
+| Apple Watch SE, 40 mm | [se-40mm.json](watch/se-40mm.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-se-40mm.pdf |
+| Apple Watch SE, 44 mm | [se-44mm.json](watch/se-44mm.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-se-44mm.pdf |
+| Apple Watch Series 6, 40 mm | [series-6-40mm.json](watch/series-6-40mm.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-6-40mm.pdf |
+| Apple Watch Series 6, 44 mm | [series-6-44mm.json](watch/series-6-44mm.json) | 2020-10-16 | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-6-44mm.pdf |
 | Apple Watch SE 3, 40 mm | [se-3-40mm.json](watch/se-3-40mm.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-se-3-40mm.pdf |
 | Apple Watch SE 3, 44 mm | [se-3-44mm.json](watch/se-3-44mm.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-se-3-44mm.pdf |
 | Apple Watch Series 11, 42 mm | [series-11-42mm.json](watch/series-11-42mm.json) | - | https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-11-42mm.pdf |
