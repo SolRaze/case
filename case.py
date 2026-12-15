@@ -39,6 +39,9 @@ Knobs, defaults in rules.json; a style in styles.json is a named knob set.
              case carries the two end knuckles, the cover the barrel between
              them, the axis on the rim-top plane where the two meet. Opens 180
              onto a stop shelf under each knuckle
+A phone with a drawn edge profile (X, 6 to 8 Plus: rounded sides) gets an inner wall
+that follows the profile CLEAR off and wraps over the rolled front to HUG_LIP; it goes
+on by stretching the rim over the phone's widest line, so it prints in TPU only.
 The camera opening hugs the lenses and their plateau; a full-width plateau opens
 the top of the back. A slider's rails stand on a spine, a full-width strip of back across
 the camera. rules.json lists the valid combinations; the asserts in build() are
@@ -100,6 +103,7 @@ FLARE = RING_W / 2     # band and wall openings in the back round out this much 
                        # edge; the ring's top is this round inside, its own height outside
 EDGE_BACK = (1.55, 3.0)  # back edge round, across (CLEAR + WALL) and up: an elliptical roll
 EDGE_FRONT = 0.8       # round on the outer edge of the front rim
+HUG_LIP = 1.0          # profile wall: reach in over the rolled front, short of the glass edge at 1.05
 RIM_FLARE = 0.4        # the front opening opens this much wider at the rim top
 WINDOW_FLARE = 0.4     # camera and flash holes open this much wider at their outside edge
 RECEIVER_BLEND = 4.0   # the receiver dip eases back up to the rim over this, each side
@@ -460,7 +464,27 @@ def build(name="17e", style="case", **knobs):
         part += body(Z_CASE_BACK, PROUD, out=out_l) & span(-10, W + 10, 10, -L - 10, PROUD - LEATHER_BAND, PROUD + 1)
     else:
         part = body(Z_CASE_BACK, PROUD)
-    if WEDGE:
+    if p["edge"]:
+        # Inner wall on the phone's own edge profile, CLEAR off it, from the back face to
+        # where the front roll is HUG_LIP in, then straight up to the rim.
+        front, back = ([(x, z) for x, z in sorted(h, key=lambda q: q[1])] for h in p["edge"])
+        mid = -T / 2
+
+        def inset(z):
+            half = front if z >= mid else back
+            zs = [q[1] * (T / 2) / half[-1][1] for q in half]
+            return float(np.interp(abs(z - mid), zs, [q[0] for q in half]))
+
+        def wall(s):
+            return eased(s - CLEAR_CORNER, s - CLEAR)
+
+        levels = [Z_BACK + (mid - Z_BACK) * k / 12 for k in range(12)] + [mid + (0 - mid) * k / 12 for k in range(13)]
+        rings = [(wall(inset(z)), z) for z in levels if z < mid or inset(z) - CLEAR < HUG_LIP]
+        rings += [(wall(HUG_LIP + CLEAR), z) for z in (rings[-1][1] + 0.05, PROUD - RIM_FLARE)]
+        rings += [(wall(HUG_LIP + CLEAR - RIM_FLARE), PROUD + 0.01)]
+        rings[0] = (rings[0][0], Z_BACK - 0.01)
+        part -= loft([[(x, y, z) for x, y in r] for r, z in rings])
+    elif WEDGE:
         pinch = eased(WEDGE - CLEAR_CORNER, WEDGE - CLEAR)
         part -= loft([[(x, y, z) for x, y in r] for r, z in
                       ((inner, Z_BACK), (pinch, 0.0), (pinch, PROUD - RIM_FLARE),

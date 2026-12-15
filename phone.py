@@ -117,6 +117,7 @@ def from_spec(s):
         "flash": (*cam["flash"]["center"], cam["flash"]["diameter"]),
         "others": [(*cam["rear_mic"]["center"], cam["rear_mic"]["diameter"])],
         "plateau": None,
+        "edge": None,
         "lens_z": s["glass"]["back_glass_to_camera_glass"],
         "flash_z": 0.0,
         "lens_cone": (cones["rear_camera"]["angle"], cones["rear_camera"]["base_diameter"]),
@@ -194,6 +195,10 @@ def from_detail(s):
         out["audio_jack"] = bot["audio_jack"]
     if "max_backside_thickness" in s.get("case_hard_limits", {}):
         out["max_back"] = s["case_hard_limits"]["max_backside_thickness"]
+    edge = s.get("body", {}).get("edge_profile")
+    if edge:
+        # [inset from the side's widest line, z from the midplane] toward each face
+        out["edge"] = (edge["front_half"], edge["back_half"])
     return out
 
 
@@ -279,6 +284,7 @@ def from_sizes(e):
         "flash_outer": own.get("flash_outer", (fo[0], fo[1] + fd, fo[2])),
         "magsafe": (W / 2, -L / 2),
         "max_back": own.get("max_back", ref["max_back"]),
+        "edge": own.get("edge"),
         "notes": notes,
     }
 
