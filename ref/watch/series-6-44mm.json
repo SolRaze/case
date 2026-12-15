@@ -1,0 +1,286 @@
+{
+  "product": "Apple Watch Series 6, 44 mm",
+  "source": {
+    "url": "https://developer.apple.com/download/files/accessories/dimensional-drawings/apple-watch-series-6-44mm.pdf",
+    "file": "pdf/apple-watch-series-6-44mm.pdf",
+    "publisher": "Apple Accessory Design Guidelines dimensional drawing",
+    "sheet_date": "2020-10-16",
+    "sheets": 1
+  },
+  "units": "mm",
+  "angle_units": "deg",
+  "general_tolerance": null,
+  "tolerance_note": "all dimensions for reference only",
+  "notes": {
+    "1": "case does not interfere with click or rotation of digital crown | no force on crown | does not obstruct crown face",
+    "2": "case does not obstruct acoustic openings and altimeter | must not degrade acoustic or water ejection performance",
+    "3": "no metal cases | antenna function",
+    "4": "case does not obstruct charging interface",
+    "5": "case does not obstruct optical sensors",
+    "6": "case does not extend beyond sensor windows",
+    "7": "case does not contact cover glass",
+    "8": "case does not contact electrical sensors",
+    "9": "case does not interfere with click function of button",
+    "10": "case does not contain ferromagnetic material"
+  },
+  "frames": {
+    "plan": "front view, case centre at 0,0 | y up toward 12 o'clock",
+    "crown_side": "crown side view | y from the boxed 0.00 datum row | z from the boxed 0.00 datum line at the left of the view",
+    "corner_table": "detail B corner profile, all 4 corners | x and y lists as printed, boxed 0.00 datums included",
+    "profile_table": "detail C profile, all sides | x across the thickness | z lists per side as printed, top to bottom"
+  },
+  "body": {
+    "width": 37.84,
+    "height": 44.08,
+    "apex_of_dome_to_display_glass": 13.14,
+    "flat_of_back_to_display_glass": 11.54,
+    "display_width": 34.79,
+    "display_height": 41.03
+  },
+  "display_active_area": {
+    "width": 28.71,
+    "height": 34.95,
+    "note": "display active area"
+  },
+  "cover_glass": {
+    "no_contact_band": 1.66,
+    "note": 7
+  },
+  "digital_crown": {
+    "dial_diameter": 7.5,
+    "dial_keepout_diameter": 9.5,
+    "center_y": 8.45,
+    "center_z": 4.75,
+    "keepout_width": 9.21,
+    "keepout_angle": 31.0,
+    "keepout_rule": "no thickness in shown area",
+    "notes": [
+      1,
+      8
+    ]
+  },
+  "mic": {
+    "port_keepout_diameter": 3.0,
+    "port_center_y": 1.6,
+    "port_center_z": null,
+    "section_Z": {
+      "angle": 60.0,
+      "top_angle": 0.0,
+      "offset": 1.0,
+      "all_around": 1.0,
+      "rule": "do not seal or protrude object into hole"
+    },
+    "note": 2
+  },
+  "side_button": {
+    "top_y": -1.33,
+    "center_y": -6.83,
+    "bottom_y": -12.33,
+    "z": [
+      3.07,
+      7.07
+    ],
+    "side_width": 10.7,
+    "note": 9
+  },
+  "speaker_altimeter": {
+    "y": [
+      7.82,
+      0.58,
+      -0.58,
+      -7.82
+    ],
+    "keepout_all_around": 1.0,
+    "rule": "no thickness in shown area",
+    "section_K": {
+      "angles": [
+        16.53,
+        60.0
+      ],
+      "all_around": 1.0,
+      "depth": 0.6
+    },
+    "note": 2
+  },
+  "back": {
+    "dome_diameter": 26.6,
+    "electrical_sensor_keepout": 1.0,
+    "band_release_buttons_y": [
+      17.56,
+      -17.56
+    ],
+    "note": 8
+  },
+  "charging": {
+    "max_offset_from_puck_center": 0.86,
+    "note": 4
+  },
+  "optical_sensor_keepout": {
+    "offsets": [
+      1.0,
+      1.0
+    ],
+    "height": 0.84,
+    "rule": "no thickness below this line, all around",
+    "note": 6
+  },
+  "corner_profile": {
+    "detail": "B",
+    "x": [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.02,
+      0.05,
+      0.11,
+      0.26,
+      0.55,
+      1.06,
+      1.81,
+      2.78,
+      3.95,
+      5.28,
+      6.72,
+      8.22,
+      9.74,
+      11.27,
+      12.8,
+      14.33
+    ],
+    "y": [
+      18.98,
+      17.45,
+      15.91,
+      14.38,
+      12.85,
+      11.32,
+      9.8,
+      8.27,
+      6.77,
+      5.33,
+      4.0,
+      2.82,
+      1.84,
+      1.08,
+      0.57,
+      0.26,
+      0.11,
+      0.04,
+      0.01,
+      0.0
+    ]
+  },
+  "display_corner_profile": {
+    "detail": "B",
+    "x": [
+      0.0,
+      0.0,
+      0.01,
+      0.04,
+      0.13,
+      0.34,
+      0.73,
+      1.3,
+      2.03,
+      2.89,
+      3.84,
+      4.84,
+      5.85,
+      6.86,
+      7.87
+    ],
+    "y": [
+      8.63,
+      7.62,
+      6.61,
+      5.6,
+      4.59,
+      3.6,
+      2.67,
+      1.84,
+      1.14,
+      0.62,
+      0.28,
+      0.03,
+      0.0,
+      0.0
+    ]
+  },
+  "edge_profile": {
+    "detail": "C",
+    "x": [
+      0.0,
+      0.0,
+      0.02,
+      0.09,
+      0.25,
+      0.52,
+      0.93,
+      1.45,
+      1.66,
+      2.13,
+      2.65,
+      3.21,
+      3.79,
+      4.39,
+      5.01,
+      5.62,
+      6.22,
+      6.81,
+      7.37,
+      7.9,
+      8.39,
+      8.83,
+      9.21,
+      9.36,
+      9.77,
+      10.12,
+      10.38,
+      10.56,
+      10.66,
+      10.7,
+      10.7
+    ],
+    "z_left": [
+      7.04,
+      6.2,
+      5.36,
+      4.53,
+      3.7,
+      2.91,
+      2.18,
+      1.52,
+      1.32,
+      0.94,
+      0.61,
+      0.35,
+      0.16,
+      0.04,
+      0.0
+    ],
+    "z_right": [
+      8.18,
+      7.31,
+      6.45,
+      5.59,
+      4.75,
+      3.93,
+      3.14,
+      2.38,
+      2.15,
+      1.67,
+      1.24,
+      0.87,
+      0.55,
+      0.31,
+      0.13,
+      0.03
+    ]
+  },
+  "unverified": [
+    "side_button.top_y",
+    "edge_profile.x[20]"
+  ],
+  "title_block": "title block reads APPLE WATCH SERIES 6, 44MM | revision table empty"
+}
