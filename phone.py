@@ -168,9 +168,12 @@ def spline(pts, per=SPLINE):
 
 
 def from_detail(s):
-    """Ports, button protrusion, light cones and the back limit from a phone's own
-    drawing file, se-3.json's shape. Keys the file does not dimension are left out."""
+    """Ports, button protrusion, light cones, the back limit and a traced corner from a
+    phone's own drawing file, se-3.json's shape. Keys the file does not give are left out."""
     out = {"protrusion": {b["name"]: b["protrusion"] for b in s.get("buttons", []) if b.get("protrusion")}}
+    corner = s.get("body", {}).get("corner", {}).get("polyline")
+    if corner:   # the corner traced off the drawing, used in place of the spline through the printed points
+        out["corner"] = [tuple(q) for q in corner]
     bot = s.get("bottom_edge", {})
     port = bot.get("lightning") or bot.get("usb_c") or {}
     ko = port.get("recommended_connector_keepout", {})
@@ -271,7 +274,7 @@ def from_sizes(e):
     fd = (flash or ref["flash"])[2] - ref["flash"][2]
     return {
         "W": W, "L": L, "T": T,
-        "corner": spline(corner_points(e["corner"])),
+        "corner": own.get("corner") or spline(corner_points(e["corner"])),
         "buttons": buttons,
         "bx": (left["w"], -left["c"]),
         "usb": own.get("usb", (W / 2, -T / 2, *ref["usb"][2:])),
