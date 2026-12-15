@@ -83,6 +83,10 @@ VIEWS = {
         "front": ("detail A", 1.29695, (102.374, 59.706)),
         "back": ("detail E", 1.29695, (160.02, 474.514)),
         "bottom": ("detail G", 1.29695, (300.40, 255.87))}),
+    "pdf/iphone-xr.pdf": iphone_views(0.64846, 165.962, 156.934, 342.632, 316.653, 58.711, 279.748, {
+        "front": ("detail A", 1.29692, (97.563, 56.558)),
+        "back": ("detail K", 1.29692, (156.688, 469.196)),
+        "bottom": ("detail N", 1.29692, (305.757, 268.2395))}),
     "pdf/iphone-6.pdf": iphone_views(0.65537, 165.26, 150.77, 368.57, 307.33, 52.39, 277.03, {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
@@ -147,7 +151,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-5.pdf": {"connector keepout", "camera keepout, as a stadium"},
            "pdf/iphone-5c.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout"},
            "pdf/iphone-5s.pdf": {"connector keepout", "camera keepout, round camera and flash", "audio jack connector keepout",
-                                 "home button keepout at the surface"}}
+                                 "home button keepout at the surface"},
+           "pdf/iphone-xr.pdf": {"connector keepout", "camera turret keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -293,6 +298,11 @@ def iphone(s, views):
             pts = path(list(hull.exterior.coords)[:-1], closed=True)
         add(name, near("back"), pts)
         hide.append(("back", ends, ko["camera_end"], name))
+    if "keepout_diameter" in tu:   # one round keepout round the turret
+        add("camera turret keepout", near("back"), circle(xb(tu["center"]), tu["keepout_diameter"]))
+    cb = rc.get("keepout_cones", {}).get("rear_camera", {})
+    if "base_center" in cb:   # the keepout cone's base, drawn as a circle round the camera
+        add("rear camera keepout cone base", near("back"), circle(xb(cb["base_center"]), cb["base_diameter"]))
     for key in ("note_8_marker", "compass"):
         mk = rc.get(key)
         if mk:
@@ -375,8 +385,9 @@ def iphone(s, views):
     ep = b.get("edge_profile")
     for x in (0.0, W) if ep else ():
         sgn = 1 if x == 0 else -1
-        add("edge profile points", "bottom", [(x + sgn * o, -T / 2 + z) for o, z in ep["front_half"]]
-            + [(x + sgn * o, -T / 2 - z) for o, z in ep["back_half"]], "points")
+        z0 = -ep.get("datum_from_front", T / 2)   # z measured from this datum, where given; else the midplane
+        add("edge profile points", "bottom", [(x + sgn * o, z0 + z) for o, z in ep["front_half"]]
+            + [(x + sgn * o, z0 - z) for o, z in ep["back_half"]], "points")
     add("front and back faces", "bottom", line((10, 0), (W - 10, 0)) + line((10, -T), (W - 10, -T)))
 
     for bt in s.get("buttons", []):

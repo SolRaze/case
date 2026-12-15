@@ -733,6 +733,66 @@
    "detail": "x.json",
    "note": "rotated sheet, details in x.json | lenses not dimensioned, drawn dots | plateau is the camera island 11.26 x 24.13 centred on the flash | lens glass height above the island not dimensioned, taken as the island's 1.24"
   },
+  "xr": {
+   "body": {
+    "w": 75.72,
+    "l": 150.91,
+    "t": 8.32
+   },
+   "corner": {"x":[0.0,0.66,3.51,8.4,14.07,16.36],"y":[0.0,0.66,3.51,8.4,14.07,16.46]},
+   "left": {
+    "ring": {
+     "c": 23.385,
+     "len": 5.61,
+     "c_from": "top 20.58 plus half of 5.61"
+    },
+    "vol_up": {
+     "c": 36.09,
+     "len": 10.92
+    },
+    "vol_down": {
+     "c": 49.2,
+     "len": 10.92
+    },
+    "w": 2.78,
+    "c": 4.16
+   },
+   "right": {
+    "side": {
+     "c": 42.65,
+     "len": 17.1
+    },
+    "sim": {
+     "c": 112.4,
+     "len": 16.34
+    }
+   },
+   "camera": {
+    "plateau": null,
+    "lens": [
+     {
+      "x": 12.28,
+      "y": -12.28,
+      "d": 10.93
+     }
+    ],
+    "flash": {
+     "x": 12.28,
+     "y": -26.29,
+     "d": 4.0
+    },
+    "mic": {
+     "x": 12.28,
+     "y": -21.18,
+     "d": 1.5
+    }
+   },
+   "proud": {
+    "turret": 1.56
+   },
+   "detail": "xr.json",
+   "note": "rotated sheet, details in xr.json | the lens d is the printed 10.93 keepout round the turret; the turret itself is drawn 9.85 across, not dimensioned"
+  },
   "se-2-3": {
    "body": {
     "w": 67.27,
