@@ -1668,7 +1668,7 @@
     "x": [
      0.06,
      0.86,
-     3.27,
+     3.22,
      6.97,
      11.38,
      15.89
@@ -1746,7 +1746,8 @@
     "plateau": 1.85,
     "glass": 3.42
    },
-   "detail": "14.json"
+   "detail": "14.json",
+   "note": "details in 14.json | the ring switch sits in a 2.35 wide pocket; the side buttons are 3.31 across the thickness"
   },
   "14-plus": {
    "body": {

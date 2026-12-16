@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import pdf_geometry as geom  # noqa: E402
-from body_check import flatten  # noqa: E402
+import body_check  # noqa: E402
 from phone import plan_outline, spline  # noqa: E402
 
 STEP = 0.1      # mm between samples
@@ -56,6 +56,7 @@ SEARCH = 3.0    # mm round a feature's box in which its own contour is looked fo
 REACH = 15.0    # mm along an opening's sides, which may hold more than one button
 GAP = 0.06      # mm, gaps a drawn contour may have and still close
 HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
+SAG = 0.05      # form units, the most a chord of a flattened curve may stand off the curve
 HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30, "pdf/iphone-5s.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
 
 
@@ -159,6 +160,21 @@ VIEWS = {
         "back magsafe": ((399.426, 588.41), (2.7652, 0.0), (0.0, 2.7652), "sheet 4 view 2", 4),
         "control typical": ((396.198, 1278.154), (-6.9133, 0.0), (0.0, 6.9133), "sheet 2 detail E, typical keepout", 2),
         "control thin": ((391.589, 880.096), (-6.9133, 0.0), (0.0, 6.9133), "sheet 2 detail E, thin-case keepout", 2)},
+    # 14: detail C set on the screw centres, D on its printed ordinates, E on 0.00, 35.76 and
+    # the ALS top and bottom, K on the flash and rear camera 2 centres
+    "pdf/iphone-14.pdf": {
+        "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
+        "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
+        "left": ((153.027, 422.575), (1.38286, 0.0), (0.0, 1.38286), "left side", 1),
+        "right": ((592.248, 422.575), (-1.38286, 0.0), (0.0, 1.38286), "right side", 1),
+        "bottom": ((308.936, 93.296), (1.38288, 0.0), (0.0, 1.38288), "bottom view", 1),
+        "bottom detail": ((554.634, 125.575), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((937.12, 592.485), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((-77.9175, 648.36), (6.9105, 0.0), (0.0, 6.9105), "detail E", 2),
+        "back antenna": ((417.083, 295.334), (1.38286, 0.0), (0.0, 1.38286), "sheet 2 antenna view", 2),
+        "back magsafe": ((689.765, 295.334), (1.38286, 0.0), (0.0, 1.38286), "sheet 2 magsafe view", 2),
+        "left antenna": ((239.433, 295.334), (-1.38286, 0.0), (0.0, 1.38286), "sheet 2 side view", 2),
+        "back keepouts": ((324.307, 392.052), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
@@ -179,7 +195,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
                                  "home button keepout at the surface"},
            "pdf/iphone-xr.pdf": {"connector keepout", "camera turret keepout"},
            "pdf/iphone-xs.pdf": {"connector keepout"},
-           "pdf/iphone-xs-max.pdf": {"connector keepout"}}
+           "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -228,7 +244,8 @@ def rect_sides(x0, x1, y0, y1, keep=0.0):
 
 # ---- builders: [(feature name, view, points, kind)], kind "line", "points", "contour"
 # (closed, against its own outer contour) or "contour sides" (two sides of an opening
-# whose length is not dimensioned, against the contour round it, sized across only);
+# whose length is not dimensioned, against the contour round it, sized across only) or
+# "contour, centre lines left out" (as contour, where a centre line is drawn through it);
 # hide: [(view, centre, diameter, feature name)] discs drawn over other lines in that view;
 # a centre may be two end centres, for a stadium
 
@@ -266,7 +283,11 @@ def iphone(s, views):
     g = s.get("glass", {})
     if "front_glass_width" in g:
         gx, gy = (W - g["front_glass_width"]) / 2, (L - g["front_glass_length"]) / 2
-        add("front glass sides", "front", rect_sides(gx, W - gx, -gy, -L + gy, 15))
+        sides = rect_sides(gx, W - gx, -gy, -L + gy, 15)
+        rs = s.get("top_edge", {}).get("receiver_slot") or {}
+        if "center_x" in rs:   # the top edge bends round the receiver slot
+            sides = [p for p in sides if not (abs(p[1] + gy) < 1e-6 and abs(p[0] - rs["center_x"]) < rs["width"] / 2)]
+        add("front glass sides", "front", sides)
     d = s.get("display", {})
     if "top_to_active_area" in d:
         x0, y0 = d["side_to_active_area"], -d["top_to_active_area"]
@@ -278,7 +299,12 @@ def iphone(s, views):
         add("display active area sides", "front", sides)
     elif "housing_edge_to_active_area" in d:   # the same margin all round
         m = d["housing_edge_to_active_area"]
-        add("display active area sides", "front", rect_sides(m, m + d["active_area_width"], -m, -m - d["active_area_length"], 10))
+        sides = rect_sides(m, m + d["active_area_width"], -m, -m - d["active_area_length"], 10)
+        nt = d.get("notch")
+        if nt:   # the top edge stops at the notch and its fillets
+            c0, c1 = W / 2 - nt["width"] / 2 - nt["corner_radii"][0], W / 2 + nt["width"] / 2 + nt["corner_radii"][0]
+            sides = [p for p in sides if not (abs(p[1] + m) < 1e-6 and c0 < p[0] < c1)]
+        add("display active area sides", "front", sides)
     elif "side_to_active_area" in d:
         x0, mid = d["side_to_active_area"], -L / 2
         add("display active area, side edges", "front",
@@ -290,6 +316,12 @@ def iphone(s, views):
         x0, x1, yb = W / 2 - d["cutout_width"] / 2, W / 2 + d["cutout_width"] / 2, y0 - d["cutout_depth"]
         add("display cutout floor", "front", line((x0 + r1, yb), (x1 - r1, yb)))
         add("display cutout walls", "front", line((x0, y0 - r0), (x0, yb + r1)) + line((x1, y0 - r0), (x1, yb + r1)))
+    nt = d.get("notch")
+    if nt:   # corner_radii: the fillets at the active area's edge, then the notch's own corners
+        y0, (r0, r1) = -d["housing_edge_to_active_area"], nt["corner_radii"]
+        x0, x1, yb = W / 2 - nt["width"] / 2, W / 2 + nt["width"] / 2, y0 - nt["height"]
+        add("display notch walls and floor", "front", line((x0, y0 - r0), (x0, yb + r1)) + line((x0 + r1, yb), (x1 - r1, yb))
+            + line((x1, y0 - r0), (x1, yb + r1)))
     co = d.get("cutout")
     if isinstance(co, dict) and "y_top" in co:   # an island inside the active area, drawn with round ends
         add("display island cutout, as a stadium", "front",
@@ -320,6 +352,9 @@ def iphone(s, views):
     al = fs.get("als", {})
     if "end_radius" in al and "center_x" in al:   # a slot with round ends
         add("ALS keepout, as a stadium", near("front"), obround((al["center_x"], al["center_y"]), al["keepout_width"], al["keepout_height"]))
+    if "top_y" in al and "left_x" in al:   # a rectangle hung from top_y
+        x0, y0 = al["left_x"], al["top_y"]
+        add("ALS keepout sides", near("front"), rect_sides(x0, x0 + al["keepout_width"], y0, y0 - al["keepout_height"]))
     fc = fs.get("front_camera", {})
     if "fov_at_surface" in fc:
         add("front camera view at the surface", near("front"), circle(fc["center"], fc["fov_at_surface"]))
@@ -330,6 +365,11 @@ def iphone(s, views):
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"]))
     for f in rc.get("lens", []):   # the lens's outer ring
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["outer_diameter"]))
+    for key in ("plateau", "plateau_glass"):   # square outlines whose corners are not arcs: the middle third of each side
+        pl = rc.get(key)
+        if isinstance(pl, dict) and "x_back" in pl:
+            (x0, x1), (y0, y1) = sorted(pl["x_back"]), sorted(pl["y"])
+            add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
     ko = rc.get("turret", {}).get("keepout_diameters")
     if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
         hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))
@@ -397,6 +437,14 @@ def iphone(s, views):
     if ms:
         c = xb(ms["center"])
         add("magsafe inner zone", part("back", "magsafe"), circle(c, ms["inner_zone"]["diameter"]))
+    ck = s.get("camera_keepout_region")
+    if ck and "x_back" in ck:   # its sides inside the product
+        (x0, x1), (y0, y1) = sorted(ck["x_back"]), sorted(ck["y"])
+        add("camera keepout region edges", part("back", "magsafe"),
+            [p for p in rect_sides(x0, x1, y0, y1, 1.0) if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05])
+    for k in s.get("rear_glass_keepouts") or []:
+        add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
+            rounded_rect((k["x_back"], k["center"][1]), k["width"], k["height"], k["corner_radius"]))
     regions = s.get("antenna_keepouts", {}).get("regions", [])
     boxes = [(sorted(r["x_back"]), sorted(r["y"])) for r in regions if "x_back" in r]
     for reg in regions:
@@ -411,6 +459,12 @@ def iphone(s, views):
                if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not any(inside(p, bx) for bx in boxes)]
         if pts:
             add(f"antenna {reg['name'].replace('_', ' ')} edges", part("back", "antenna"), pts)
+
+    sa = s.get("side_antenna_keepout")
+    if sa:   # in the side view: depth across the thickness, centred centre_from_front_glass in from the front
+        z = -sa["centre_from_front_glass"]
+        add("side antenna keepout sides", part(sa["side"], "antenna"),
+            rect_sides(z - sa["depth"] / 2, z + sa["depth"] / 2, sa["center_y"] - sa["length"] / 2, sa["center_y"] + sa["length"] / 2, 0.5))
 
     be = s.get("bottom_edge", {})
     p = be.get("ports")
@@ -472,6 +526,13 @@ def iphone(s, views):
             add(f"{name}, as a stadium", "top", obround((bt["center_x"], bt["center_z"]), bt["length"], bt["height"]), "contour")
         elif bt.get("round"):
             add(f"{name}, as a circle", bt["side"], circle((cs["centre_z"], y), bt["length"]), "contour")
+        elif bt["name"] == "ring_silent_switch" and "switch_pocket" in cs:   # the pocket the switch sits in
+            pk, c = cs["switch_pocket"], (-cs["switch_pocket"]["centre_from_front"], y)
+            if "drawn_corner_radius" in pk:   # the corners the sheet draws, where given
+                add(f"{name} pocket", bt["side"], rounded_rect(c, bt["length"], pk["width"], pk["drawn_corner_radius"], vertical=True),
+                    "contour, centre lines left out")
+            else:
+                add(f"{name} pocket, as a stadium", bt["side"], obround(c, bt["length"], pk["width"], vertical=True), "contour")
         elif bt["name"] == "ring_silent_switch":
             sw = cs["switch"]
             z0, z1 = [-v for v in sw.get("slot_z_drawn", sw["slot_z_from_face"])]   # the drawn slot, where given
@@ -538,6 +599,25 @@ BUILDERS = {"iphone": iphone, "airtag": airtag}
 PAGE = 10000.0   # form units each later sheet of a many-sheet drawing is moved along form x
 
 
+def flatten(segs):
+    """Curves as polylines of 12 chords, doubled until no chord's middle is more than SAG
+    off the curve."""
+    out = []
+    for s in segs:
+        n = 12
+        while True:
+            part = body_check.flatten([s], n)
+            if s[0] == "l":
+                break
+            m = np.array([q[1] for q in body_check.flatten([s], 2 * n)[1::2]])   # the curve halfway along each chord
+            a, b = np.array([q[1] for q in part]), np.array([q[2] for q in part])
+            if dist(m, a, b).max() <= SAG:
+                break
+            n *= 2
+        out += part
+    return out
+
+
 def drawing_segments(pdf, sheets=None):
     """The drawing's segments: of its largest stream, or with sheets, of the form each
     of those pages draws, sheet n moved n * PAGE along form x."""
@@ -587,18 +667,21 @@ class Sheet:
         out[out > WINDOW] = np.inf
         return out
 
-    def own_contour(self, view, pts, axes, reach=(SEARCH, SEARCH)):
+    def own_contour(self, view, pts, axes, reach=(SEARCH, SEARCH), centre_lines=False):
         """The outer loop the sheet draws round a feature, as plane points: drawn segments
         wholly inside the feature's box widened by reach, grouped by shared endpoints;
         of the groups round the feature's centre whose size on axes is within 0.5 mm of
         the feature's, the largest, joined with the other groups that touch it within GAP
         while the size stays within 0.5 mm; its outermost edge. None when no group
-        qualifies."""
+        qualifies. centre_lines: segments that lie on the feature's centre lines are left out."""
         p = np.asarray(pts, float)
         lo, hi = p.min(0), p.max(0)
         c, pad = (lo + hi) / 2, np.array(reach)
         a, b = self.to_plane(view, self.a), self.to_plane(view, self.b)
-        k = np.where((np.minimum(a, b) >= lo - pad).all(1) & (np.maximum(a, b) <= hi + pad).all(1))[0]
+        inside = (np.minimum(a, b) >= lo - pad).all(1) & (np.maximum(a, b) <= hi + pad).all(1)
+        if centre_lines:
+            inside &= ~((abs(a - c) < 0.01) & (abs(b - c) < 0.01)).any(1)
+        k = np.where(inside)[0]
         segs = [("l", tuple(self.a[i]), tuple(self.b[i])) for i in k]
         if not segs:
             return None
@@ -676,7 +759,8 @@ class Sheet:
             d = dist(ends, closed[:-1], closed[1:])
             return d[d <= WINDOW], ends[d <= WINDOW]
         sides = kind == "contour sides"
-        ring = self.own_contour(view, p, (0,) if sides else (0, 1), (SEARCH, REACH) if sides else (SEARCH, SEARCH))
+        ring = self.own_contour(view, p, (0,) if sides else (0, 1), (SEARCH, REACH) if sides else (SEARCH, SEARCH),
+                                kind == "contour, centre lines left out")
         if ring is None:
             return np.full(len(p), np.inf), p
         d = dist(p, ring[:-1], ring[1:])

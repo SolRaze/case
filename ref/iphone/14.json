@@ -86,11 +86,54 @@
       },
       "half_thickness": 3.9,
       "face_inset": 1.15,
-      "face_inset_note": "ALL AROUND, exterior of housing to start of flat area on top side of product"
+      "face_inset_note": "ALL AROUND, exterior of housing to start of flat area on top side of product",
+      "pairing": [
+        [
+          0.0,
+          2.71
+        ],
+        [
+          0.01,
+          3.14
+        ],
+        [
+          0.14,
+          3.54
+        ],
+        [
+          0.49,
+          3.79
+        ],
+        [
+          0.91,
+          3.82
+        ],
+        [
+          0.0,
+          -2.71
+        ],
+        [
+          0.01,
+          -3.14
+        ],
+        [
+          0.14,
+          -3.54
+        ],
+        [
+          0.49,
+          -3.79
+        ],
+        [
+          0.91,
+          -3.82
+        ]
+      ],
+      "pairing_note": "[x offset, z from the midplane] pairs, each offset matched to the ordinate in printed order; checked against both sides of the bottom view"
     },
     "corner": {
       "type": "continuous curvature (squircle), not a circular arc",
-      "source": "detail D, CORNER PROFILE (ALL FOUR CORNERS)",
+      "source": "detail A, CORNER PROFILE (ALL FOUR CORNERS)",
       "plane": "XY plan view; x across the width from the side edge, y along the length from the end edge",
       "dimensioned_points": [
         [
@@ -126,7 +169,12 @@
       "polyline": null,
       "applies_to": "all four corners, mirrored"
     },
-    "concentric_plan_outlines": null
+    "concentric_plan_outlines": null,
+    "drawn_face_x": [
+      15.9,
+      55.62
+    ],
+    "drawn_face_note": "the bottom view draws the front and back faces straight only between x 15.90 and 55.62; read from the vectors"
   },
   "glass": {
     "front_glass_width": 69.42,
@@ -188,7 +236,9 @@
     "centre_z": -3.9,
     "switch_pocket": {
       "centre_from_front": 3.9,
-      "width": 2.35
+      "width": 2.35,
+      "drawn_corner_radius": 0.85,
+      "drawn_corner_radius_note": "not printed: fitted to the pocket outline in the left side view, which is 5.92 x 2.35 with corners that are not full round ends"
     },
     "source": "2X 3.31 / 2X 3.90 on both side views"
   },
@@ -218,7 +268,10 @@
         "center_x": 35.76,
         "center_z_from_front": 3.9,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 2.7,
+      "opening_centre_z": -3.9,
+      "opening_height_note": "the 2.70 in detail C dimensions the opening's outer outline, 8.45 x 2.70; kept also as the keepout's inner_height"
     },
     "screws": {
       "diameter": 1.5,
@@ -236,16 +289,20 @@
         "x_span": [
           19.14,
           25.18
-        ]
+        ],
+        "count": 3
       },
       "right_group": {
         "x_span": [
           46.34,
           56.89
-        ]
+        ],
+        "count": 5
       },
       "roles_note": "BOTTOM MIC 1 in the left group, SPEAKER and BOTTOM MIC 2 in the right group",
-      "centre_from_front_glass": 3.9
+      "centre_from_front_glass": 3.9,
+      "group_count_note": "3 and 5 counted off the bottom view and detail C",
+      "centre_z": -3.9
     }
   },
   "top_edge": {
@@ -371,14 +428,18 @@
       ],
       "corner_radius": 2.85,
       "cone_angle": 90.0,
-      "zone_depth": 2.48
+      "zone_depth": 2.48,
+      "height": 5.7,
+      "height_note": "not printed: the ends are the 2X R2.85 full rounds; drawn 5.69 tall in detail E"
     },
     "als": {
       "keepout_width": 12.49,
       "keepout_height": 6.68,
       "top_y": -6.94,
       "cone_angle": 120.0,
-      "zone_depth": 0.88
+      "zone_depth": 0.88,
+      "left_x": 36.5,
+      "left_x_note": "not printed: read from the drawn left edge in detail E"
     },
     "receiver_keepout_width": 11.7
   },
@@ -511,6 +572,22 @@
           -117.77,
           -146.71
         ]
+      },
+      {
+        "name": "bottom_band",
+        "x_back": [
+          0.0,
+          71.52
+        ],
+        "x": [
+          0.0,
+          71.52
+        ],
+        "y": [
+          -132.71,
+          -146.71
+        ],
+        "y_note": "not printed on sheet 2: the band's top edge is drawn 14.00 from the bottom edge, between the two bottom blocks"
       }
     ],
     "frame_note": "back-facing view. x is product-frame; x_back keeps the printed ordinates."
@@ -614,8 +691,11 @@
   },
   "unverified": [
     "no text layer | values read from renders",
-    "bottom antenna band depth not printed on sheet 2",
-    "the sheet 2 camera keepout region depth taken as 40.12"
+    "antenna_keepouts bottom_band y -132.71: depth not printed on sheet 2, read from the drawn edge",
+    "the sheet 2 camera keepout region depth taken as 40.12",
+    "button_cross_section.switch_pocket.drawn_corner_radius 0.85, fitted to the drawn outline",
+    "front_sensors.front_camera_keepout.height 5.70, from 2X R2.85 as full round ends",
+    "front_sensors.als.left_x 36.50, read from the drawn edge in detail E"
   ],
   "derivation": null,
   "frames": {
