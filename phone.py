@@ -170,7 +170,7 @@ def spline(pts, per=SPLINE):
 def from_detail(s):
     """Ports, button protrusion, light cones, the back limit and a traced corner from a
     phone's own drawing file, se-3.json's shape. Keys the file does not give are left out."""
-    out = {"protrusion": {b["name"]: b["protrusion"] for b in s.get("buttons", []) if b.get("protrusion")}}
+    out = {"protrusion": {b["name"]: b["protrusion"] for b in s.get("buttons", []) if b.get("protrusion") is not None}}
     corner = s.get("body", {}).get("corner", {}).get("polyline")
     if corner:   # the corner traced off the drawing, used in place of the spline through the printed points
         out["corner"] = [tuple(q) for q in corner]
@@ -185,7 +185,7 @@ def from_detail(s):
     pz = p.get("centre_z", -p["centre_from_front_glass"] if "centre_from_front_glass" in p else None)
     if pz is not None and "left_group" in p:
         out["speakers"] = (p["diameter"], pz, [p["left_group"]["x_span"], p["right_group"]["x_span"]])
-    rec = s.get("top_edge", {}).get("receiver_slot", {})
+    rec = s.get("top_edge", {}).get("receiver_slot") or {}
     if "z_from_front" in rec:
         out["receiver"] = (rec["width"], rec["z_from_front"])
     cones = s.get("rear_camera", {}).get("keepout_cones", {})

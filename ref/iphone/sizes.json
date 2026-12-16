@@ -3165,7 +3165,9 @@
    "proud": {
     "plateau": 2.78,
     "glass_above_plateau": 2.11
-   }
+   },
+   "detail": "18-pro.json",
+   "note": "details in 18-pro.json | camera control is 3.03 across the thickness, the other buttons 2.66"
   },
   "18-pro-max": {
    "body": {

@@ -144,6 +144,21 @@ VIEWS = {
         "front": ("detail J", 1.29188, (101.604, 41.837)),
         "back": ("detail A", 1.29188, (48.617, 338.324)),
         "bottom": ("detail B", 1.29188, (307.707, 266.468))}),
+    # upright sheets, form y up, each view on its sheet (page). 18 Pro: detail C set on the
+    # screw centres, D on the lens centres, M on the outline's left and top edges
+    "pdf/iphone-18-pro.pdf": {
+        "front": ((304.364, 542.813), (2.07393, 0.0), (0.0, 2.07393), "front view", 1),
+        "back": ((733.393, 542.813), (2.0738, 0.0), (0.0, 2.0738), "back view", 1),
+        "left": ((173.341, 542.813), (2.07393, 0.0), (0.0, 2.07393), "left side", 1),
+        "right": ((635.334, 542.813), (-2.07393, 0.0), (0.0, 2.07393), "right side", 1),
+        "bottom": ((329.200, 110.517), (1.38267, 0.0), (0.0, 1.38267), "bottom view", 1),
+        "bottom detail": ((525.903, 113.592), (2.76534, 0.0), (0.0, 2.76534), "detail C", 1),
+        "back detail": ((891.610, 687.731), (2.76531, 0.0), (0.0, 2.76531), "detail D", 1),
+        "front detail": ((514.303, 325.254), (6.914, 0.0), (0.0, 6.914), "detail M", 3),
+        "back antenna": ((58.462, 588.41), (2.7652, 0.0), (0.0, 2.7652), "sheet 4 view 1", 4),
+        "back magsafe": ((399.426, 588.41), (2.7652, 0.0), (0.0, 2.7652), "sheet 4 view 2", 4),
+        "control typical": ((396.198, 1278.154), (-6.9133, 0.0), (0.0, 6.9133), "sheet 2 detail E, typical keepout", 2),
+        "control thin": ((391.589, 880.096), (-6.9133, 0.0), (0.0, 6.9133), "sheet 2 detail E, thin-case keepout", 2)},
     # upright form, y up. detail A plane (x from the dome edge, z); side (x from the
     # left edge, z); bottom and keepout views (x, y) about the outer circle's centre
     "pdf/airtag.pdf": {"detail A": ((359.56, 157.175), (7.0362, 0.0), (0.0, 7.0362), "detail A"),
