@@ -20,7 +20,9 @@ A view is the sheet's drawing form frame plus a plane: an origin in form points
 and the form step for 1 mm along each plane axis. A main view's origin is its own
 drawn extent: the outline edge for a plan view, the front face for a side or
 bottom view. A detail view's origin is set on one feature drawn in it, named in
-VIEWS; that feature's position there is not a check, its shape is. Builders exist
+VIEWS; that feature's position there is not a check, its shape is. A drawing of
+several sheets draws each page into a form of its own; each of its views also
+names the sheet (page) it is on. Builders exist
 for se-3.json-shaped phone files and the AirTag.
 
 Usage: python tools/overlay.py <model.json> [--limit mm] [--shift feature dx dy] [--svg dir [--png]]
@@ -223,6 +225,7 @@ def iphone(s, views):
     W, L, T = b["width"], b["length"], b["thickness"]
     add = lambda name, view, pts, kind="line": out.append((name, view, pts, kind))
     near = lambda plane: plane + " detail" if plane + " detail" in views else plane
+    part = lambda plane, what: f"{plane} {what}" if f"{plane} {what}" in views else plane
     cs = s.get("button_cross_section", {})
     w = cs.get("width_across_thickness", cs.get("opening_width"))
 
@@ -232,7 +235,7 @@ def iphone(s, views):
     spans = [((None, 0) if bt["side"] == "top" else (0 if bt["side"] == "left" else W, None),
               (bt["center_x"] if bt["side"] == "top" else bt["center_y"], bt["length"] / 2 + w))
              for bt in s.get("buttons", [])]
-    ln = s.get("bottom_edge", {}).get("lightning")
+    ln = s.get("bottom_edge", {}).get("lightning") or s.get("bottom_edge", {}).get("usb_c")
     if ln:
         x0, x1 = ln["opening_x"]
         spans.append(((None, -L), ((x0 + x1) / 2, (x1 - x0) / 2 + ln["opening_height"])))
@@ -258,6 +261,9 @@ def iphone(s, views):
             c0, c1 = W / 2 - d["cutout_width"] / 2 - d["cutout_radii"][0], W / 2 + d["cutout_width"] / 2 + d["cutout_radii"][0]
             sides = [p for p in sides if not (abs(p[1] - y0) < 1e-6 and c0 < p[0] < c1)]
         add("display active area sides", "front", sides)
+    elif "housing_edge_to_active_area" in d:   # the same margin all round
+        m = d["housing_edge_to_active_area"]
+        add("display active area sides", "front", rect_sides(m, m + d["active_area_width"], -m, -m - d["active_area_length"], 10))
     elif "side_to_active_area" in d:
         x0, mid = d["side_to_active_area"], -L / 2
         add("display active area, side edges", "front",
@@ -269,6 +275,10 @@ def iphone(s, views):
         x0, x1, yb = W / 2 - d["cutout_width"] / 2, W / 2 + d["cutout_width"] / 2, y0 - d["cutout_depth"]
         add("display cutout floor", "front", line((x0 + r1, yb), (x1 - r1, yb)))
         add("display cutout walls", "front", line((x0, y0 - r0), (x0, yb + r1)) + line((x1, y0 - r0), (x1, yb + r1)))
+    co = d.get("cutout")
+    if isinstance(co, dict) and "y_top" in co:   # an island inside the active area, drawn with round ends
+        add("display island cutout, as a stadium", "front",
+            obround((sum(co["x"]) / 2, (co["y_top"] + co["y_bottom"]) / 2), co["width"], co["depth"]))
     hb = s.get("home_button")
     if hb:   # drawn_diameter, where given, is the ring the sheet draws
         add("home button", "front", circle(hb["center"], hb.get("drawn_diameter", hb["diameter"])))
@@ -286,6 +296,15 @@ def iphone(s, views):
         f = fs.get(key, {})
         if "at_surface_view" in f:   # the sensor's cone at the surface, drawn in the given view
             add(f"{key.replace('als', 'ALS')} at the surface", f["at_surface_view"], circle(f["center"], f["at_surface"]))
+    fk = fs.get("front_camera_keepout", {})
+    if "height" in fk and "corner_radius" in fk:
+        add("front camera keepout", near("front"), rounded_rect(fk["center"], fk["width"], fk["height"], fk["corner_radius"]))
+    fo = fs.get("front_sensor", {})
+    if "center_y" in fo:
+        add("front sensor", near("front"), circle((fo["center_x"], fo["center_y"]), 2 * fo["radius"]))
+    al = fs.get("als", {})
+    if "end_radius" in al and "center_x" in al:   # a slot with round ends
+        add("ALS keepout, as a stadium", near("front"), obround((al["center_x"], al["center_y"]), al["keepout_width"], al["keepout_height"]))
     fc = fs.get("front_camera", {})
     if "fov_at_surface" in fc:
         add("front camera view at the surface", near("front"), circle(fc["center"], fc["fov_at_surface"]))
@@ -294,6 +313,8 @@ def iphone(s, views):
     rc = s.get("rear_camera", {})
     for f in rc.get("lenses", []):
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"]))
+    for f in rc.get("lens", []):   # the lens's outer ring
+        add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["outer_diameter"]))
     ko = rc.get("turret", {}).get("keepout_diameters")
     if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
         hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))
@@ -319,7 +340,7 @@ def iphone(s, views):
             c, name = (mk["x_back"], mk.get("center_y", mk.get("drawn_center_y"))), key.replace("_", " ")
             add(name, "back", circle(c, mk["drawn_diameter"]))
             hide.append(("back", c, mk["drawn_diameter"], name))
-    for key in ("flash", "rear_mic"):
+    for key in ("flash", "rear_mic", "rear_sensor"):
         if key in rc:   # drawn_diameter, drawn_x_back and view, where given: the circle the sheet draws, and where
             f = rc[key]
             c = (f["drawn_x_back"], f["center"][1]) if "drawn_x_back" in f else xb(f["center"])
@@ -357,9 +378,24 @@ def iphone(s, views):
     wc = s.get("wireless_charging")
     if wc:
         add("wireless charging", "back", circle((W - wc["center_x"], wc["center_y"]), wc["diameter"]))
-    for reg in s.get("antenna_keepouts", {}).get("regions", []):
-        y = [v for v in reg["y"] if -L < v < 0][0]
-        add(f"antenna {reg['name'].replace('_', ' ')} edge", "back", line((10, y), (W - 10, y)))
+    ms = s.get("magsafe")
+    if ms:
+        c = xb(ms["center"])
+        add("magsafe inner zone", part("back", "magsafe"), circle(c, ms["inner_zone"]["diameter"]))
+    regions = s.get("antenna_keepouts", {}).get("regions", [])
+    boxes = [(sorted(r["x_back"]), sorted(r["y"])) for r in regions if "x_back" in r]
+    for reg in regions:
+        if "x_back" not in reg:
+            y = [v for v in reg["y"] if -L < v < 0][0]
+            add(f"antenna {reg['name'].replace('_', ' ')} edge", "back", line((10, y), (W - 10, y)))
+            continue
+        # the region's sides inside the product, cut back by its largest corner radius (1 mm where none is given), less where another region covers them
+        (x0, x1), (y0, y1) = sorted(reg["x_back"]), sorted(reg["y"])
+        inside = lambda p, bx: bx[0][0] + 0.05 < p[0] < bx[0][1] - 0.05 and bx[1][0] + 0.05 < p[1] < bx[1][1] - 0.05
+        pts = [p for p in rect_sides(x0, x1, y0, y1, max(reg.get("corner_radii") or [1.0]))
+               if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not any(inside(p, bx) for bx in boxes)]
+        if pts:
+            add(f"antenna {reg['name'].replace('_', ' ')} edges", part("back", "antenna"), pts)
 
     be = s.get("bottom_edge", {})
     p = be.get("ports")
@@ -370,6 +406,9 @@ def iphone(s, views):
                 dia = p[g].get("diameter", p.get("diameter"))   # a group's own hole size, where given
                 for x in np.linspace(x0 + dia / 2, x1 - dia / 2, p[g]["count"]):
                     add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, z), dia))
+    sp = be.get("speaker_ports", {})
+    for x in sp.get("centres", []):   # drawn_diameter, where given, is the ring the sheet draws
+        add("speaker ports and mics", "bottom", circle((x, sp["centre_z"]), sp.get("drawn_diameter", sp["diameter"])))
     sc = be.get("screws")
     if sc:
         z, name = (sc["centre_z"], "screws") if "centre_z" in sc else (-T / 2, "screws, at the midplane")
@@ -386,6 +425,14 @@ def iphone(s, views):
             c = (k["center_x"], -k["center_z_from_front"])
             add("connector keepout", near("bottom"), rounded_rect(c, k["width"], k["height"], k["corner_radius"])
                 if "corner_radius" in k else obround(c, k["width"], k["height"]))
+    uc = be.get("usb_c")
+    if uc:
+        x0, x1 = uc["opening_x"]
+        c = ((x0 + x1) / 2, uc["opening_centre_z"])
+        add("usb-c opening, as a stadium", near("bottom"), obround(c, x1 - x0, uc["opening_height"]))
+        k = uc["recommended_connector_keepout"]   # centred on the opening unless placed
+        c = (k.get("center_x", c[0]), -k["center_z_from_front"] if "center_z_from_front" in k else c[1])
+        add("connector keepout", near("bottom"), rounded_rect(c, k["width"], k["height"], k["corner_radius"]))
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))
@@ -393,12 +440,16 @@ def iphone(s, views):
             add("audio jack connector keepout", "jack detail",
                 circle((j["center_x"], -(T - j["center_from_back"])), j["connector_keepout_diameter"]))
     ep = b.get("edge_profile")
-    for x in (0.0, W) if ep else ():
+    for x in (0.0, W) if ep and ep.get("pairing") else ():
+        sgn = 1 if x == 0 else -1   # [x offset, z from the midplane] pairs
+        add("edge profile points", "bottom", [(x + sgn * o, -T / 2 + z) for o, z in ep["pairing"]], "points")
+    for x in (0.0, W) if ep and "front_half" in ep else ():
         sgn = 1 if x == 0 else -1
         z0 = -ep.get("datum_from_front", T / 2)   # z measured from this datum, where given; else the midplane
         add("edge profile points", "bottom", [(x + sgn * o, z0 + z) for o, z in ep["front_half"]]
             + [(x + sgn * o, z0 - z) for o, z in ep["back_half"]], "points")
-    add("front and back faces", "bottom", line((10, 0), (W - 10, 0)) + line((10, -T), (W - 10, -T)))
+    f0, f1 = b.get("drawn_face_x", (10, W - 10))   # where the bottom view draws the faces straight, where given
+    add("front and back faces", "bottom", line((f0, 0), (f1, 0)) + line((f0, -T), (f1, -T)))
 
     for bt in s.get("buttons", []):
         name, y = bt["name"].replace("_", " "), bt.get("center_y")
@@ -418,7 +469,7 @@ def iphone(s, views):
             else:
                 add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
         elif "width_across_thickness" in cs:
-            add(f"{name}, as a stadium", bt["side"], obround((cs["centre_z"], y), bt["length"], w, vertical=True), "contour")
+            add(f"{name}, as a stadium", bt["side"], obround((cs["centre_z"], y), bt["length"], bt.get("width_across_thickness", w), vertical=True), "contour")
         else:   # the width is the opening's, the length the button's: the opening's sides only
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
@@ -431,7 +482,8 @@ def iphone(s, views):
             add("sim tray, as a rounded rectangle" + ("" if "centre_z" in st else " at the midplane"), st["side"],
                 rounded_rect(c, y0 - y1, st["width"], st["corner_radius"], vertical=True), "contour")
         else:
-            add("sim tray, as a stadium" + ("" if "centre_z" in st else " at the midplane"), st["side"], obround(c, y0 - y1, st["width"], vertical=True), "contour")
+            add("sim tray, as a stadium" + ("" if "centre_z" in st else " at the midplane"), st["side"],
+                obround(c, y0 - y1, st.get("width", st.get("width_across_thickness")), vertical=True), "contour")
     overall = [("width", W, "front", "outline, buttons and connector left out", 0),
                ("length", L, "front", "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
@@ -468,17 +520,31 @@ BUILDERS = {"iphone": iphone, "airtag": airtag}
 
 # ---- measuring
 
-def drawing_segments(pdf):
+PAGE = 10000.0   # form units each later sheet of a many-sheet drawing is moved along form x
+
+
+def drawing_segments(pdf, sheets=None):
+    """The drawing's segments: of its largest stream, or with sheets, of the form each
+    of those pages draws, sheet n moved n * PAGE along form x."""
     doc = geom.load(str(pdf))
-    return flatten(geom.segments(doc, geom.streams(doc)[0]))
+    if sheets is None:
+        return flatten(geom.segments(doc, geom.streams(doc)[0]))
+    out = []
+    for n in sheets:
+        for xref, *_ in doc[n].get_xobjects():
+            out += [(k, *[(x + n * PAGE, y) for x, y in pts]) for k, *pts in flatten(geom.segments(doc, xref))]
+    return out
 
 
 class Sheet:
+    """views: name to (origin, u, v, label), or (origin, u, v, label, sheet) on a
+    drawing of several sheets, sheet the page number its form is on."""
     def __init__(self, segs, views, hatch=45):
         self.hatch = hatch
         self.a = np.array([s[1] for s in segs], float)
         self.b = np.array([s[2] for s in segs], float)
-        self.views = {k: (np.array(o, float), np.array([u, v], float).T) for k, (o, u, v, _) in views.items()}
+        self.views = {k: (np.array(v[0], float) + (v[4] * PAGE if len(v) > 4 else 0.0, 0.0), np.array(v[1:3], float).T)
+                      for k, v in views.items()}
         self.label = {k: v[3] for k, v in views.items()}
 
     def to_form(self, view, pts):
@@ -683,7 +749,8 @@ def main():
         name, dx, dy = args.shift[0], float(args.shift[1]), float(args.shift[2])
         assert any(f[0] == name for f in feats), f"no feature named {name}"
         feats = [(n, v, [(x + dx, y + dy) for x, y in p] if n == name else p, k) for n, v, p, k in feats]
-    sheet = Sheet(drawing_segments(ROOT / src), views, HATCH_ANGLE.get(src, 45))
+    pages = sorted({v[4] for v in views.values() if len(v) > 4})
+    sheet = Sheet(drawing_segments(ROOT / src, pages or None), views, HATCH_ANGLE.get(src, 45))
 
     tol = s.get("general_tolerance")
     tol = tol[0]["tol"] if isinstance(tol, list) else tol
