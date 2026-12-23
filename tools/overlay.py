@@ -41,7 +41,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely import MultiLineString, MultiPolygon, Polygon
+from shapely import MultiLineString, MultiPolygon, Point, Polygon, unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -234,6 +234,19 @@ def rounded_rect(c, length, width, r, vertical=False):
     return [(c[0] + y, c[1] + x) if vertical else (c[0] + x, c[1] + y) for x, y in pts]
 
 
+def rounded_box(xs, ys, radii):
+    """Box over xs by ys with its own radius at each corner, top left first and on
+    clockwise, as a closed point list (last point not repeated)."""
+    (x0, x1), (y0, y1) = sorted(xs), sorted(ys)
+    tl, tr, br, bl = radii
+    pts = []
+    for cx, cy, r, a0 in ((x0 + tl, y1 - tl, tl, math.pi), (x1 - tr, y1 - tr, tr, math.pi / 2),
+                          (x1 - br, y0 + br, br, 0.0), (x0 + bl, y0 + bl, bl, -math.pi / 2)):
+        pts += [(cx + r * math.cos(a), cy + r * math.sin(a))
+                for a in np.linspace(a0, a0 - math.pi / 2, max(2, int(math.pi / 2 * r / STEP) + 1))]
+    return pts
+
+
 def rect_sides(x0, x1, y0, y1, keep=0.0):
     """The four sides of a box, each cut back by keep at both ends so an undimensioned
     corner radius is left out."""
@@ -365,11 +378,14 @@ def iphone(s, views):
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"]))
     for f in rc.get("lens", []):   # the lens's outer ring
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["outer_diameter"]))
-    for key in ("plateau", "plateau_glass"):   # square outlines whose corners are not arcs: the middle third of each side
+    for key in ("plateau", "plateau_glass", "turret_keepout"):   # square outlines whose corners are not arcs
         pl = rc.get(key)
         if isinstance(pl, dict) and "x_back" in pl:
             (x0, x1), (y0, y1) = sorted(pl["x_back"]), sorted(pl["y"])
-            add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
+            if "corner_extent" in pl:   # the straight run of each side, corner_extent clear of each corner
+                add(f"camera {key.replace('_', ' ')}, straight sides", near("back"), rect_sides(x0, x1, y0, y1, pl["corner_extent"]))
+            else:   # the middle third of each side
+                add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
     ko = rc.get("turret", {}).get("keepout_diameters")
     if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
         hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))
@@ -445,9 +461,19 @@ def iphone(s, views):
     for k in s.get("rear_glass_keepouts") or []:
         add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
             rounded_rect((k["x_back"], k["center"][1]), k["width"], k["height"], k["corner_radius"]))
+    uz, zone = s.get("uniform_thickness_zone") or {}, None
+    if "blocks" in uz:   # overlapping rounded boxes, drawn as the outline of their union
+        zone = unary_union([Polygon(rounded_box(bk["x_back"], bk["y"], bk["corner_radii"])) for bk in uz["blocks"]])
+        add("uniform thickness zone outline", part("back", "antenna"), path(list(zone.exterior.coords)[:-1], closed=True))
     regions = s.get("antenna_keepouts", {}).get("regions", [])
     boxes = [(sorted(r["x_back"]), sorted(r["y"])) for r in regions if "x_back" in r]
     for reg in regions:
+        if "outline" in reg:   # a stepped outline, [x_back, y] corners: its sides inside the product, less where the zone covers them
+            covered = zone.buffer(STEP) if zone is not None else None
+            pts = [p for p in path([tuple(q) for q in reg["outline"]], closed=True)
+                   if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not (covered is not None and covered.contains(Point(p)))]
+            add(f"antenna {reg['name'].replace('_', ' ')} outline", part("back", "antenna"), pts)
+            continue
         if "x_back" not in reg:
             y = [v for v in reg["y"] if -L < v < 0][0]
             add(f"antenna {reg['name'].replace('_', ' ')} edge", "back", line((10, y), (W - 10, y)))
