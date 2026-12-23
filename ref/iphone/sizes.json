@@ -1877,7 +1877,7 @@
      {
       "x": 30.08,
       "y": -22.39,
-      "d": 15.8
+      "d": 15.53
      }
     ],
     "flash": {
@@ -1894,7 +1894,9 @@
    "proud": {
     "plateau": 1.68,
     "glass": 3.6
-   }
+   },
+   "note": "lens diameter 3X 15.53 printed; lens 3 drawn 15.80",
+   "detail": "13-pro-max.json"
   },
   "14": {
    "body": {

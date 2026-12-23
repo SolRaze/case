@@ -286,6 +286,20 @@ VIEWS = {
         "back antenna": ((486.277, 356.339), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
         "back magsafe": ((735.749, 356.339), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2),
         "back keepouts": ((971.045, 354.946), (3.80288, 0.0), (0.0, 3.80288), "detail H", 2)},
+    "pdf/iphone-13-pro-max.pdf": {
+        "front": ((299.618, 437.29), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((700.878, 437.29), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((136.234, 447.343), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((559.1, 437.29), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((299.618, 111.469), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((53.334, 570.537), (2.07435, 0.0), (0.0, 2.07435), "detail A", 1),
+        "bottom detail": ((545.169, 114.673), (2.7658, 0.0), (0.0, 2.7658), "detail C", 1),
+        "back detail": ((900.79, 638.458), (3.4572, 0.0), (0.0, 3.4572), "detail D", 1),
+        "front detail": ((9.631, 661.098), (4.84012, 0.0), (0.0, 4.84012), "detail E", 2),
+        "right antenna": ((271.381, 365.416), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
+        "back antenna": ((422.913, 365.416), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
+        "back magsafe": ((695.828, 365.416), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2),
+        "back keepouts": ((958.959, 362.462), (2.7658, 0.0), (0.0, 2.7658), "detail J", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -326,7 +340,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
            "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
            "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
-           "pdf/iphone-13-pro.pdf": {"connector keepout"}}
+           "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -524,8 +538,8 @@ def iphone(s, views):
     xb = lambda c: (W - c[0], c[1])     # front-frame centre to the back plane
     rc = s.get("rear_camera", {})
     for f in rc.get("lenses", []):
-        # drawn_diameter where the sheet prints none for this lens: the outer ring it draws
-        add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"] or f["drawn_diameter"]))
+        # drawn_diameter, where given: the outer ring the sheet draws, where it prints none or another size
+        add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f.get("drawn_diameter") or f["diameter"]))
     for f in rc.get("lens", []):   # the lens's outer ring
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["outer_diameter"]))
     for key in ("plateau", "plateau_glass", "turret_keepout"):   # square outlines whose corners are not arcs
