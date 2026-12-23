@@ -98,6 +98,12 @@ VIEWS = {
         "front": ("detail P", 0.972701, (88.546, 33.386)),
         "back": ("detail D", 1.945401, (111.027, 457.699)),
         "bottom": ("detail C", 1.296934, (298.293, 235.327))}),
+    # 11: detail E set on the receiver slot centre line and the corner profile's 0.00 lines,
+    # D on the rear camera 1 centre, C on the lightning opening centre
+    "pdf/iphone-11.pdf": iphone_views(0.66699, 171.286, 161.355, 352.357, 326.283, 64.085, 287.677, {
+        "front": ("detail E", 1.33398, (100.937, 57.4415)),
+        "back": ("detail D", 1.33398, (154.868, 475.925)),
+        "bottom": ("detail C", 1.33398, (315.067, 275.835))}),
     "pdf/iphone-6.pdf": iphone_views(0.65537, 165.26, 150.77, 368.57, 307.33, 52.39, 277.03, {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
@@ -195,7 +201,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
                                  "home button keepout at the surface"},
            "pdf/iphone-xr.pdf": {"connector keepout", "camera turret keepout"},
            "pdf/iphone-xs.pdf": {"connector keepout"},
-           "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"}}
+           "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"},
+           "pdf/iphone-11.pdf": {"compass", "connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -713,8 +720,11 @@ class Sheet:
             return None
         _, index = geom.components(segs)
         group = np.array([index[geom._key(s[1])] for s in segs])
+        dots = leader_dots(a, b, k, group)
         best = None
         for g in np.unique(group):
+            if g in dots:
+                continue
             m = k[group == g]
             q = np.vstack([a[m], b[m]])
             size = q.max(0) - q.min(0)
@@ -725,7 +735,7 @@ class Sheet:
             return None
         shape = lambda m: MultiLineString([[tuple(u), tuple(v)] for u, v in zip(a[m], b[m])]).buffer(GAP)
         m, lines = best[1], shape(best[1])
-        pieces = {g: shape(k[group == g]) for g in np.unique(group)}
+        pieces = {g: shape(k[group == g]) for g in np.unique(group) if g not in dots}
         grown = True
         while grown:
             grown = False
@@ -801,6 +811,25 @@ class Sheet:
         foot, d = dist(q, a, b, feet=True)
         foot = self.to_plane(view, foot[d / self.scale(view) <= WINDOW])
         return float(np.ptp(foot[:, axis])) if len(foot) > 1 else None
+
+
+def leader_dots(a, b, k, group):
+    """Groups that draw a filled leader dot: closed circles, five or more about one
+    centre, each within 0.11 mm of the next in radius."""
+    circles = []
+    for g in np.unique(group):
+        m = k[group == g]
+        q = np.vstack([a[m], b[m]])
+        c = q.mean(0)
+        r = np.hypot(*(q - c).T)
+        if len(m) >= 8 and r.max() - r.min() < 0.005 and r.mean() > 0:
+            circles.append((g, c, r.mean()))
+    out = set()
+    for g, c, r in circles:
+        ring = sorted(rr for _, cc, rr in circles if np.hypot(*(cc - c)) < 0.01)
+        if len(ring) >= 5 and max(np.diff([0.0] + ring)) <= 0.11:
+            out.add(g)
+    return out
 
 
 def dist(p, a, b, feet=False):

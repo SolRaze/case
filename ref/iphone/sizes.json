@@ -943,6 +943,80 @@
    "detail": "xs-max.json",
    "note": "rotated sheet, details in xs-max.json | lenses not dimensioned, drawn dots | plateau is the camera island 11.26 x 24.53 centred on the flash | lens glass height above the island not dimensioned, taken as the printed 1.40 turret height"
   },
+  "11": {
+   "body": {
+    "w": 75.72,
+    "l": 150.91,
+    "t": 8.32
+   },
+   "corner": {"x":[0.0,0.66,3.51,8.4,14.07,16.36],"y":[0.0,0.66,3.51,8.4,14.07,16.46]},
+   "left": {
+    "ring": {
+     "c": 23.39,
+     "len": 5.61,
+     "c_from": "23.39 TO POCKET CENTER"
+    },
+    "vol_up": {
+     "c": 36.09,
+     "len": 10.92
+    },
+    "vol_down": {
+     "c": 49.2,
+     "len": 10.92
+    },
+    "w": 2.78,
+    "c": 4.16
+   },
+   "right": {
+    "side": {
+     "c": 42.65,
+     "len": 17.1
+    },
+    "sim": {
+     "c": 112.4,
+     "len": 16.34
+    }
+   },
+   "camera": {
+    "plateau": {
+     "x": [
+      3.63,
+      32.43
+     ],
+     "y": [
+      -3.63,
+      -35.62
+     ]
+    },
+    "lens": [
+     {
+      "x": 12.48,
+      "y": -12.48,
+      "d": 12.1
+     },
+     {
+      "x": 12.48,
+      "y": -26.76,
+      "d": 12.1
+     }
+    ],
+    "flash": {
+     "x": 24.01,
+     "y": -19.62,
+     "d": 5.66
+    },
+    "mic": {
+     "x": 24.01,
+     "y": -12.03,
+     "d": 2.4
+    }
+   },
+   "proud": {
+    "turret": 1.48
+   },
+   "detail": "11.json",
+   "note": "rotated sheet, details in 11.json | plateau 28.80 x 31.99 printed, its place read from the drawing | turret is the 2X 1.48 rear camera turret height of section F-F"
+  },
   "se-2-3": {
    "body": {
     "w": 67.27,
