@@ -62,13 +62,14 @@ HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30, "pdf/iphone-5s.p
 
 def iphone_views(s, top, front, back, bottom, left, right, details):
     """Third-angle iPhone sheet drawn on its side: form x runs down the product,
-    form y across it. Planes: front (x, y), back (x_back, y), bottom (x, z),
+    form y across it; bottom is (x, y) where the bottom view is not lined up with the front
+    view. Planes: front (x, y), back (x_back, y), bottom (x, z),
     left and right side (z, y); y and z are negative into the product. details maps
     a plane to the sheet's enlarged view of it: (label, scale, origin)."""
     down, across = (-s, 0.0), (0.0, s)
     out = {"front": ((top, front), across, down, "front view"),
            "back": ((top, back), across, down, "back view"),
-           "bottom": ((bottom, front), across, (-s, 0.0), "bottom view"),
+           "bottom": (bottom if isinstance(bottom, tuple) else (bottom, front), across, (-s, 0.0), "bottom view"),
            "left": ((top, left), (0.0, s), down, "left side"),
            "right": ((top, right), (0.0, -s), down, "right side")}
     for plane, (label, k, o) in details.items():
@@ -110,6 +111,12 @@ VIEWS = {
         "front": ("detail E", 1.0005, (94.878, 33.533)),
         "back": ("detail D", 2.001, (129.322, 449.589)),
         "bottom": ("detail C", 1.33398, (307.055, 251.014))}),
+    # 11 Pro Max: detail E set on 38.92 and 6.08, the receiver slot centre; D on rear camera 1;
+    # C on the left screw centre
+    "pdf/iphone-11-pro-max.pdf": iphone_views(0.667, 150.179, 132.305, 317.675, (314.909, 119.351), 58.302, 257.52, {
+        "front": ("detail E", 1.0005, (91.235, 34.063)),
+        "back": ("detail D", 2.001, (117.425, 447.732)),
+        "bottom": ("detail C", 1.33398, (309.366, 271.333))}),
     "pdf/iphone-6.pdf": iphone_views(0.65537, 165.26, 150.77, 368.57, 307.33, 52.39, 277.03, {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
@@ -209,7 +216,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-xs.pdf": {"connector keepout"},
            "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"},
            "pdf/iphone-11.pdf": {"compass", "connector keepout"},
-           "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"}}
+           "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
+           "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)

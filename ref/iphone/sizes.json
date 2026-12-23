@@ -1096,6 +1096,85 @@
    "detail": "11-pro.json",
    "note": "rotated sheet, details in 11-pro.json | plateau 30.59 x 32.71 printed, its place read from the drawing | turret is the 2X 1.21 rear camera turret height of section F-F"
   },
+  "11-pro-max": {
+   "body": {
+    "w": 77.84,
+    "l": 157.95,
+    "t": 8.1
+   },
+   "corner": [0.0,0.03,0.64,3.21,7.56,11.74,17.77],
+   "left": {
+    "ring": {
+     "c": 24.72,
+     "len": 5.71,
+     "c_from": "24.72 POCKET CENTER"
+    },
+    "vol_up": {
+     "c": 37.84,
+     "len": 11.36
+    },
+    "vol_down": {
+     "c": 51.37,
+     "len": 11.36
+    },
+    "w": 2.88,
+    "c": 4.05
+   },
+   "right": {
+    "side": {
+     "c": 44.61,
+     "len": 17.54
+    },
+    "sim": {
+     "c": 79.69,
+     "len": 16.04
+    }
+   },
+   "camera": {
+    "plateau": {
+     "x": [
+      3.19,
+      33.8
+     ],
+     "y": [
+      -3.18,
+      -35.91
+     ]
+    },
+    "lens": [
+     {
+      "x": 12.04,
+      "y": -12.04,
+      "d": 12.3
+     },
+     {
+      "x": 25.04,
+      "y": -19.55,
+      "d": 12.3
+     },
+     {
+      "x": 12.04,
+      "y": -27.06,
+      "d": 12.3
+     }
+    ],
+    "flash": {
+     "x": 25.04,
+     "y": -9.31,
+     "d": 5.66
+    },
+    "mic": {
+     "x": 25.04,
+     "y": -29.78,
+     "d": 2.4
+    }
+   },
+   "proud": {
+    "turret": 1.21
+   },
+   "detail": "11-pro-max.json",
+   "note": "rotated sheet, details in 11-pro-max.json | plateau 30.61 x 32.73 printed, its place read from the drawing | turret is the 2X 1.21 rear camera turret height of section F-F"
+  },
   "se-2-3": {
    "body": {
     "w": 67.27,
