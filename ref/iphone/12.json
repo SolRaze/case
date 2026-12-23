@@ -54,7 +54,54 @@
       },
       "half_thickness": 3.69,
       "face_inset": 1.15,
-      "face_inset_note": "ALL AROUND, housing spline to start of flat area on top side of product"
+      "face_inset_note": "ALL AROUND, housing spline to start of flat area on top side of product",
+      "pairing": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.5
+        ],
+        [
+          0.0,
+          -2.5
+        ],
+        [
+          0.01,
+          2.94
+        ],
+        [
+          0.01,
+          -2.94
+        ],
+        [
+          0.15,
+          3.36
+        ],
+        [
+          0.15,
+          -3.36
+        ],
+        [
+          0.51,
+          3.59
+        ],
+        [
+          0.51,
+          -3.59
+        ],
+        [
+          0.95,
+          3.62
+        ],
+        [
+          0.95,
+          -3.62
+        ]
+      ],
+      "pairing_note": "[x offset, z from the midplane]: detail B marks each pair with a tick on the profile; checked in the bottom view"
     },
     "corner": {
       "type": "continuous curvature (squircle), not a circular arc",
@@ -90,9 +137,10 @@
           -0.0
         ]
       ],
-      "dimensioned_points_note": "ordinates 0.13 1.07 3.31 6.66 10.59 14.64 printed on both axes, paired in order along the curve",
+      "dimensioned_points_note": "ordinates 0.13 1.07 3.31 6.66 10.59 14.64 printed on both axes; detail A marks each point with a cross, pairs checked against the crosses",
       "polyline": null,
-      "applies_to": "all four corners, mirrored"
+      "applies_to": "all four corners, mirrored",
+      "view": "front corner"
     },
     "concentric_plan_outlines": null
   },
@@ -156,7 +204,9 @@
     "centre_z": -3.69,
     "switch_pocket": {
       "centre_from_front": 3.69,
-      "width": 2.12
+      "width": 2.12,
+      "drawn_corner_radius": 0.75,
+      "drawn_corner_radius_note": "pocket corners fitted to the drawn outline, not dimensioned"
     },
     "source": "2X 2.76 / 2X 3.69 on both side views, pocket 2.12 / 3.69"
   },
@@ -189,7 +239,8 @@
         "center_x": 35.76,
         "center_z_from_front": 3.67,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 2.7
     },
     "screws": {
       "diameter": 1.5,
@@ -233,7 +284,10 @@
     "height": 1.38,
     "face": "front glass",
     "label": "PORTS, RECEIVER, FRONT MIC",
-    "source": "detail A"
+    "source": "detail A",
+    "drawn_width": 7.47,
+    "drawn_width_note": "detail A draws the slot 7.47 long, 7.84 printed; both kept",
+    "view": "front corner"
   },
   "rear_camera": {
     "label": "detail D, back-facing",
@@ -333,7 +387,9 @@
         -5.47
       ],
       "corner_radius": 2.85,
-      "cone_angle": 120.0
+      "cone_angle": 120.0,
+      "height": 5.7,
+      "height_source": "2X R2.85: round ends, height twice the radius"
     },
     "als": {
       "keepout_size": 5.48,
@@ -343,7 +399,11 @@
         -3.35,
         4.98
       ],
-      "cone_angle": 130.0
+      "cone_angle": 130.0,
+      "keepout_width": 5.48,
+      "keepout_height": 4.98,
+      "center_y": -3.35,
+      "callouts_note": "detail E: 5.48 across, 4.98 down the product, centre -3.35 from the top edge"
     }
   },
   "magsafe": {
@@ -367,7 +427,12 @@
         7
       ],
       "rule": "no magnetic or permeable material except MagSafe magnets",
-      "clip": "full width band from y -40.12 to y -107.42, then the R49.39 arc"
+      "clip": "full width band from y -40.12 to y -107.42, then the R49.39 arc",
+      "arc_center": [
+        35.76,
+        -73.35
+      ],
+      "arc_note": "R49.39 arc about the product centre: meets the sides at the printed -107.42"
     }
   },
   "compass": {
@@ -380,7 +445,9 @@
     "notes": [
       5,
       7
-    ]
+    ],
+    "drawn_diameter": 8.0,
+    "view": "magsafe"
   },
   "camera_keepout_region": {
     "rule": "no magnetic or permeable material, full product volume including side walls",
@@ -401,82 +468,110 @@
     "rule": "no metal or other conductive material, full product volume including side walls",
     "regions": [
       {
-        "name": "top_band",
-        "x_back": [
-          4.18,
-          71.52
+        "name": "top",
+        "edges": [
+          [
+            [
+              4.18,
+              -10.63
+            ],
+            [
+              39.5,
+              -10.63
+            ]
+          ],
+          [
+            [
+              4.18,
+              -10.63
+            ],
+            [
+              4.18,
+              -32.77
+            ]
+          ],
+          [
+            [
+              0.0,
+              -32.77
+            ],
+            [
+              4.18,
+              -32.77
+            ]
+          ],
+          [
+            [
+              63.9,
+              -16.58
+            ],
+            [
+              71.52,
+              -16.58
+            ]
+          ]
         ],
-        "x": [
-          0.0,
-          67.34
-        ],
-        "y": [
-          -0.0,
-          -10.63
-        ]
+        "printed": {
+          "x_back": [
+            4.18
+          ],
+          "y": [
+            -10.63,
+            -16.58,
+            -32.77
+          ]
+        },
+        "note": "the band's lower edge runs under keepout 8 from about x_back 40.8; right of it the band reaches -16.58"
       },
       {
-        "name": "top_camera_side",
-        "x_back": [
-          0.0,
-          4.18
+        "name": "bottom",
+        "outline": [
+          [
+            0.0,
+            -116.68
+          ],
+          [
+            4.95,
+            -116.68
+          ],
+          [
+            4.95,
+            -126.77
+          ],
+          [
+            66.04,
+            -126.77
+          ],
+          [
+            66.04,
+            -116.68
+          ],
+          [
+            71.52,
+            -116.68
+          ],
+          [
+            71.52,
+            -146.71
+          ],
+          [
+            0.0,
+            -146.71
+          ]
         ],
-        "x": [
-          67.34,
-          71.52
-        ],
-        "y": [
-          -0.0,
-          -32.77
-        ]
-      },
-      {
-        "name": "bottom_band",
-        "x_back": [
-          4.95,
-          66.04
-        ],
-        "x": [
-          5.48,
-          66.57
-        ],
-        "y": [
-          -126.77,
-          -146.71
-        ]
-      },
-      {
-        "name": "bottom_block_back_left",
-        "x_back": [
-          0.0,
-          4.95
-        ],
-        "x": [
-          66.57,
-          71.52
-        ],
-        "y": [
-          -116.68,
-          -146.71
-        ]
-      },
-      {
-        "name": "bottom_block_back_right",
-        "x_back": [
-          66.04,
-          71.52
-        ],
-        "x": [
-          0.0,
-          5.48
-        ],
-        "y": [
-          -116.68,
-          -146.71
-        ]
+        "printed": {
+          "x_back": [
+            4.95,
+            66.04
+          ],
+          "y": [
+            -116.68,
+            -126.77
+          ]
+        }
       }
     ],
-    "frame_note": "back-facing view. x is product-frame; x_back keeps the printed ordinates."
+    "frame_note": "back-facing view, sheet 2 antenna view. x_back keeps the printed ordinates."
   },
   "rear_glass_keepouts": [
     {
@@ -495,7 +590,60 @@
         "y": -16.58
       },
       "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness",
-      "note": "top edge and corner radii not dimensioned; right of x_back 59.03 it starts at y -16.58"
+      "note": "33.52, 48.22, 59.03 and 16.58 printed; the top edge at -6.57, the right side at x_back 70.80 and all corner radii are not dimensioned, read from the drawn lines",
+      "view": "antenna",
+      "edges": [
+        [
+          [
+            33.52,
+            -30.0
+          ],
+          [
+            33.52,
+            -42.7
+          ]
+        ],
+        [
+          [
+            39.0,
+            -48.22
+          ],
+          [
+            65.3,
+            -48.22
+          ]
+        ],
+        [
+          [
+            59.03,
+            -12.1
+          ],
+          [
+            59.03,
+            -15.15
+          ]
+        ],
+        [
+          [
+            48.3,
+            -6.57
+          ],
+          [
+            53.5,
+            -6.57
+          ]
+        ],
+        [
+          [
+            70.8,
+            -25.2
+          ],
+          [
+            70.8,
+            -42.7
+          ]
+        ]
+      ]
     }
   ],
   "rear_logo": null,
@@ -545,13 +693,20 @@
     "half_length": 12.55,
     "length": 25.1,
     "depth": 5.01,
-    "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness"
+    "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness",
+    "centre_from_front_glass": 3.695,
+    "centre_note": "drawn centred on the midplane, not printed"
   },
   "unverified": [
     "no text layer | values read from renders",
-    "corner points paired in printed order, not checked against the drawn curve",
-    "ALS keepout 4.98 callout: span not traced",
-    "keepout_8 top edge undimensioned"
+    "keepout_8 top edge -6.57 and right side x_back 70.80 read from the drawn lines | corner radii not dimensioned",
+    "compass drawn circle 8.00 read from the drawing, no diameter printed",
+    "side antenna keepout centred on the midplane as drawn, centre not printed",
+    "receiver slot drawn 7.47 long against the printed 7.84",
+    "magsafe outer arc centre fitted to the drawn arc: the product centre",
+    "front camera keepout height 5.70 taken as twice the printed R2.85",
+    "switch pocket corners R0.75 fitted to the drawn outline",
+    "connector keepout drawn centred on the midplane, 3.695 from the front, against the printed 3.67"
   ],
   "derivation": null,
   "frames": {

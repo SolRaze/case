@@ -181,6 +181,22 @@ VIEWS = {
         "control thin": ((391.589, 880.096), (-6.9133, 0.0), (0.0, 6.9133), "sheet 2 detail E, thin-case keepout", 2)},
     # 14: detail C set on the screw centres, D on its printed ordinates, E on 0.00, 35.76 and
     # the ALS top and bottom, K on the flash and rear camera 2 centres
+    # 12: sheet 1 main views at 0.87938 form units a mm; details A, D set on the outline's 0.00 lines,
+    # C on the opening's centre line and the front face, E on the top edge and 35.76
+    "pdf/iphone-12.pdf": {
+        "front": ((196.774, 278.903), (0.87938, 0.0), (0.0, 0.87938), "front view", 1),
+        "back": ((379.44, 278.903), (0.87938, 0.0), (0.0, 0.87938), "back view", 1),
+        "left": ((86.663, 278.903), (0.87938, 0.0), (0.0, 0.87938), "left side", 1),
+        "right": ((355.891, 278.903), (-0.87938, 0.0), (0.0, 0.87938), "right side", 1),
+        "bottom": ((196.774, 70.943), (0.87938, 0.0), (0.0, 0.87938), "bottom view", 1),
+        "bottom detail": ((352.586, 73.347), (1.75876, 0.0), (0.0, 1.75876), "detail C", 1),
+        "back detail": ((570.521, 389.357), (2.19845, 0.0), (0.0, 2.19845), "detail D", 1),
+        # sheet 2 drawn on its side, the top to the right: origins on each outline's top end and back left side
+        "back antenna": ((227.232, 428.576), (0.0, -1.09923), (1.09923, 0.0), "sheet 2 antenna view", 2),
+        "back magsafe": ((227.232, 269.92), (0.0, -1.09923), (1.09923, 0.0), "sheet 2 magsafe view", 2),
+        "right antenna": ((227.232, 531.167), (0.0, 1.09923), (1.09923, 0.0), "sheet 2 side view", 2),
+        "front corner": ((35.158, 356.177), (1.31919, 0.0), (0.0, 1.31919), "detail A", 1),
+        "front detail": ((375.109, 583.273), (0.0, -3.0776), (3.0776, 0.0), "detail E", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -217,7 +233,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"},
            "pdf/iphone-11.pdf": {"compass", "connector keepout"},
            "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
-           "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"}}
+           "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
+           "pdf/iphone-12.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -314,7 +331,7 @@ def iphone(s, views):
             if not any(on(p, edge, *m) for edge, m in spans)]
     add("outline, buttons and connector left out", "front", ring)
     if corner:   # a sheet with no corner profile prints no points
-        add("corner points", "front", corner, "points")
+        add("corner points", b["corner"].get("view", "front"), corner, "points")   # view, where given: the corner detail
     g = s.get("glass", {})
     if "front_glass_width" in g:
         gx, gy = (W - g["front_glass_width"]) / 2, (L - g["front_glass_length"]) / 2
@@ -371,6 +388,10 @@ def iphone(s, views):
     if rs:
         cx = rs.get("center_x", rs.get("right_end_x", 0) - rs["width"] / 2)
         add("receiver slot", near("front"), obround((cx, rs["center_y"]), rs["width"], rs["height"]))
+    tr = s.get("receiver_slot")
+    if isinstance(tr, dict) and "center" in tr and "view" in tr:   # drawn_width, where given: the slot the sheet draws
+        add("receiver slot" + (", drawn width" if "drawn_width" in tr else ""), tr["view"],
+            obround(tuple(tr["center"]), tr.get("drawn_width", tr["width"]), tr["height"]))
     ko = fs.get("camera_and_sensors_keepout")
     if ko:
         add("front sensor keepout", near("front"), obround((ko["center_x"], ko["center_y"]), ko["length"], ko["end_diameter"]))
@@ -390,6 +411,10 @@ def iphone(s, views):
     if "top_y" in al and "left_x" in al:   # a rectangle hung from top_y
         x0, y0 = al["left_x"], al["top_y"]
         add("ALS keepout sides", near("front"), rect_sides(x0, x0 + al["keepout_width"], y0, y0 - al["keepout_height"]))
+    if "keepout_height" in al and "center_y" in al and "corner_radius" in al:   # a rounded rectangle, drawn over the camera keepout
+        c, aw = (al["center_x"], al["center_y"]), al.get("keepout_width", al.get("keepout_size"))
+        add("ALS keepout", near("front"), rounded_rect(c, aw, al["keepout_height"], al["corner_radius"]))
+        hide.append((near("front"), c, max(aw, al["keepout_height"]), "ALS keepout"))
     fc = fs.get("front_camera", {})
     if "fov_at_surface" in fc:
         add("front camera view at the surface", near("front"), circle(fc["center"], fc["fov_at_surface"]))
@@ -475,12 +500,24 @@ def iphone(s, views):
     if ms:
         c = xb(ms["center"])
         add("magsafe inner zone", part("back", "magsafe"), circle(c, ms["inner_zone"]["diameter"]))
+        oz = ms.get("outer_zone") or {}
+        if "arc_center" in oz:   # only the arc below the full width band, inside the product
+            ac = xb(oz["arc_center"])
+            add("magsafe outer zone arc", part("back", "magsafe"),
+                [p for p in circle(ac, 2 * oz["radius"]) if p[1] < ac[1] and 0.05 < p[0] < W - 0.05])
+    cp = s.get("compass")
+    if isinstance(cp, dict) and "drawn_diameter" in cp:   # the circle the sheet draws, in the given back view
+        add("compass", part("back", cp.get("view", "")), circle(xb(cp["center"]), cp["drawn_diameter"]))
     ck = s.get("camera_keepout_region")
     if ck and "x_back" in ck:   # its sides inside the product
         (x0, x1), (y0, y1) = sorted(ck["x_back"]), sorted(ck["y"])
         add("camera keepout region edges", part("back", "magsafe"),
             [p for p in rect_sides(x0, x1, y0, y1, 1.0) if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05])
     for k in s.get("rear_glass_keepouts") or []:
+        if "edges" in k:   # [x_back, y] end pairs: the straight runs the sheet draws, in the given back view
+            add(f"rear glass {k['name'].replace('_', ' ')} straight edges", part("back", k.get("view", "keepouts")),
+                [p for a, b in k["edges"] for p in line(tuple(a), tuple(b))])
+            continue
         add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
             rounded_rect((k["x_back"], k["center"][1]), k["width"], k["height"], k["corner_radius"]))
     uz, zone = s.get("uniform_thickness_zone") or {}, None
@@ -498,6 +535,10 @@ def iphone(s, views):
                    if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not (covered is not None and covered.contains(Point(p)))
                    and not any(math.dist(p, c) < r for c, r in fillets)]
             add(f"antenna {reg['name'].replace('_', ' ')} outline", part("back", "antenna"), pts)
+            continue
+        if "edges" in reg:   # [x_back, y] end pairs: the straight runs the sheet draws, clear of what covers them
+            add(f"antenna {reg['name'].replace('_', ' ')} edges", part("back", "antenna"),
+                [p for a, b in reg["edges"] for p in line(tuple(a), tuple(b))])
             continue
         if "x_back" not in reg:
             y = [v for v in reg["y"] if -L < v < 0][0]
@@ -833,7 +874,8 @@ class Sheet:
 
 def leader_dots(a, b, k, group):
     """Groups that draw a filled leader dot: closed circles, five or more about one
-    centre, each within 0.11 mm of the next in radius."""
+    centre, each within 0.11 mm of the next in radius, the smallest within 0.3 mm of the
+    centre; and the dot's outer ring where the leader line joins it."""
     circles = []
     for g in np.unique(group):
         m = k[group == g]
@@ -845,8 +887,23 @@ def leader_dots(a, b, k, group):
     out = set()
     for g, c, r in circles:
         ring = sorted(rr for _, cc, rr in circles if np.hypot(*(cc - c)) < 0.01)
-        if len(ring) >= 5 and max(np.diff([0.0] + ring)) <= 0.11:
+        if len(ring) >= 5 and max(np.diff(ring)) <= 0.11 and ring[0] <= 0.3:   # inner rings may be cut by a centre line
             out.add(g)
+    rims = {}   # each dot's centre and outer ring
+    for g, c, r in circles:
+        if g in out:
+            key = tuple(np.round(c, 2))
+            rims[key] = (c, max(r, rims.get(key, (c, 0.0))[1]))
+    for g in np.unique(group):   # the dot's outer ring where the leader line joins it: mostly on one circle just outside
+        if g in out or not rims:
+            continue
+        q = np.vstack([a[k[group == g]], b[k[group == g]]])
+        for c, rim in rims.values():
+            d = np.hypot(*(q - c).T)
+            R = np.median(d)
+            if rim < R <= rim + 0.11 and (abs(d - R) < 0.005).mean() >= 0.8:
+                out.add(g)
+                break
     return out
 
 
