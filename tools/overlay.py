@@ -197,6 +197,21 @@ VIEWS = {
         "right antenna": ((227.232, 531.167), (0.0, 1.09923), (1.09923, 0.0), "sheet 2 side view", 2),
         "front corner": ((35.158, 356.177), (1.31919, 0.0), (0.0, 1.31919), "detail A", 1),
         "front detail": ((375.109, 583.273), (0.0, -3.0776), (3.0776, 0.0), "detail E", 2)},
+    # 13: sheet 1 at 1.3829 form units a mm, the left side view drawn 10 units higher; details A, D on the
+    # outline's 0.00 lines, C on the opening's centre line and the front face; sheet 2 at 1.72864, E on the top edge and 35.76
+    "pdf/iphone-13.pdf": {
+        "front": ((304.146, 427.515), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((705.405, 427.515), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((136.234, 437.564), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((559.1, 427.515), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((304.146, 111.469), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((60.13, 555.878), (2.0743, 0.0), (0.0, 2.0743), "detail A", 1),
+        "bottom detail": ((554.243, 114.673), (2.7658, 0.0), (0.0, 2.7658), "detail C", 1),
+        "back detail": ((912.113, 614.027), (3.4572, 0.0), (0.0, 3.4572), "detail D", 1),
+        "front detail": ((53.998, 684.782), (4.84012, 0.0), (0.0, 4.84012), "detail E", 2),
+        "right antenna": ((271.381, 353.193), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
+        "back antenna": ((428.574, 353.193), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
+        "back magsafe": ((701.487, 353.193), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -234,7 +249,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11.pdf": {"compass", "connector keepout"},
            "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
-           "pdf/iphone-12.pdf": {"connector keepout"}}
+           "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -389,9 +404,19 @@ def iphone(s, views):
         cx = rs.get("center_x", rs.get("right_end_x", 0) - rs["width"] / 2)
         add("receiver slot", near("front"), obround((cx, rs["center_y"]), rs["width"], rs["height"]))
     tr = s.get("receiver_slot")
-    if isinstance(tr, dict) and "center" in tr and "view" in tr:   # drawn_width, where given: the slot the sheet draws
+    if isinstance(tr, dict) and "center" in tr and "view" in tr and "bottom_corner_radius" in tr:   # flat on the glass line:
+        (cx, cy), r = tr["center"], tr["bottom_corner_radius"]   # its sides and rounded bottom, clear of the fillets at the top
+        box = rounded_box((cx - tr["width"] / 2, cx + tr["width"] / 2), (cy + tr["height"] / 2, cy - tr["height"] / 2), (0.0, 0.0, r, r))
+        add("receiver slot, sides and bottom", tr["view"],
+            [p for p in path(box, closed=True) if p[1] < cy + tr["height"] / 2 - 0.3])
+    elif isinstance(tr, dict) and "center" in tr and "view" in tr:   # drawn_width, where given: the slot the sheet draws
         add("receiver slot" + (", drawn width" if "drawn_width" in tr else ""), tr["view"],
             obround(tuple(tr["center"]), tr.get("drawn_width", tr["width"]), tr["height"]))
+    rk = fs.get("receiver_keepout")
+    if isinstance(rk, dict) and "top_y" in rk and "bottom_corner_radius" in rk:   # flat on the glass line, as the slot
+        cy, r = rk["top_y"] - rk["height"] / 2, rk["bottom_corner_radius"]
+        box = rounded_box((rk["center_x"] - rk["width"] / 2, rk["center_x"] + rk["width"] / 2), (rk["top_y"], cy - rk["height"] / 2), (0.0, 0.0, r, r))
+        add("receiver keepout, sides and bottom", near("front"), [p for p in path(box, closed=True) if p[1] < rk["top_y"] - 0.3])
     ko = fs.get("camera_and_sensors_keepout")
     if ko:
         add("front sensor keepout", near("front"), obround((ko["center_x"], ko["center_y"]), ko["length"], ko["end_diameter"]))
@@ -619,9 +644,10 @@ def iphone(s, views):
         elif bt.get("round"):
             add(f"{name}, as a circle", bt["side"], circle((cs["centre_z"], y), bt["length"]), "contour")
         elif bt["name"] == "ring_silent_switch" and "switch_pocket" in cs:   # the pocket the switch sits in
-            pk, c = cs["switch_pocket"], (-cs["switch_pocket"]["centre_from_front"], y)
-            if "drawn_corner_radius" in pk:   # the corners the sheet draws, where given
-                add(f"{name} pocket", bt["side"], rounded_rect(c, bt["length"], pk["width"], pk["drawn_corner_radius"], vertical=True),
+            pk = cs["switch_pocket"]   # drawn_centre_from_front, where given: where the sheet draws it
+            c = (-pk.get("drawn_centre_from_front", pk["centre_from_front"]), y)
+            if "drawn_corner_radius" in pk:   # the corners the sheet draws, where given; drawn_width: the outline drawn round the printed width
+                add(f"{name} pocket", bt["side"], rounded_rect(c, bt["length"], pk.get("drawn_width", pk["width"]), pk["drawn_corner_radius"], vertical=True),
                     "contour, centre lines left out")
             else:
                 add(f"{name} pocket, as a stadium", bt["side"], obround(c, bt["length"], pk["width"], vertical=True), "contour")
@@ -637,7 +663,8 @@ def iphone(s, views):
             else:
                 add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
         elif "width_across_thickness" in cs:
-            add(f"{name}, as a stadium", bt["side"], obround((cs["centre_z"], y), bt["length"], bt.get("width_across_thickness", w), vertical=True), "contour")
+            add(f"{name}, as a stadium", bt.get("view", bt["side"]),   # view, where given: another view of that side
+                obround((cs["centre_z"], y), bt["length"], bt.get("width_across_thickness", w), vertical=True), "contour")
         else:   # the width is the opening's, the length the button's: the opening's sides only
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))

@@ -88,7 +88,54 @@
       },
       "half_thickness": 3.82,
       "face_inset": 1.15,
-      "face_inset_note": "ALL AROUND, exterior of housing to start of flat area on top side of product"
+      "face_inset_note": "ALL AROUND, exterior of housing to start of flat area on top side of product",
+      "pairing": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.63
+        ],
+        [
+          0.0,
+          -2.63
+        ],
+        [
+          0.01,
+          3.07
+        ],
+        [
+          0.01,
+          -3.07
+        ],
+        [
+          0.14,
+          3.47
+        ],
+        [
+          0.14,
+          -3.47
+        ],
+        [
+          0.48,
+          3.71
+        ],
+        [
+          0.48,
+          -3.71
+        ],
+        [
+          0.91,
+          3.75
+        ],
+        [
+          0.91,
+          -3.75
+        ]
+      ],
+      "pairing_note": "[x offset, z from the midplane], in order along the profile; checked in the bottom view"
     },
     "corner": {
       "type": "continuous curvature (squircle), not a circular arc",
@@ -126,7 +173,8 @@
       ],
       "dimensioned_points_note": "x printed 0.07 0.92 3.31 7.04 11.43 15.89, y printed -0.07 -0.92 -3.31 -7.04 -11.42 -15.89, paired in order along the curve",
       "polyline": null,
-      "applies_to": "all four corners, mirrored"
+      "applies_to": "all four corners, mirrored",
+      "view": "front corner"
     },
     "concentric_plan_outlines": null
   },
@@ -181,7 +229,9 @@
       "center_y": -52.53,
       "length": 18.14,
       "length_source": "2X 9.07",
-      "protrusion": 0.45
+      "protrusion": 0.45,
+      "view": "right antenna",
+      "view_note": "measured in the sheet 2 side view: on sheet 1 the dimension arrows touch its outline"
     }
   ],
   "button_cross_section": {
@@ -190,7 +240,11 @@
     "centre_z": -3.82,
     "switch_pocket": {
       "centre_from_front": 3.75,
-      "width": 2.15
+      "width": 2.15,
+      "drawn_width": 2.25,
+      "drawn_centre_from_front": 3.825,
+      "drawn_corner_radius": 0.8,
+      "drawn_note": "2.15 printed to the inner outline, the outer outline drawn 2.25 wide; 3.75 printed, the pocket drawn centred on the midplane; corners R0.80 fitted, not dimensioned"
     },
     "source": "2X 3.11 / 2X 3.82 on both side views, pocket 2.15 / 3.75"
   },
@@ -222,7 +276,8 @@
         "center_x": 35.76,
         "center_z_from_front": 3.82,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 2.3
     },
     "screws": {
       "diameter": 1.5,
@@ -254,7 +309,11 @@
       },
       "x_span_note": "spans are edge to edge of the outer holes",
       "centre_z": -3.75,
-      "centre_from_front_glass": 3.75
+      "centre_from_front_glass": 3.75,
+      "rows_z": [
+        -3.825
+      ],
+      "rows_z_note": "the holes are drawn centred on the midplane, 3.825 from the front; 3.75 printed; both kept"
     }
   },
   "receiver_slot": {
@@ -267,7 +326,14 @@
     ],
     "face": "front glass",
     "label": "PORTS, RECEIVER, FRONT MIC",
-    "source": "detail A"
+    "source": "detail A",
+    "center": [
+      35.76,
+      -1.75
+    ],
+    "bottom_corner_radius": 0.7,
+    "view": "front corner",
+    "shape_note": "detail A: top flat on the front glass line at -1.06, ends filleted into it; bottom corners R0.70 fitted, not dimensioned"
   },
   "rear_camera": {
     "label": "detail D, back-facing",
@@ -314,12 +380,13 @@
       ],
       "y": [
         -1.15,
-        null
+        -35.12
       ],
       "x": [
         36.4,
         70.37
-      ]
+      ],
+      "corner_extent": 14.74
     },
     "plateau_glass": {
       "x_back": [
@@ -328,14 +395,15 @@
       ],
       "y": [
         -3.64,
-        null
+        -32.47
       ],
       "x": [
         39.04,
         67.88
-      ]
+      ],
+      "corner_extent": 12.25
     },
-    "plateau_note": "detail D: outer and inner outlines of the camera plateau, bottom edges not dimensioned",
+    "plateau_note": "detail D: outer and inner outlines of the camera plateau, square; bottom edges -35.12 and -32.47 read from the drawing; each side straight only from x_back 15.89 to 20.22, the rest of it the corner curve",
     "keepout_cones": {
       "rear_camera_1": {
         "angle": 124.0,
@@ -369,7 +437,9 @@
       ],
       "corner_radius": 2.85,
       "cone_angle": 120.0,
-      "zone_depth": 2.16
+      "zone_depth": 2.16,
+      "height": 5.7,
+      "height_source": "2X R2.85: round ends, height twice the radius; drawn 5.69"
     },
     "als": {
       "keepout_width": 10.14,
@@ -379,7 +449,11 @@
         -10.27
       ],
       "cone_angle": 120.0,
-      "zone_depth": 1.04
+      "zone_depth": 1.04,
+      "center_x": 42.92,
+      "center_y": -10.27,
+      "keepout_height": 4.32,
+      "keepout_height_source": "R2.16: round ends, height twice the radius"
     },
     "receiver_keepout": {
       "width": 11.7,
@@ -387,7 +461,11 @@
       "callouts": [
         1.38,
         -1.05
-      ]
+      ],
+      "top_y": -1.05,
+      "height": 1.38,
+      "bottom_corner_radius": 0.7,
+      "shape_note": "detail E: callouts are the height 1.38 and the top -1.05; bottom corners R0.70 fitted, as the slot"
     }
   },
   "magsafe": {
@@ -411,7 +489,12 @@
         7
       ],
       "rule": "no magnetic or permeable material except MagSafe magnets",
-      "clip": "full width band from y -40.12 to y -110.52, then the R49.39 arc"
+      "clip": "full width band from y -40.12 to y -110.52, then the R49.39 arc",
+      "arc_center": [
+        35.76,
+        -76.45
+      ],
+      "arc_note": "the R49.39 arc meets the sides at the printed -110.52, so its centre sits at -76.45, 3.10 below the product centre; fitted to the drawn arc the same"
     }
   },
   "compass": {
@@ -424,7 +507,9 @@
     "notes": [
       5,
       7
-    ]
+    ],
+    "drawn_diameter": 8.0,
+    "view": "magsafe"
   },
   "camera_keepout_region": {
     "rule": "no magnetic or permeable material, full product volume including side walls",
@@ -445,83 +530,123 @@
     "rule": "no metal or other conductive material, full product volume including side walls",
     "regions": [
       {
-        "name": "top_band",
-        "x_back": [
-          0.0,
-          71.52
+        "name": "top",
+        "edges": [
+          [
+            [
+              6.96,
+              -10.63
+            ],
+            [
+              35.0,
+              -10.63
+            ]
+          ],
+          [
+            [
+              6.96,
+              -10.63
+            ],
+            [
+              6.96,
+              -38.2
+            ]
+          ],
+          [
+            [
+              0.0,
+              -38.2
+            ],
+            [
+              6.96,
+              -38.2
+            ]
+          ],
+          [
+            [
+              60.62,
+              -9.3
+            ],
+            [
+              60.62,
+              -13.12
+            ]
+          ],
+          [
+            [
+              67.38,
+              -19.56
+            ],
+            [
+              71.52,
+              -19.56
+            ]
+          ]
         ],
-        "x": [
-          0.0,
-          71.52
-        ],
-        "y": [
-          -0.0,
-          -3.26
-        ],
-        "note": "outline follows the camera plateau and the keepout_8 shape; edge ordinates in callouts"
+        "printed": {
+          "x_back": [
+            6.96,
+            60.62,
+            67.38
+          ],
+          "y": [
+            -10.63,
+            -13.12,
+            -19.56,
+            -38.2
+          ]
+        },
+        "note": "the band runs under keepout 8 from about x_back 35; right of it the band reaches -13.12, and -19.56 right of 67.38"
       },
       {
-        "name": "top_camera_side",
-        "x_back": [
-          0.0,
-          6.96
+        "name": "bottom",
+        "outline": [
+          [
+            0.0,
+            -116.68
+          ],
+          [
+            4.95,
+            -116.68
+          ],
+          [
+            4.95,
+            -126.77
+          ],
+          [
+            66.04,
+            -126.77
+          ],
+          [
+            66.04,
+            -116.68
+          ],
+          [
+            71.52,
+            -116.68
+          ],
+          [
+            71.52,
+            -146.7
+          ],
+          [
+            0.0,
+            -146.7
+          ]
         ],
-        "x": [
-          64.56,
-          71.52
-        ],
-        "y": [
-          -0.0,
-          -38.2
-        ]
-      },
-      {
-        "name": "bottom_band",
-        "x_back": [
-          4.95,
-          66.04
-        ],
-        "x": [
-          5.48,
-          66.57
-        ],
-        "y": [
-          -126.77,
-          -146.7
-        ]
-      },
-      {
-        "name": "bottom_block_back_left",
-        "x_back": [
-          0.0,
-          4.95
-        ],
-        "x": [
-          66.57,
-          71.52
-        ],
-        "y": [
-          -116.68,
-          -146.7
-        ]
-      },
-      {
-        "name": "bottom_block_back_right",
-        "x_back": [
-          66.04,
-          71.52
-        ],
-        "x": [
-          0.0,
-          5.48
-        ],
-        "y": [
-          -116.68,
-          -146.7
-        ]
+        "printed": {
+          "x_back": [
+            4.95,
+            66.04
+          ],
+          "y": [
+            -116.68,
+            -126.77
+          ]
+        }
       }
     ],
-    "frame_note": "back-facing view. x is product-frame; x_back keeps the printed ordinates.",
+    "frame_note": "back-facing view, sheet 2 antenna view. x_back keeps the printed ordinates.",
     "callouts": {
       "x_back": [
         6.96,
@@ -551,7 +676,40 @@
       "name": "keepout_8",
       "y_bottom": -42.34,
       "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness",
-      "note": "lobed outline between x_back about 35 and 70, edges only in antenna_keepouts.callouts"
+      "note": "lobed outline; its straight runs: left side x_back 35.66, top -3.26, bottom -42.34, all printed, their extent read from the drawing; the lobes' arcs are not dimensioned",
+      "view": "antenna",
+      "edges": [
+        [
+          [
+            35.66,
+            -13.0
+          ],
+          [
+            35.66,
+            -18.2
+          ]
+        ],
+        [
+          [
+            45.72,
+            -3.26
+          ],
+          [
+            54.61,
+            -3.26
+          ]
+        ],
+        [
+          [
+            45.34,
+            -42.34
+          ],
+          [
+            59.96,
+            -42.34
+          ]
+        ]
+      ]
     }
   ],
   "rear_logo": null,
@@ -601,13 +759,22 @@
     "half_length": 12.55,
     "length": 25.1,
     "depth": 5.26,
-    "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness"
+    "rule": "do not obstruct this area with metal or other conductive material | non-conductive material to be uniform in thickness",
+    "centre_from_front_glass": 3.825,
+    "centre_note": "drawn centred on the midplane, not printed"
   },
   "unverified": [
     "no text layer | values read from renders",
-    "corner points paired in printed order, not checked against the drawn curve",
-    "plateau bottom edge not dimensioned",
-    "antenna and keepout_8 outlines kept as raw callouts, not assigned to edges"
+    "plateau bottom edges -35.12 and -32.47 read from the drawing, and where each side runs straight",
+    "keepout_8 lobes not dimensioned: only its straight runs are checked, their extent read from the drawing",
+    "antenna and keepout_8 callouts 35.12, 36.44, 61.02, 70.34, -14.24, -21.55, -24.71 not assigned to an edge",
+    "compass drawn circle 8.00 read from the drawing, no diameter printed",
+    "side antenna keepout centred on the midplane as drawn, centre not printed",
+    "receiver slot and receiver keepout bottom corners R0.70 fitted",
+    "switch pocket corners R0.80 fitted; pocket drawn 2.25 wide and on the midplane, 2.15 and 3.75 printed",
+    "ports drawn on the midplane, 3.75 printed",
+    "front camera keepout and ALS heights taken as twice the printed end radii",
+    "corner point printed 11.43 across and -11.42 down, both kept"
   ],
   "derivation": null,
   "frames": {

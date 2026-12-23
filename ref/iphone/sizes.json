@@ -1689,7 +1689,7 @@
      ],
      "y": [
       -1.15,
-      null
+      -35.12
      ]
     },
     "lens": [
@@ -1719,7 +1719,8 @@
     "plateau": 1.5,
     "glass": 2.59
    },
-   "detail": "13.json"
+   "detail": "13.json",
+   "note": "plateau bottom -35.12 read from the drawing, not printed"
   },
   "13-pro": {
    "body": {
