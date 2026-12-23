@@ -104,6 +104,12 @@ VIEWS = {
         "front": ("detail E", 1.33398, (100.937, 57.4415)),
         "back": ("detail D", 1.33398, (154.868, 475.925)),
         "bottom": ("detail C", 1.33398, (315.067, 275.835))}),
+    # 11 Pro: detail E set on 35.68 and 6.08, the receiver slot centre; D on the outline's 0.00
+    # lines; C on the screw centres
+    "pdf/iphone-11-pro.pdf": iphone_views(0.667, 154.835, 121.519, 314.2737, 318.21, 49.406, 247.623, {
+        "front": ("detail E", 1.0005, (94.878, 33.533)),
+        "back": ("detail D", 2.001, (129.322, 449.589)),
+        "bottom": ("detail C", 1.33398, (307.055, 251.014))}),
     "pdf/iphone-6.pdf": iphone_views(0.65537, 165.26, 150.77, 368.57, 307.33, 52.39, 277.03, {
         "front": ("detail J", 1.31074, (97.755, 43.93)),
         "back": ("detail A", 1.31074, (34.162, 261.729)),
@@ -202,7 +208,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-xr.pdf": {"connector keepout", "camera turret keepout"},
            "pdf/iphone-xs.pdf": {"connector keepout"},
            "pdf/iphone-xs-max.pdf": {"connector keepout"}, "pdf/iphone-14.pdf": {"connector keepout"},
-           "pdf/iphone-11.pdf": {"compass", "connector keepout"}}
+           "pdf/iphone-11.pdf": {"compass", "connector keepout"},
+           "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -471,14 +478,17 @@ def iphone(s, views):
     uz, zone = s.get("uniform_thickness_zone") or {}, None
     if "blocks" in uz:   # overlapping rounded boxes, drawn as the outline of their union
         zone = unary_union([Polygon(rounded_box(bk["x_back"], bk["y"], bk["corner_radii"])) for bk in uz["blocks"]])
-        add("uniform thickness zone outline", part("back", "antenna"), path(list(zone.exterior.coords)[:-1], closed=True))
+        for z in getattr(zone, "geoms", [zone]):   # blocks that do not touch make an outline each
+            add("uniform thickness zone outline", part("back", "antenna"), path(list(z.exterior.coords)[:-1], closed=True))
     regions = s.get("antenna_keepouts", {}).get("regions", [])
     boxes = [(sorted(r["x_back"]), sorted(r["y"])) for r in regions if "x_back" in r]
     for reg in regions:
         if "outline" in reg:   # a stepped outline, [x_back, y] corners: its sides inside the product, less where the zone covers them
             covered = zone.buffer(STEP) if zone is not None else None
-            pts = [p for p in path([tuple(q) for q in reg["outline"]], closed=True)
-                   if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not (covered is not None and covered.contains(Point(p)))]
+            fillets = [(q[:2], q[2]) for q in reg["outline"] if len(q) > 2]   # [x_back, y, r]: a filleted corner, left out within r
+            pts = [p for p in path([tuple(q[:2]) for q in reg["outline"]], closed=True)
+                   if 0.05 < p[0] < W - 0.05 and -L + 0.05 < p[1] < -0.05 and not (covered is not None and covered.contains(Point(p)))
+                   and not any(math.dist(p, c) < r for c, r in fillets)]
             add(f"antenna {reg['name'].replace('_', ' ')} outline", part("back", "antenna"), pts)
             continue
         if "x_back" not in reg:
