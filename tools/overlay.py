@@ -212,6 +212,21 @@ VIEWS = {
         "right antenna": ((175.093, 248.974), (-1.09923, 0.0), (0.0, 1.09923), "sheet 2 side view", 2),
         "back antenna": ((303.316, 248.974), (1.09923, 0.0), (0.0, 1.09923), "sheet 2 antenna view", 2),
         "back magsafe": ((475.787, 248.974), (1.09923, 0.0), (0.0, 1.09923), "sheet 2 magsafe view", 2)},
+    # 12 Pro: as the 12; detail J on sheet 2 drawn on its side, set on the outline's 0.00 lines
+    "pdf/iphone-12-pro.pdf": {
+        "front": ((204.324, 278.898), (0.87938, 0.0), (0.0, 0.87938), "front view", 1),
+        "back": ((460.893, 278.898), (0.87938, 0.0), (0.0, 0.87938), "back view", 1),
+        "left": ((86.663, 278.898), (0.87938, 0.0), (0.0, 0.87938), "left side", 1),
+        "right": ((358.846, 278.898), (-0.87938, 0.0), (0.0, 0.87938), "right side", 1),
+        "bottom": ((204.324, 70.943), (0.87938, 0.0), (0.0, 0.87938), "bottom view", 1),
+        "front corner": ((34.283, 355.187), (1.31919, 0.0), (0.0, 1.31919), "detail A", 1),
+        "bottom detail": ((352.585, 73.348), (1.75876, 0.0), (0.0, 1.75876), "detail C", 1),
+        "back detail": ((583.094, 394.854), (2.41815, 0.0), (0.0, 2.41815), "detail D", 1),
+        "front detail": ((398.799, 698.419), (0.0, -3.0776), (3.0776, 0.0), "detail E", 2),
+        "back antenna": ((214.951, 476.618), (0.0, -1.09923), (1.09923, 0.0), "sheet 2 antenna view", 2),
+        "back magsafe": ((214.951, 313.172), (0.0, -1.09923), (1.09923, 0.0), "sheet 2 magsafe view", 2),
+        "right antenna": ((214.951, 573.178), (0.0, 1.09923), (1.09923, 0.0), "sheet 2 side view", 2),
+        "back keepouts": ((218.291, 151.029), (0.0, -2.41815), (2.41815, 0.0), "detail J", 2)},
     # 13: sheet 1 at 1.3829 form units a mm, the left side view drawn 10 units higher; details A, D on the
     # outline's 0.00 lines, C on the opening's centre line and the front face; sheet 2 at 1.72864, E on the top edge and 35.76
     "pdf/iphone-13.pdf": {
@@ -265,7 +280,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
-           "pdf/iphone-12-mini.pdf": {"connector keepout"}}
+           "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
