@@ -272,6 +272,20 @@ VIEWS = {
         "right antenna": ((274.84, 341.831), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
         "back antenna": ((471.969, 341.831), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
         "back magsafe": ((724.006, 341.831), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2)},
+    "pdf/iphone-13-pro.pdf": {
+        "front": ((309.217, 437.573), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((693.789, 437.573), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((136.234, 437.573), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((559.265, 437.573), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((309.217, 110.714), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((55.063, 559.093), (2.07435, 0.0), (0.0, 2.07435), "detail A", 1),
+        "bottom detail": ((554.24, 114.673), (2.7658, 0.0), (0.0, 2.7658), "detail C", 1),
+        "back detail": ((883.557, 622.788), (3.4572, 0.0), (0.0, 3.4572), "detail D", 1),
+        "front detail": ((33.182, 647.655), (4.84012, 0.0), (0.0, 4.84012), "detail E", 2),
+        "right antenna": ((324.748, 356.339), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
+        "back antenna": ((486.277, 356.339), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
+        "back magsafe": ((735.749, 356.339), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2),
+        "back keepouts": ((971.045, 354.946), (3.80288, 0.0), (0.0, 3.80288), "detail H", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -311,7 +325,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
            "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
-           "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"}}
+           "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
+           "pdf/iphone-13-pro.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -509,7 +524,8 @@ def iphone(s, views):
     xb = lambda c: (W - c[0], c[1])     # front-frame centre to the back plane
     rc = s.get("rear_camera", {})
     for f in rc.get("lenses", []):
-        add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"]))
+        # drawn_diameter where the sheet prints none for this lens: the outer ring it draws
+        add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["diameter"] or f["drawn_diameter"]))
     for f in rc.get("lens", []):   # the lens's outer ring
         add(f["name"].replace("_", " "), near("back"), circle(xb(f["center"]), f["outer_diameter"]))
     for key in ("plateau", "plateau_glass", "turret_keepout"):   # square outlines whose corners are not arcs
@@ -659,7 +675,7 @@ def iphone(s, views):
             for z in p.get("rows_z", [p.get("centre_z")]):   # rows_z, where given: one row of holes at each
                 dia = p[g].get("diameter", p.get("diameter"))   # a group's own hole size, where given
                 for x in np.linspace(x0 + dia / 2, x1 - dia / 2, p[g]["count"]):
-                    add(f"ports, {g.replace('_', ' ')}", "bottom", circle((x, z), dia))
+                    add(f"ports, {g.replace('_', ' ')}", p[g].get("view", "bottom"), circle((x, z), dia))   # view, where given: another view of the bottom
     sp = be.get("speaker_ports", {})
     for x in sp.get("centres", []):   # drawn_diameter, where given, is the ring the sheet draws
         add("speaker ports and mics", "bottom", circle((x, sp["centre_z"]), sp.get("drawn_diameter", sp["diameter"])))
@@ -742,7 +758,10 @@ def iphone(s, views):
     if st:   # depth, where not given: the midplane; drawn_y, where given, is the drawn tray's ends
         y0, y1 = st.get("drawn_y", (st["center_y"] + st["length"] / 2, st["center_y"] - st["length"] / 2))
         c = (st.get("centre_z", -T / 2), (y0 + y1) / 2)
-        if "corner_radius" in st:
+        if st.get("drawn_joined_to_leader"):   # the leader arrow touches the outline: each sample to the nearest drawn line
+            add("sim tray, as a stadium, to the nearest drawn line" + ("" if "centre_z" in st else " at the midplane"), st["side"],
+                obround(c, y0 - y1, st["width"], vertical=True))
+        elif "corner_radius" in st:
             add("sim tray, as a rounded rectangle" + ("" if "centre_z" in st else " at the midplane"), st["side"],
                 rounded_rect(c, y0 - y1, st["width"], st["corner_radius"], vertical=True), "contour")
         else:

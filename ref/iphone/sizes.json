@@ -1781,7 +1781,7 @@
      {
       "x": 13.43,
       "y": -13.43,
-      "d": 15.53
+      "d": 15.11
      },
      {
       "x": 13.43,
@@ -1797,11 +1797,11 @@
     "flash": {
      "x": 30.08,
      "y": -9.42,
-     "d": 6.28
+     "d": 6.03
     },
     "mic": {
-     "x": null,
-     "y": null,
+     "x": 35.77,
+     "y": -32.21,
      "d": 1.15
     }
    },
@@ -1809,7 +1809,8 @@
     "plateau": 1.68,
     "glass": 3.6
    },
-   "note": "lens 3 dia 15.80, mic position not dimensioned"
+   "note": "lens 3 dia 15.80 | lens 1 and flash diameters not printed, drawn 15.11 and 6.03 | mic position read from the drawing",
+   "detail": "13-pro.json"
   },
   "13-pro-max": {
    "body": {
