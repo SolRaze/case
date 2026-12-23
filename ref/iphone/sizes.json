@@ -1561,7 +1561,8 @@
    "proud": {
     "plateau": 1.26,
     "glass": 2.79
-   }
+   },
+   "detail": "12-pro-max.json"
   },
   "13-mini": {
    "body": {

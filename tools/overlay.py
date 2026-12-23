@@ -227,6 +227,21 @@ VIEWS = {
         "back magsafe": ((214.951, 313.172), (0.0, -1.09923), (1.09923, 0.0), "sheet 2 magsafe view", 2),
         "right antenna": ((214.951, 573.178), (0.0, 1.09923), (1.09923, 0.0), "sheet 2 side view", 2),
         "back keepouts": ((218.291, 151.029), (0.0, -2.41815), (2.41815, 0.0), "detail J", 2)},
+    # 12 Pro Max: as the 12 Pro; the left side view drawn 6.39 units higher than the front view
+    "pdf/iphone-12-pro-max.pdf": {
+        "front": ((190.670, 278.723), (0.87935, 0.0), (0.0, 0.87935), "front view", 1),
+        "back": ((445.830, 278.723), (0.87935, 0.0), (0.0, 0.87935), "back view", 1),
+        "left": ((86.663, 285.115), (0.87935, 0.0), (0.0, 0.87935), "left side", 1),
+        "right": ((355.788, 278.723), (-0.87935, 0.0), (0.0, 0.87935), "right side", 1),
+        "bottom": ((190.670, 71.423), (0.87935, 0.0), (0.0, 0.87935), "bottom view", 1),
+        "front corner": ((34.059, 363.455), (1.31923, 0.0), (0.0, 1.31923), "detail A", 1),
+        "bottom detail": ((346.826, 73.348), (1.7587, 0.0), (0.0, 1.7587), "detail C", 1),
+        "back detail": ((572.953, 406.646), (2.19838, 0.0), (0.0, 2.19838), "detail D", 1),
+        "front detail": ((410.125, 698.533), (0.0, -3.0776), (3.0776, 0.0), "detail E", 2),
+        "back antenna": ((233.015, 468.926), (0.0, -1.09919), (1.09919, 0.0), "sheet 2 antenna view", 2),
+        "back magsafe": ((233.015, 295.381), (0.0, -1.09919), (1.09919, 0.0), "sheet 2 magsafe view", 2),
+        "right antenna": ((233.015, 565.144), (0.0, 1.09919), (1.09919, 0.0), "sheet 2 side view", 2),
+        "back keepouts": ((231.139, 128.06), (0.0, -1.7587), (1.7587, 0.0), "detail J", 2)},
     # 13: sheet 1 at 1.3829 form units a mm, the left side view drawn 10 units higher; details A, D on the
     # outline's 0.00 lines, C on the opening's centre line and the front face; sheet 2 at 1.72864, E on the top edge and 35.76
     "pdf/iphone-13.pdf": {
@@ -280,7 +295,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
-           "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"}}
+           "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
+           "pdf/iphone-12-pro-max.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -948,8 +964,8 @@ class Sheet:
 
 def leader_dots(a, b, k, group):
     """Groups that draw a filled leader dot: closed circles, five or more about one
-    centre, each within 0.11 mm of the next in radius, the smallest within 0.3 mm of the
-    centre; and the dot's outer ring where the leader line joins it."""
+    centre, each within 0.11 mm of the next in radius from the outer ring in to one within
+    0.3 mm of the centre; and the dot's outer ring where the leader line joins it."""
     circles = []
     for g in np.unique(group):
         m = k[group == g]
@@ -961,7 +977,10 @@ def leader_dots(a, b, k, group):
     out = set()
     for g, c, r in circles:
         ring = sorted(rr for _, cc, rr in circles if np.hypot(*(cc - c)) < 0.01)
-        if len(ring) >= 5 and max(np.diff(ring)) <= 0.11 and ring[0] <= 0.3:   # inner rings may be cut by a centre line
+        desc, n = ring[::-1], 1   # from the outer ring in; inner rings may be cut by a centre line
+        while n < len(desc) and desc[n - 1] - desc[n] <= 0.11:
+            n += 1
+        if n >= 5 and desc[n - 1] <= 0.3:
             out.add(g)
     rims = {}   # each dot's centre and outer ring
     for g, c, r in circles:
