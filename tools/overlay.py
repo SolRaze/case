@@ -197,6 +197,21 @@ VIEWS = {
         "right antenna": ((227.232, 531.167), (0.0, 1.09923), (1.09923, 0.0), "sheet 2 side view", 2),
         "front corner": ((35.158, 356.177), (1.31919, 0.0), (0.0, 1.31919), "detail A", 1),
         "front detail": ((375.109, 583.273), (0.0, -3.0776), (3.0776, 0.0), "detail E", 2)},
+    # 12 mini: as the 12; the bottom view is not lined up with the front view; sheet 2 upright at 1.09923,
+    # detail E on the top edge and the keepout's centre line
+    "pdf/iphone-12-mini.pdf": {
+        "front": ((196.334, 272.209), (0.87938, 0.0), (0.0, 0.87938), "front view", 1),
+        "back": ((433.441, 272.209), (0.87938, 0.0), (0.0, 0.87938), "back view", 1),
+        "left": ((87.305, 272.209), (0.87938, 0.0), (0.0, 0.87938), "left side", 1),
+        "right": ((360.765, 272.209), (-0.87938, 0.0), (0.0, 0.87938), "right side", 1),
+        "bottom": ((152.654, 61.997), (0.87938, 0.0), (0.0, 0.87938), "bottom view", 1),
+        "front corner": ((35.589, 357.74), (1.31907, 0.0), (0.0, 1.31907), "detail A", 1),
+        "bottom detail": ((326.532, 76.392), (1.75876, 0.0), (0.0, 1.75876), "detail C", 1),
+        "back detail": ((560.276, 390.554), (2.63814, 0.0), (0.0, 2.63814), "detail D", 1),
+        "front detail": ((154.977, 422.956), (2.63814, 0.0), (0.0, 2.63814), "detail E", 2),
+        "right antenna": ((175.093, 248.974), (-1.09923, 0.0), (0.0, 1.09923), "sheet 2 side view", 2),
+        "back antenna": ((303.316, 248.974), (1.09923, 0.0), (0.0, 1.09923), "sheet 2 antenna view", 2),
+        "back magsafe": ((475.787, 248.974), (1.09923, 0.0), (0.0, 1.09923), "sheet 2 magsafe view", 2)},
     # 13: sheet 1 at 1.3829 form units a mm, the left side view drawn 10 units higher; details A, D on the
     # outline's 0.00 lines, C on the opening's centre line and the front face; sheet 2 at 1.72864, E on the top edge and 35.76
     "pdf/iphone-13.pdf": {
@@ -249,7 +264,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11.pdf": {"compass", "connector keepout"},
            "pdf/iphone-11-pro.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
-           "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"}}
+           "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
+           "pdf/iphone-12-mini.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -524,7 +540,13 @@ def iphone(s, views):
     ms = s.get("magsafe")
     if ms:
         c = xb(ms["center"])
-        add("magsafe inner zone", part("back", "magsafe"), circle(c, ms["inner_zone"]["diameter"]))
+        iz = ms["inner_zone"]
+        if "side_flats" in iz:   # the circle cut by straight sides, x_back and y of the flats
+            (fa, fb), (ya, yb) = sorted(iz["side_flats"]["x_back"]), sorted(iz["side_flats"]["y"])
+            add("magsafe inner zone, flat sides", part("back", "magsafe"),
+                [p for p in circle(c, iz["diameter"]) if fa < p[0] < fb] + line((fa, ya), (fa, yb)) + line((fb, ya), (fb, yb)))
+        else:
+            add("magsafe inner zone", part("back", "magsafe"), circle(c, iz["diameter"]))
         oz = ms.get("outer_zone") or {}
         if "arc_center" in oz:   # only the arc below the full width band, inside the product
             ac = xb(oz["arc_center"])
@@ -868,7 +890,17 @@ class Sheet:
                     other = np.vstack([sb, sa])[back]
                     if side > ln and (np.hypot(*(other - tip).T) < 1e-3).any() and abs(np.hypot(*(tip - b[i])) - side) < 0.02 * side:
                         k[i] = False
-        return np.vstack([a[k], b[k]])
+        # a hatch line broken for a moment, where a centre line crosses it, does not end there:
+        # ends with a collinear piece's end within 0.1 mm are left out
+        ends, seg = np.vstack([a[k], b[k]]), np.tile(np.arange(int(k.sum())), 2)
+        u = np.tile(d[k] / np.hypot(d[k, 0], d[k, 1])[:, None], (2, 1))
+        keep = np.ones(len(ends), bool)
+        for i, e in enumerate(ends):
+            w = ends - e
+            j = (np.hypot(*w.T) < 0.1) & (seg != seg[i]) & (abs(u[i, 0] * w[:, 1] - u[i, 1] * w[:, 0]) < 0.01)
+            if j.any():
+                keep[i] = False
+        return ends[keep]
 
     def measure(self, view, pts, kind):
         """Deviations in mm and where each was taken, plane points, by kind."""

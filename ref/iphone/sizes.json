@@ -1311,7 +1311,8 @@
    "proud": {
     "plateau": 0.73,
     "glass": 1.51
-   }
+   },
+   "detail": "12-mini.json"
   },
   "12": {
    "body": {
