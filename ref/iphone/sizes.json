@@ -1581,7 +1581,7 @@
    "left": {
     "ring": {
      "c": 23.37,
-     "len": 5.8
+     "len": 5.7
     },
     "vol_up": {
      "c": 36.68,
@@ -1607,12 +1607,12 @@
    "camera": {
     "plateau": {
      "x": [
-      0,
-      32.07
+      1.05,
+      33.12
      ],
      "y": [
-      0,
-      -31.97
+      -1.15,
+      -33.12
      ]
     },
     "lens": [
@@ -1628,7 +1628,7 @@
      }
     ],
     "flash": {
-     "x": null,
+     "x": 25.08,
      "y": -8.98,
      "d": 6.28
     },
@@ -1642,7 +1642,8 @@
     "plateau": 1.48,
     "glass": 2.51
    },
-   "note": "plateau and glass labels are swapped on the sheet, values stored in the order the 13 uses; flash x not dimensioned"
+   "note": "plateau and glass labels are swapped on the sheet, values stored in the order the 13 uses | plateau 32.07 x 31.97 printed, its place and the flash x read from the drawing | ring 5.70 printed",
+   "detail": "13-mini.json"
   },
   "13": {
    "body": {

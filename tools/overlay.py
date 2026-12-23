@@ -257,6 +257,21 @@ VIEWS = {
         "right antenna": ((271.381, 353.193), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
         "back antenna": ((428.574, 353.193), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
         "back magsafe": ((701.487, 353.193), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2)},
+    # 13 mini: as the 13; the front view drawn 2.36 units higher than the side and back views; the bottom view
+    # not lined up with the front view
+    "pdf/iphone-13-mini.pdf": {
+        "front": ((285.858, 431.317), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((687.916, 428.956), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((118.218, 428.956), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((552.851, 428.956), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((297.0, 115.918), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((56.781, 564.664), (2.07435, 0.0), (0.0, 2.07435), "detail X", 1),
+        "bottom detail": ((513.274, 119.464), (2.7658, 0.0), (0.0, 2.7658), "detail Z", 1),
+        "back detail": ((909.703, 635.589), (4.1487, 0.0), (0.0, 4.1487), "detail Y", 1),
+        "front detail": ((51.536, 672.012), (4.14867, 0.0), (0.0, 4.14867), "detail E", 2),
+        "right antenna": ((274.84, 341.831), (-1.72864, 0.0), (0.0, 1.72864), "sheet 2 side view", 2),
+        "back antenna": ((471.969, 341.831), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
+        "back magsafe": ((724.006, 341.831), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -296,7 +311,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-11-pro-max.pdf": {"compass", "connector keepout", "hall sensor upper", "hall sensor lower"},
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
            "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
-           "pdf/iphone-12-pro-max.pdf": {"connector keepout"}}
+           "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -699,8 +714,9 @@ def iphone(s, views):
         elif bt["name"] == "ring_silent_switch" and "switch_pocket" in cs:   # the pocket the switch sits in
             pk = cs["switch_pocket"]   # drawn_centre_from_front, where given: where the sheet draws it
             c = (-pk.get("drawn_centre_from_front", pk["centre_from_front"]), y)
-            if "drawn_corner_radius" in pk:   # the corners the sheet draws, where given; drawn_width: the outline drawn round the printed width
-                add(f"{name} pocket", bt["side"], rounded_rect(c, bt["length"], pk.get("drawn_width", pk["width"]), pk["drawn_corner_radius"], vertical=True),
+            if "drawn_corner_radius" in pk:   # the corners the sheet draws, where given; drawn_width, drawn_length: the outline drawn round the printed size
+                add(f"{name} pocket", bt["side"], rounded_rect(c, pk.get("drawn_length", bt["length"]), pk.get("drawn_width", pk["width"]),
+                                                               pk["drawn_corner_radius"], vertical=True),
                     "contour, centre lines left out")
             else:
                 add(f"{name} pocket, as a stadium", bt["side"], obround(c, bt["length"], pk["width"], vertical=True), "contour")
