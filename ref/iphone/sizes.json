@@ -3097,7 +3097,8 @@
    "proud": {
     "plateau": 1.78,
     "glass": 3.45
-   }
+   },
+   "detail": "17.json"
   },
   "17e": {
    "spec": "17e.json",
