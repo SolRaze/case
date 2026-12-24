@@ -2076,7 +2076,8 @@
    "proud": {
     "plateau": 1.85,
     "glass": 3.42
-   }
+   },
+   "detail": "14-plus.json"
   },
   "14-pro": {
    "body": {

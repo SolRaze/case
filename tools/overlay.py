@@ -308,6 +308,20 @@ VIEWS = {
         "bottom": ((191.271, 58.869), (0.8797, 0.0), (0.0, 0.8797), "bottom view", 1),
         "bottom detail": ((350.111, 71.408), (1.7594, 0.0), (0.0, 1.7594), "detail F", 1),
         "back detail": ((463.36, 435.015), (1.7594, 0.0), (0.0, 1.7594), "detail C", 1)},
+    "pdf/iphone-14-plus.pdf": {
+        "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((173.64, 481.318), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((637.333, 481.318), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((371.816, 123.875), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((565.722, 668.32), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "bottom detail": ((549.533, 150.918), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((958.188, 638.56), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "front detail": ((-39.87, 670.44), (6.9105, 0.0), (0.0, 6.9105), "detail E", 2),
+        "back antenna": ((446.278, 317.71), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
+        "back magsafe": ((669.871, 317.71), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
+        "left antenna": ((307.1, 317.71), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
+        "back keepouts": ((213.19, 380.71), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -349,7 +363,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
            "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
            "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"},
-           "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"}}
+           "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"},
+           "pdf/iphone-14-plus.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
