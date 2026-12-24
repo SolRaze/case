@@ -118,7 +118,9 @@
         38.88,
         -8.19
       ],
-      "center_note": "y as printed from the top edge to the island centre line"
+      "center_note": "y as printed from the top edge to the island centre line",
+      "view": "front",
+      "view_note": "detail A draws no island on this sheet; the front view does, with 20.76, 6.07 and 8.19"
     }
   },
   "buttons": [
@@ -160,18 +162,23 @@
       "center_y": -109.48,
       "length": 17.1,
       "length_source": "2X 8.55",
-      "protrusion": 0.0
+      "protrusion": 0.0,
+      "width_across_thickness": 3.03,
+      "drawn_joined_to_leader": true,
+      "drawn_note": "the leader arrow touches the camera control outline; outer outlines drawn round it"
     }
   ],
   "button_cross_section": {
-    "width_across_thickness": {
+    "width_across_thickness": 2.66,
+    "centre_from_front_glass": 3.91,
+    "centre_z": -3.91,
+    "source": "3X 2.66 / 3X 3.91 on the left view, 2.66 / 3.03 / 2X 3.91 on the right view",
+    "widths": {
       "left_buttons": 2.66,
       "side_power": 2.66,
       "camera_control": 3.03
     },
-    "centre_from_front_glass": 3.91,
-    "centre_z": -3.91,
-    "source": "3X 2.66 / 3X 3.91 on the left view, 2.66 / 3.03 / 2X 3.91 on the right view"
+    "widths_note": "2.66 for the left buttons and the side button, 3.03 for camera control; each button carries its own where it differs"
   },
   "sim_tray": {
     "side": "left",
@@ -180,7 +187,10 @@
     "length_source": "2X 9.82",
     "width": 2.56,
     "centre_from_front_glass": 3.91,
-    "protrusion": 0.0
+    "protrusion": 0.0,
+    "centre_z": -3.91,
+    "drawn_joined_to_leader": true,
+    "drawn_note": "the leader arrow touches the tray's outline"
   },
   "camera_control": {
     "label": "sheet 2 detail E, sections H-H, I-I, J-J, K-K, G-G",
@@ -191,7 +201,8 @@
       "corner_radius": 2.2,
       "corner_radius_count": 4,
       "measured_at": "surface",
-      "angle_all_around": 55
+      "angle_all_around": 55,
+      "view": "control typical"
     },
     "thin_case_keepout": {
       "outer": {
@@ -209,14 +220,20 @@
         0.4,
         0.0
       ],
-      "note": "ends are full radii, 2X diameter 6.32 and 3.40"
+      "note": "ends are full radii, 2X diameter 6.32 and 3.40",
+      "view": "control thin"
     },
     "chamfer": {
       "width_all_around": 0.18,
       "angle_all_around": 16,
       "depth_all_around": 0.63
     },
-    "rule": "avoid narrow edges or acute angles in order to preserve tactile feel at this edge"
+    "rule": "avoid narrow edges or acute angles in order to preserve tactile feel at this edge",
+    "center_zy": [
+      -3.91,
+      -109.48
+    ],
+    "center_note": "on the camera control button: 3.91 from the front glass and -109.48 down the product, as printed on the right view"
   },
   "bottom_edge": {
     "usb_c": {
@@ -235,7 +252,9 @@
         "center_x": 38.88,
         "center_z_from_front": 3.91,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 3.14,
+      "opening_centre_z": -3.91
     },
     "screws": {
       "diameter": 1.5,
@@ -251,18 +270,31 @@
       "count": 10,
       "left_group": {
         "x_span": [
+          19.485,
+          27.595
+        ],
+        "count": 4,
+        "outer_centres": [
           20.16,
           26.92
         ]
       },
       "right_group": {
         "x_span": [
+          50.155,
+          62.785
+        ],
+        "count": 6,
+        "outer_centres": [
           50.83,
           62.11
         ]
       },
       "roles_note": "BOTTOM MIC 1 in the left group, SPEAKER and BOTTOM MIC 2 in the right group; hole count per group not printed",
-      "centre_from_front_glass": 3.91
+      "centre_from_front_glass": 3.91,
+      "centre_z": -3.91,
+      "group_count_note": "4 and 6 counted off the bottom view and detail C",
+      "x_span_note": "20.16, 26.92, 50.83 and 62.11 dimension the outer holes' centres in the bottom view, as detail C draws them; x_span is to the outer holes' edges, half of 1.35 out from those centres"
     }
   },
   "top_edge": {
@@ -306,7 +338,9 @@
         "diameter": 16.0,
         "x_back": 13.62,
         "x_front": 64.14,
-        "name": "rear_camera_2"
+        "name": "rear_camera_2",
+        "drawn_diameter": 15.07,
+        "drawn_note": "2X Ø16.00 printed; detail D draws the 16.00 ring round camera 1 only, camera 2's outer ring 15.07; both kept"
       }
     ],
     "rear_mic": {
@@ -339,6 +373,637 @@
       "x": [
         51.6,
         76.67
+      ],
+      "shape": "pill",
+      "outline": [
+        [
+          13.6,
+          -1.251
+        ],
+        [
+          12.633,
+          -1.29
+        ],
+        [
+          11.672,
+          -1.403
+        ],
+        [
+          10.725,
+          -1.586
+        ],
+        [
+          9.797,
+          -1.843
+        ],
+        [
+          8.895,
+          -2.17
+        ],
+        [
+          8.024,
+          -2.564
+        ],
+        [
+          7.189,
+          -3.022
+        ],
+        [
+          6.396,
+          -3.543
+        ],
+        [
+          5.648,
+          -4.122
+        ],
+        [
+          4.951,
+          -4.753
+        ],
+        [
+          4.308,
+          -5.433
+        ],
+        [
+          3.722,
+          -6.156
+        ],
+        [
+          3.197,
+          -6.915
+        ],
+        [
+          2.734,
+          -7.705
+        ],
+        [
+          2.333,
+          -8.519
+        ],
+        [
+          1.996,
+          -9.351
+        ],
+        [
+          1.718,
+          -10.193
+        ],
+        [
+          1.499,
+          -11.039
+        ],
+        [
+          1.336,
+          -11.881
+        ],
+        [
+          1.222,
+          -12.713
+        ],
+        [
+          1.132,
+          -13.795
+        ],
+        [
+          1.098,
+          -14.83
+        ],
+        [
+          1.093,
+          -15.805
+        ],
+        [
+          1.092,
+          -16.603
+        ],
+        [
+          1.092,
+          -17.403
+        ],
+        [
+          1.093,
+          -29.158
+        ],
+        [
+          1.092,
+          -29.261
+        ],
+        [
+          1.092,
+          -29.365
+        ],
+        [
+          1.094,
+          -29.55
+        ],
+        [
+          1.094,
+          -29.717
+        ],
+        [
+          1.095,
+          -29.863
+        ],
+        [
+          1.096,
+          -29.99
+        ],
+        [
+          1.097,
+          -30.108
+        ],
+        [
+          1.099,
+          -30.225
+        ],
+        [
+          1.102,
+          -30.338
+        ],
+        [
+          1.104,
+          -30.451
+        ],
+        [
+          1.108,
+          -30.561
+        ],
+        [
+          1.11,
+          -30.669
+        ],
+        [
+          1.114,
+          -30.772
+        ],
+        [
+          1.118,
+          -30.877
+        ],
+        [
+          1.129,
+          -31.121
+        ],
+        [
+          1.143,
+          -31.366
+        ],
+        [
+          1.159,
+          -31.605
+        ],
+        [
+          1.179,
+          -31.842
+        ],
+        [
+          1.201,
+          -32.073
+        ],
+        [
+          1.225,
+          -32.304
+        ],
+        [
+          1.252,
+          -32.528
+        ],
+        [
+          1.282,
+          -32.751
+        ],
+        [
+          1.317,
+          -32.982
+        ],
+        [
+          1.355,
+          -33.211
+        ],
+        [
+          1.395,
+          -33.437
+        ],
+        [
+          1.439,
+          -33.662
+        ],
+        [
+          1.488,
+          -33.884
+        ],
+        [
+          1.538,
+          -34.105
+        ],
+        [
+          1.592,
+          -34.324
+        ],
+        [
+          1.65,
+          -34.54
+        ],
+        [
+          1.71,
+          -34.754
+        ],
+        [
+          1.774,
+          -34.967
+        ],
+        [
+          1.807,
+          -35.074
+        ],
+        [
+          1.843,
+          -35.181
+        ],
+        [
+          1.878,
+          -35.287
+        ],
+        [
+          1.914,
+          -35.391
+        ],
+        [
+          1.951,
+          -35.497
+        ],
+        [
+          1.988,
+          -35.601
+        ],
+        [
+          2.027,
+          -35.704
+        ],
+        [
+          2.066,
+          -35.808
+        ],
+        [
+          2.107,
+          -35.91
+        ],
+        [
+          2.147,
+          -36.012
+        ],
+        [
+          2.19,
+          -36.113
+        ],
+        [
+          2.232,
+          -36.214
+        ],
+        [
+          2.274,
+          -36.314
+        ],
+        [
+          2.319,
+          -36.414
+        ],
+        [
+          2.364,
+          -36.514
+        ],
+        [
+          2.409,
+          -36.612
+        ],
+        [
+          2.923,
+          -37.599
+        ],
+        [
+          3.52,
+          -38.529
+        ],
+        [
+          4.213,
+          -39.421
+        ],
+        [
+          4.986,
+          -40.244
+        ],
+        [
+          5.552,
+          -40.76
+        ],
+        [
+          6.147,
+          -41.238
+        ],
+        [
+          6.772,
+          -41.678
+        ],
+        [
+          7.431,
+          -42.082
+        ],
+        [
+          8.114,
+          -42.445
+        ],
+        [
+          8.82,
+          -42.765
+        ],
+        [
+          9.549,
+          -43.04
+        ],
+        [
+          10.292,
+          -43.27
+        ],
+        [
+          11.051,
+          -43.454
+        ],
+        [
+          11.823,
+          -43.589
+        ],
+        [
+          12.6,
+          -43.677
+        ],
+        [
+          13.383,
+          -43.716
+        ],
+        [
+          14.168,
+          -43.706
+        ],
+        [
+          14.949,
+          -43.648
+        ],
+        [
+          15.725,
+          -43.541
+        ],
+        [
+          16.491,
+          -43.387
+        ],
+        [
+          17.245,
+          -43.184
+        ],
+        [
+          17.984,
+          -42.936
+        ],
+        [
+          18.703,
+          -42.643
+        ],
+        [
+          19.401,
+          -42.307
+        ],
+        [
+          20.075,
+          -41.927
+        ],
+        [
+          20.719,
+          -41.509
+        ],
+        [
+          21.333,
+          -41.052
+        ],
+        [
+          21.918,
+          -40.558
+        ],
+        [
+          22.725,
+          -39.762
+        ],
+        [
+          23.453,
+          -38.893
+        ],
+        [
+          24.087,
+          -37.981
+        ],
+        [
+          24.637,
+          -37.011
+        ],
+        [
+          24.992,
+          -36.254
+        ],
+        [
+          25.299,
+          -35.471
+        ],
+        [
+          25.558,
+          -34.66
+        ],
+        [
+          25.768,
+          -33.821
+        ],
+        [
+          25.932,
+          -32.955
+        ],
+        [
+          26.055,
+          -31.996
+        ],
+        [
+          26.128,
+          -30.976
+        ],
+        [
+          26.146,
+          -30.526
+        ],
+        [
+          26.155,
+          -30.041
+        ],
+        [
+          26.158,
+          -29.807
+        ],
+        [
+          26.159,
+          -29.512
+        ],
+        [
+          26.16,
+          -29.158
+        ],
+        [
+          26.16,
+          -15.805
+        ],
+        [
+          26.159,
+          -15.466
+        ],
+        [
+          26.158,
+          -15.185
+        ],
+        [
+          26.157,
+          -14.96
+        ],
+        [
+          26.147,
+          -14.497
+        ],
+        [
+          26.133,
+          -14.069
+        ],
+        [
+          26.067,
+          -13.095
+        ],
+        [
+          25.959,
+          -12.183
+        ],
+        [
+          25.771,
+          -11.152
+        ],
+        [
+          25.516,
+          -10.159
+        ],
+        [
+          25.193,
+          -9.207
+        ],
+        [
+          24.805,
+          -8.294
+        ],
+        [
+          24.31,
+          -7.352
+        ],
+        [
+          23.74,
+          -6.461
+        ],
+        [
+          23.08,
+          -5.603
+        ],
+        [
+          22.348,
+          -4.811
+        ],
+        [
+          21.536,
+          -4.075
+        ],
+        [
+          20.661,
+          -3.414
+        ],
+        [
+          19.803,
+          -2.876
+        ],
+        [
+          18.899,
+          -2.408
+        ],
+        [
+          18.799,
+          -2.363
+        ],
+        [
+          18.697,
+          -2.318
+        ],
+        [
+          18.598,
+          -2.273
+        ],
+        [
+          18.495,
+          -2.23
+        ],
+        [
+          18.394,
+          -2.187
+        ],
+        [
+          18.292,
+          -2.146
+        ],
+        [
+          18.189,
+          -2.105
+        ],
+        [
+          18.086,
+          -2.065
+        ],
+        [
+          17.983,
+          -2.026
+        ],
+        [
+          17.878,
+          -1.989
+        ],
+        [
+          17.773,
+          -1.951
+        ],
+        [
+          17.669,
+          -1.915
+        ],
+        [
+          17.563,
+          -1.879
+        ],
+        [
+          17.457,
+          -1.844
+        ],
+        [
+          16.476,
+          -1.573
+        ],
+        [
+          15.528,
+          -1.394
+        ],
+        [
+          14.568,
+          -1.285
+        ],
+        [
+          13.6,
+          -1.251
+        ]
       ]
     },
     "plateau_glass": {
@@ -353,6 +1018,393 @@
       "x": [
         54.31,
         73.97
+      ],
+      "shape": "pill",
+      "outline": [
+        [
+          3.795,
+          -23.28
+        ],
+        [
+          3.795,
+          -29.158
+        ],
+        [
+          3.801,
+          -30.16
+        ],
+        [
+          3.841,
+          -31.187
+        ],
+        [
+          3.944,
+          -32.232
+        ],
+        [
+          4.076,
+          -33.019
+        ],
+        [
+          4.26,
+          -33.805
+        ],
+        [
+          4.506,
+          -34.583
+        ],
+        [
+          4.813,
+          -35.347
+        ],
+        [
+          5.179,
+          -36.076
+        ],
+        [
+          5.608,
+          -36.777
+        ],
+        [
+          6.098,
+          -37.443
+        ],
+        [
+          6.65,
+          -38.069
+        ],
+        [
+          7.258,
+          -38.648
+        ],
+        [
+          7.919,
+          -39.173
+        ],
+        [
+          8.543,
+          -39.589
+        ],
+        [
+          9.203,
+          -39.956
+        ],
+        [
+          9.892,
+          -40.272
+        ],
+        [
+          10.606,
+          -40.533
+        ],
+        [
+          11.341,
+          -40.737
+        ],
+        [
+          12.092,
+          -40.885
+        ],
+        [
+          12.853,
+          -40.974
+        ],
+        [
+          13.62,
+          -41.004
+        ],
+        [
+          14.386,
+          -40.974
+        ],
+        [
+          15.148,
+          -40.885
+        ],
+        [
+          15.899,
+          -40.737
+        ],
+        [
+          16.635,
+          -40.533
+        ],
+        [
+          17.349,
+          -40.272
+        ],
+        [
+          18.038,
+          -39.956
+        ],
+        [
+          18.696,
+          -39.589
+        ],
+        [
+          19.322,
+          -39.173
+        ],
+        [
+          19.946,
+          -38.679
+        ],
+        [
+          20.524,
+          -38.138
+        ],
+        [
+          21.051,
+          -37.555
+        ],
+        [
+          21.526,
+          -36.933
+        ],
+        [
+          21.944,
+          -36.28
+        ],
+        [
+          22.308,
+          -35.601
+        ],
+        [
+          22.616,
+          -34.9
+        ],
+        [
+          22.869,
+          -34.185
+        ],
+        [
+          23.068,
+          -33.459
+        ],
+        [
+          23.219,
+          -32.73
+        ],
+        [
+          23.326,
+          -32.0
+        ],
+        [
+          23.393,
+          -31.276
+        ],
+        [
+          23.429,
+          -30.558
+        ],
+        [
+          23.444,
+          -29.851
+        ],
+        [
+          23.446,
+          -29.158
+        ],
+        [
+          23.446,
+          -22.482
+        ],
+        [
+          23.446,
+          -15.805
+        ],
+        [
+          23.444,
+          -15.111
+        ],
+        [
+          23.429,
+          -14.405
+        ],
+        [
+          23.393,
+          -13.688
+        ],
+        [
+          23.326,
+          -12.963
+        ],
+        [
+          23.219,
+          -12.233
+        ],
+        [
+          23.068,
+          -11.503
+        ],
+        [
+          22.869,
+          -10.778
+        ],
+        [
+          22.616,
+          -10.063
+        ],
+        [
+          22.308,
+          -9.363
+        ],
+        [
+          21.944,
+          -8.683
+        ],
+        [
+          21.526,
+          -8.029
+        ],
+        [
+          21.051,
+          -7.409
+        ],
+        [
+          20.524,
+          -6.824
+        ],
+        [
+          19.946,
+          -6.283
+        ],
+        [
+          19.322,
+          -5.789
+        ],
+        [
+          18.579,
+          -5.302
+        ],
+        [
+          17.79,
+          -4.886
+        ],
+        [
+          17.209,
+          -4.636
+        ],
+        [
+          16.611,
+          -4.423
+        ],
+        [
+          15.878,
+          -4.221
+        ],
+        [
+          15.128,
+          -4.075
+        ],
+        [
+          14.369,
+          -3.988
+        ],
+        [
+          13.603,
+          -3.959
+        ],
+        [
+          12.839,
+          -3.99
+        ],
+        [
+          12.079,
+          -4.079
+        ],
+        [
+          11.331,
+          -4.228
+        ],
+        [
+          10.599,
+          -4.433
+        ],
+        [
+          9.886,
+          -4.694
+        ],
+        [
+          9.199,
+          -5.008
+        ],
+        [
+          8.542,
+          -5.374
+        ],
+        [
+          7.919,
+          -5.789
+        ],
+        [
+          7.332,
+          -6.25
+        ],
+        [
+          6.786,
+          -6.755
+        ],
+        [
+          6.284,
+          -7.296
+        ],
+        [
+          5.829,
+          -7.871
+        ],
+        [
+          5.421,
+          -8.475
+        ],
+        [
+          5.062,
+          -9.105
+        ],
+        [
+          4.753,
+          -9.755
+        ],
+        [
+          4.492,
+          -10.419
+        ],
+        [
+          4.217,
+          -11.321
+        ],
+        [
+          4.02,
+          -12.233
+        ],
+        [
+          3.895,
+          -13.145
+        ],
+        [
+          3.825,
+          -14.048
+        ],
+        [
+          3.798,
+          -14.936
+        ],
+        [
+          3.795,
+          -15.805
+        ],
+        [
+          3.795,
+          -16.603
+        ],
+        [
+          3.795,
+          -17.403
+        ],
+        [
+          3.795,
+          -23.28
+        ]
       ]
     },
     "plateau_note": "outer and inner pill outlines of the camera bump; both centred on x_back 13.62, y -22.48",
@@ -395,7 +1447,8 @@
         }
       },
       "source": "sheet 3 detail P, sections L-L, M-M, N-N. Paired lists are M-M then N-N."
-    }
+    },
+    "plateau_shape_note": "pill outlines, their ends not true semicircles, as on the iPhone 16 sheet: both traced off detail D; the traced extents match the printed ones within 0.01"
   },
   "front_sensors": {
     "label": "sheet 3 detail O, sections S-S and T-T",
@@ -409,7 +1462,9 @@
       "corner_radius": 2.55,
       "corner_radius_count": 2,
       "cone_angle": 43,
-      "cone_base_to_cover_glass": 2.65
+      "cone_base_to_cover_glass": 2.65,
+      "drawn_corner_radius": 3.035,
+      "drawn_note": "2X R2.55 printed in detail O; drawn as a stadium 20.75 x 6.07, its ends R3.03 about 31.50 and 46.20, fitted to the traced outline; both kept, the drawn one checked"
     },
     "als": {
       "center_x": 33.14,
@@ -417,9 +1472,21 @@
       "keepout_width": 3.83,
       "keepout_height": 1.5,
       "cone_angle": 30,
-      "cone_base_to_cover_glass": 1.2
+      "cone_base_to_cover_glass": 1.2,
+      "left_x": 31.225,
+      "top_y": -12.4,
+      "left_x_note": "33.14 centre and 3.83 width printed; the box hung from -13.15 + 0.75, square cornered as drawn"
     },
-    "receiver_keepout_width": 14.4
+    "receiver_keepout_width": 14.4,
+    "receiver_keepout": {
+      "width": 14.4,
+      "center_x": 38.85,
+      "top_y": -0.85,
+      "height": 0.75,
+      "bottom_corner_radius": 0.5,
+      "source": "detail O: 14.40 wide, hung from the glass line at -0.85, 0.75 deep",
+      "corner_note": "not printed: the bottom corners fitted to the drawn outline, R0.50"
+    }
   },
   "magsafe": {
     "center": [
@@ -443,7 +1510,12 @@
         7
       ],
       "rule": "no magnetic or permeable material except MagSafe magnets",
-      "clip": "full width band from y -43.72 to y -114.01, then the R49.39 arc"
+      "clip": "full width band from y -43.72 to y -114.01, then the R49.39 arc",
+      "arc_center": [
+        38.88,
+        -83.55
+      ],
+      "arc_note": "R49.39 meets the sides at the printed -114.01, which puts its centre at -83.55, not on the product centre"
     }
   },
   "compass": {
@@ -456,7 +1528,10 @@
     "notes": [
       5,
       7
-    ]
+    ],
+    "drawn_diameter": 6.4,
+    "view": "magsafe",
+    "drawn_note": "no diameter printed; the circle drawn 6.40 in the magsafe view"
   },
   "camera_keepout_region": {
     "rule": "no magnetic or permeable material, full product volume including side walls",
@@ -653,8 +1728,15 @@
   "unverified": [
     "no text layer | values read from renders",
     "detail A prints 2.30 and 5.25 on the x row, 2.29 and 5.24 on the y column",
-    "island centre taken as 8.18 from the top edge as printed",
-    "port roles per hole not printed; group spans only"
+    "island centre taken as 8.19 from the top edge as printed",
+    "usb-c opening drawn 3.14 high, no height printed",
+    "camera plateau and its glass checked as outlines traced off detail D; their extents match the printed ones within 0.01",
+    "camera 2's outer ring drawn 15.07 against the 2X 16.00 printed",
+    "front camera keepout drawn as a stadium, its ends R3.03 against the 2X R2.55 printed",
+    "magsafe outer arc centre -83.55 worked out from R49.39 and the printed -114.01",
+    "compass drawn 6.40 in the magsafe view, no diameter printed",
+    "receiver keepout bottom corners R0.50 fitted to the drawing",
+    "receiver notch drawn 0.40 deep and 13.96 wide against 14.02 x 0.45 on -1.17 printed"
   ],
   "derivation": null,
   "frames": {
@@ -663,5 +1745,18 @@
     "rule": "an x ordinate read in a back-facing view is 77.76 - x in the product frame. y is unaffected.",
     "affects": "rear_camera, compass, camera_keepout_region, antenna_keepouts, rear_glass_keepouts and rear_logo. Their printed x is kept as x_back."
   },
-  "verified": null
+  "verified": null,
+  "receiver_slot": {
+    "center": [
+      38.88,
+      -1.2
+    ],
+    "width": 13.96,
+    "height": 0.4,
+    "bottom_corner_radius": 0.3,
+    "view": "front corner",
+    "face": "front glass",
+    "label": "PORTS: RECEIVER, FRONT MIC",
+    "source": "detail A: a notch in the glass line, drawn from -1.00 to -1.40 and 13.96 wide with R0.30 bottom corners; 14.02 wide and 0.45 high on the -1.17 centre line printed; both kept"
+  }
 }
