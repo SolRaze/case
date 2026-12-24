@@ -2923,7 +2923,8 @@
    "proud": {
     "plateau": 2.05,
     "glass": 4.28
-   }
+   },
+   "detail": "16-pro.json"
   },
   "16-pro-max": {
    "body": {

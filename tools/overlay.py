@@ -396,6 +396,22 @@ VIEWS = {
         "back keepouts": ((820.523, 652.722), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 keepout view", 4),
         "control typical": ((523.644, 1336.276), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, typical keepout", 2),
         "control thin": ((523.644, 957.617), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, thin-case keepout", 2)},
+    "pdf/iphone-16-pro.pdf": {
+        "front": ((293.081, 565.078), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
+        "back": ((750.007, 565.078), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
+        "left": ((185.425, 573.069), (2.0742, 0.0), (0.0, 2.0742), "left side", 1),
+        "right": ((620.283, 565.078), (-2.0742, 0.0), (0.0, 2.0742), "right side", 1),
+        "bottom": ((378.944, 118.885), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((564.09, 680.45), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((607.34, 121.629), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((943.807, 670.952), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((454.468, 296.092), (6.9143, 0.0), (0.0, 6.9143), "detail O", 3),
+        "sensor detail": ((153.296, 648.863), (2.7656, 0.0), (0.0, 2.7656), "detail P", 3),
+        "back antenna": ((146.313, 630.228), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 antenna view", 4),
+        "back magsafe": ((478.954, 628.408), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 magsafe view", 4),
+        "back keepouts": ((816.527, 628.408), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 keepout view", 4),
+        "control typical": ((405.172, 1271.06), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, typical keepout", 2),
+        "control thin": ((405.172, 884.72), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, thin-case keepout", 2)},
     "pdf/iphone-14-plus.pdf": {
         "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
         "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
@@ -617,7 +633,8 @@ def iphone(s, views):
         add("display active area sides", "front", sides)
     elif "housing_edge_to_active_area" in d:   # the same margin all round
         m = d["housing_edge_to_active_area"]
-        sides = rect_sides(m, m + d["active_area_width"], -m, -m - d["active_area_length"], 10)
+        sides = rect_sides(m, m + d["active_area_width"], -m, -m - d["active_area_length"],
+                           d.get("drawn_corner_extent", 10))   # drawn_corner_extent, where given: how far the drawn corners run along each side
         nt = d.get("notch")
         if nt:   # the top edge stops at the notch and its fillets
             c0, c1 = W / 2 - nt["width"] / 2 - nt["corner_radii"][0], W / 2 + nt["width"] / 2 + nt["corner_radii"][0]
@@ -679,7 +696,7 @@ def iphone(s, views):
             add(f"{key.replace('als', 'ALS')} at the surface", f["at_surface_view"], circle(f["center"], f["at_surface"]))
     di = s.get("display", {}).get("dynamic_island")
     if isinstance(di, dict) and "view" in di:   # the cutout in the active area, a stadium, in the given view
-        add("dynamic island, as a stadium", di["view"], obround(tuple(di["center"]), di["width"], di["height"]))
+        add("dynamic island, as a stadium", di["view"], obround(tuple(di.get("drawn_center", di["center"])), di["width"], di["height"]))   # drawn_center, where given: where the sheet draws it
     pr = fs.get("proximity_sensor", {})
     if "end_circles" in pr:   # two round ends of their own sizes joined by tangents
         hull = unary_union([Point(x, y).buffer(r, 64) for x, y, r in pr["end_circles"]]).convex_hull
@@ -801,6 +818,9 @@ def iphone(s, views):
             (fa, fb), (ya, yb) = sorted(iz["side_flats"]["x_back"]), sorted(iz["side_flats"]["y"])
             add("magsafe inner zone, flat sides", part("back", "magsafe"),
                 [p for p in circle(c, iz["diameter"]) if fa < p[0] < fb] + line((fa, ya), (fa, yb)) + line((fb, ya), (fb, yb)))
+        elif "drawn_below_y" in iz:   # the circle drawn only below the band's top edge, where it crosses it
+            add("magsafe inner zone, below the band edge", part("back", "magsafe"),
+                [p for p in circle(c, iz["diameter"]) if p[1] < iz["drawn_below_y"] - 0.05])
         else:
             add("magsafe inner zone", part("back", "magsafe"), circle(c, iz["diameter"]))
         oz = ms.get("outer_zone") or {}
