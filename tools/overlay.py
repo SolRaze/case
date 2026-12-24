@@ -322,6 +322,20 @@ VIEWS = {
         "back magsafe": ((796.458, 409.362), (2.0742, 0.0), (0.0, 2.0742), "sheet 2 magsafe view", 2),
         "left antenna": ((377.773, 409.362), (-2.0742, 0.0), (0.0, 2.0742), "sheet 2 side view", 2),
         "back keepouts": ((279.347, 447.492), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
+    "pdf/iphone-15-plus.pdf": {
+        "front": ((302.153, 483.196), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((714.186, 483.196), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((155.941, 483.196), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((597.531, 483.196), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((302.153, 141.646), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((517.171, 666.303), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "bottom detail": ((464.89, 144.456), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((926.426, 677.069), (4.1484, 0.0), (0.0, 4.1484), "detail A", 1),
+        "front detail": ((-50.86, 679.157), (6.9143, 0.0), (0.0, 6.9143), "detail E", 2),
+        "back antenna": ((507.834, 359.99), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
+        "back magsafe": ((746.943, 359.99), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
+        "left antenna": ((351.114, 360.809), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
+        "back keepouts": ((256.602, 441.963), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
     "pdf/iphone-14-plus.pdf": {
         "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
         "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
@@ -520,7 +534,8 @@ def iphone(s, views):
     edge = plan_outline(traced or spline(corner), W, L)
     ring = [p for p in path(edge, closed=True)
             if not any(on(p, edge, *m) for edge, m in spans)]
-    add("outline, buttons and connector left out", "front", ring)
+    ov = b.get("outline_view", "front")   # outline_view, where given: a back view, where the front view leaves corners undrawn
+    add("outline, buttons and connector left out", ov, [(W - x, y) for x, y in ring] if ov.startswith("back") else ring)
     if corner:   # a sheet with no corner profile prints no points
         add("corner points", b["corner"].get("view", "front"), corner, "points")   # view, where given: the corner detail
     g = s.get("glass", {})
@@ -886,8 +901,8 @@ def iphone(s, views):
         else:
             add("sim tray, as a stadium" + ("" if "centre_z" in st else " at the midplane"), st["side"],
                 obround(c, y0 - y1, st.get("width", st.get("width_across_thickness")), vertical=True), "contour")
-    overall = [("width", W, "front", "outline, buttons and connector left out", 0),
-               ("length", L, "front", "outline, buttons and connector left out", 1),
+    overall = [("width", W, ov, "outline, buttons and connector left out", 0),
+               ("length", L, ov, "outline, buttons and connector left out", 1),
                ("thickness", T, "bottom", "front and back faces", 1)]
     return out, overall, hide
 
