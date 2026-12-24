@@ -336,6 +336,21 @@ VIEWS = {
         "back magsafe": ((746.943, 359.99), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
         "left antenna": ((351.114, 360.809), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
         "back keepouts": ((256.602, 441.963), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
+    "pdf/iphone-15-pro.pdf": {
+        "front": ((340.865, 459.558), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((779.711, 459.558), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((164.897, 459.558), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((624.615, 459.558), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((340.865, 109.815), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((564.91, 634.33), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((574.44, 144.72), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((918.849, 618.896), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((3.568, 644.48), (6.9143, 0.0), (0.0, 6.9143), "detail E", 2),
+        "back antenna": ((427.373, 295.27), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
+        "back magsafe": ((682.55, 295.27), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
+        "left antenna": ((239.119, 295.27), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
+        "back keepouts": ((314.196, 436.436), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3),
+        "sensor detail": ((927.723, 310.228), (2.7656, 0.0), (0.0, 2.7656), "detail F", 2)},
     "pdf/iphone-14-plus.pdf": {
         "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
         "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
@@ -608,7 +623,8 @@ def iphone(s, views):
     if isinstance(rk, dict) and "top_y" in rk and "bottom_corner_radius" in rk:   # flat on the glass line, as the slot
         cy, r = rk["top_y"] - rk["height"] / 2, rk["bottom_corner_radius"]
         box = rounded_box((rk["center_x"] - rk["width"] / 2, rk["center_x"] + rk["width"] / 2), (rk["top_y"], cy - rk["height"] / 2), (0.0, 0.0, r, r))
-        add("receiver keepout, sides and bottom", near("front"), [p for p in path(box, closed=True) if p[1] < rk["top_y"] - 0.3])
+        clip = rk.get("sampled_below_top", 0.3)   # sampled_below_top, where given: how far under the glass line the sides are sampled
+        add("receiver keepout, sides and bottom", near("front"), [p for p in path(box, closed=True) if p[1] < rk["top_y"] - clip])
     ko = fs.get("camera_and_sensors_keepout")
     if ko:
         add("front sensor keepout", near("front"), obround((ko["center_x"], ko["center_y"]), ko["length"], ko["end_diameter"]))
@@ -881,9 +897,10 @@ def iphone(s, views):
             else:
                 add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
         elif "width_across_thickness" in cs:
-            add(f"{name}, as a stadium", bt.get("view", bt["side"]),   # view, where given: another view of that side
+            lead = bt.get("drawn_joined_to_leader")   # the leader arrow touches the outline: each sample to the nearest drawn line
+            add(f"{name}, as a stadium" + (", to the nearest drawn line" if lead else ""), bt.get("view", bt["side"]),   # view, where given: another view of that side
                 obround((cs["centre_z"], y), bt.get("drawn_length", bt["length"]),   # drawn_length, where given: the outline the sheet draws
-                        bt.get("width_across_thickness", w), vertical=True), "contour")
+                        bt.get("width_across_thickness", w), vertical=True), "line" if lead else "contour")
         else:   # the width is the opening's, the length the button's: the opening's sides only
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
