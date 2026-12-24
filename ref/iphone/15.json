@@ -123,7 +123,8 @@
         35.81,
         -8.19
       ],
-      "center_note": "y as printed from the top edge to the island centre line"
+      "center_note": "y as printed from the top edge to the island centre line",
+      "view": "front corner"
     }
   },
   "buttons": [
@@ -166,7 +167,9 @@
     "centre_z": -3.91,
     "switch_pocket": {
       "centre_from_front": 3.91,
-      "width": 2.35
+      "width": 2.35,
+      "drawn_corner_radius": 0.86,
+      "drawn_corner_radius_note": "not printed: fitted to the pocket outline in the left side view"
     },
     "source": "2X 2.66 / 2X 3.91 on the left view, 2.66 / 3.91 on the right view"
   },
@@ -177,7 +180,10 @@
     "length_source": "2X 7.97",
     "width": 2.56,
     "centre_from_front_glass": 3.91,
-    "protrusion": 0.0
+    "protrusion": 0.0,
+    "centre_z": -3.91,
+    "drawn_joined_to_leader": true,
+    "drawn_note": "2.56 x 15.94 matches the tray's inner outline; the outer outline drawn 0.08 outside it, and the leader arrow touches it"
   },
   "bottom_edge": {
     "usb_c": {
@@ -196,7 +202,10 @@
         "center_x": 35.81,
         "center_z_from_front": 3.91,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 3.14,
+      "opening_centre_z": -3.91,
+      "opening_height_note": "no opening height printed: the opening's outer outline drawn 3.14 high in detail C; the printed 3.25 is the keepout's inner height, between the band lines"
     },
     "screws": {
       "diameter": 1.6,
@@ -212,18 +221,31 @@
       "count": 8,
       "left_group": {
         "x_span": [
+          18.915,
+          24.775
+        ],
+        "count": 3,
+        "outer_centres": [
           19.59,
           24.1
         ]
       },
       "right_group": {
         "x_span": [
+          46.855,
+          57.225
+        ],
+        "count": 5,
+        "outer_centres": [
           47.53,
           56.55
         ]
       },
       "roles_note": "BOTTOM MIC 1 in the left group, SPEAKER and BOTTOM MIC 2 in the right group",
-      "centre_from_front_glass": 3.91
+      "centre_from_front_glass": 3.91,
+      "centre_z": -3.91,
+      "group_count_note": "3 and 5 counted off the bottom view and detail C",
+      "x_span_note": "19.59, 24.10, 47.53 and 56.55 dimension the outer holes' centres in the bottom view, as detail C draws them; x_span is to the outer holes' edges, half of 1.35 out from those centres"
     }
   },
   "top_edge": {
@@ -234,7 +256,8 @@
         -1.17
       ],
       "label": "PORTS, RECEIVER, FRONT MIC",
-      "width": null
+      "width": 14.3,
+      "width_note": "no width printed: the notch in the glass line drawn about 14.3 across its fillets"
     },
     "receiver_keepout": {
       "width": 14.4,
@@ -349,14 +372,19 @@
         -8.17
       ],
       "cone_angle": 94.0,
-      "rule": "front camera and forward facing sensors, base of keepout cones contacting cover glass"
+      "rule": "front camera and forward facing sensors, base of keepout cones contacting cover glass",
+      "corner_radius": 2.56,
+      "corner_radius_note": "not printed: taken as half its 5.12 height"
     },
     "als": {
       "center_x": 30.05,
       "center_y": -13.21,
       "keepout_width": 10.78,
       "keepout_height": 1.5,
-      "cone_angle": 120.0
+      "cone_angle": 120.0,
+      "left_x": 24.66,
+      "top_y": -12.46,
+      "left_x_note": "30.05 centre and 10.78 width printed; the box hung from -13.21 + 0.75, square cornered as drawn"
     },
     "receiver_keepout_width": 14.4
   },
@@ -382,7 +410,12 @@
         7
       ],
       "rule": "no magnetic or permeable material except MagSafe magnets",
-      "clip": "full width band from y -37.15 to y -110.93, then the R49.39 arc"
+      "clip": "full width band from y -40.58 to y -110.93, then the R49.39 arc",
+      "arc_center": [
+        35.81,
+        -76.92
+      ],
+      "arc_note": "R49.39 meets the sides at the printed -110.93, which puts its centre at -76.92, not on the product centre; the band's top drawn at -40.58, not printed"
     }
   },
   "compass": {
@@ -395,7 +428,10 @@
     "notes": [
       5,
       7
-    ]
+    ],
+    "drawn_diameter": 6.4,
+    "view": "magsafe",
+    "drawn_note": "no diameter printed; the circle drawn 6.40 in the magsafe view"
   },
   "camera_keepout_region": {
     "rule": "no magnetic or permeable material, full product volume including side walls",
@@ -409,8 +445,9 @@
     ],
     "y": [
       0.0,
-      -37.15
-    ]
+      -40.58
+    ],
+    "y_note": "x_back 37.15 printed in the magsafe view; its bottom drawn at -40.58, the top of the magsafe band, not printed"
   },
   "antenna_keepouts": {
     "rule": "no metal or other conductive material, full product volume including side walls",
@@ -518,11 +555,12 @@
       "x_back": 52.36,
       "width": 13.35,
       "height": 8.15,
-      "corner_radius": null,
+      "corner_radius": 1.37,
       "corner_radius_count": 4,
       "rule": "do not obstruct this area with metal or other conductive material",
       "cone_angle": 80,
-      "measured_at": "glass surface"
+      "measured_at": "glass surface",
+      "corner_radius_note": "not printed: fitted to the drawn outline in detail K"
     },
     {
       "name": "keepout_2",
@@ -533,11 +571,12 @@
       "x_back": 52.32,
       "width": 12.33,
       "height": 7.33,
-      "corner_radius": null,
+      "corner_radius": 1.9,
       "corner_radius_count": 4,
       "rule": "do not obstruct this area with metal or other conductive material",
       "cone_angle": 100,
-      "measured_at": "glass surface"
+      "measured_at": "glass surface",
+      "corner_radius_note": "not printed: fitted to the drawn outline in detail K"
     },
     {
       "name": "keepout_3",
@@ -548,11 +587,14 @@
       "x_back": 53.04,
       "width": 25.86,
       "height": 9.04,
-      "corner_radius": null,
+      "corner_radius": 2.7,
       "corner_radius_count": 4,
       "rule": "non-conductive material to be uniform in thickness",
       "cone_angle": 120,
-      "measured_at": "glass surface"
+      "measured_at": "glass surface",
+      "corner_radius_note": "not printed: fitted to the drawn outline in detail K",
+      "drawn_x_back": 52.92,
+      "drawn_x_back_note": "53.04 printed; the box and its centre line drawn at 52.92"
     }
   ],
   "rear_logo": null,
@@ -607,7 +649,16 @@
   },
   "unverified": [
     "sheet 1 values read off renders (no text layer)",
-    "side antenna keepout centre and depth read from the sheet 2 side view (93.41, 2X 12.55, 5.26)"
+    "side antenna keepout centre and depth read from the sheet 2 side view (93.41, 2X 12.55, 5.26)",
+    "camera keepout region and magsafe band top at -40.58, drawn, not printed",
+    "magsafe outer arc centre -76.92 worked out from R49.39 and the printed -110.93",
+    "usb-c opening drawn 3.14 high, no height printed",
+    "rear keepout corner radii R1.37, R1.90, R2.70 fitted to the drawing, none printed",
+    "keepout 3 drawn on 52.92 against 53.04 printed",
+    "switch pocket corners R0.86 fitted to the drawing",
+    "compass drawn 6.40 in the magsafe view, no diameter printed",
+    "front camera keepout ends taken as half its 5.12 height",
+    "receiver notch drawn 0.40 deep and 13.96 wide against 0.59 on -1.17 printed"
   ],
   "derivation": null,
   "frames": {
@@ -681,5 +732,18 @@
       "120.00"
     ]
   },
-  "verified": null
+  "verified": null,
+  "receiver_slot": {
+    "center": [
+      35.81,
+      -1.2
+    ],
+    "width": 13.96,
+    "height": 0.4,
+    "bottom_corner_radius": 0.3,
+    "view": "front corner",
+    "face": "front glass",
+    "label": "PORTS, RECEIVER, FRONT MIC",
+    "source": "detail D: a notch in the glass line, drawn from -1.00 to -1.40 and 13.96 wide with R0.30 bottom corners; 0.59 high on the -1.17 centre line printed, which the drawn notch does not match; both kept"
+  }
 }

@@ -308,6 +308,20 @@ VIEWS = {
         "bottom": ((191.271, 58.869), (0.8797, 0.0), (0.0, 0.8797), "bottom view", 1),
         "bottom detail": ((350.111, 71.408), (1.7594, 0.0), (0.0, 1.7594), "detail F", 1),
         "back detail": ((463.36, 435.015), (1.7594, 0.0), (0.0, 1.7594), "detail C", 1)},
+    "pdf/iphone-15.pdf": {
+        "front": ((279.596, 509.841), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
+        "back": ((685.072, 509.841), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
+        "left": ((153.695, 509.841), (2.0742, 0.0), (0.0, 2.0742), "left side", 1),
+        "right": ((591.779, 509.841), (-2.0742, 0.0), (0.0, 2.0742), "right side", 1),
+        "bottom": ((279.596, 76.369), (2.0742, 0.0), (0.0, 2.0742), "bottom view", 1),
+        "front corner": ((568.924, 665.41), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "bottom detail": ((466.098, 117.272), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((937.158, 662.956), (4.1484, 0.0), (0.0, 4.1484), "detail A", 1),
+        "front detail": ((92.341, 676.645), (4.1484, 0.0), (0.0, 4.1484), "detail E", 2),
+        "back antenna": ((523.522, 409.362), (2.0742, 0.0), (0.0, 2.0742), "sheet 2 antenna view", 2),
+        "back magsafe": ((796.458, 409.362), (2.0742, 0.0), (0.0, 2.0742), "sheet 2 magsafe view", 2),
+        "left antenna": ((377.773, 409.362), (-2.0742, 0.0), (0.0, 2.0742), "sheet 2 side view", 2),
+        "back keepouts": ((279.347, 447.492), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
     "pdf/iphone-14-plus.pdf": {
         "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
         "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
@@ -726,13 +740,13 @@ def iphone(s, views):
                 [p for a, b in k["edges"] for p in line(tuple(a), tuple(b))])
             continue
         if "corner_flats" in k:   # a corner with a flat: two 45 degree arcs of its radius joined by a straight of that length
-            (cx, cy), w2, h2 = (k["x_back"], k["center"][1]), k["width"] / 2, k["height"] / 2
+            (cx, cy), w2, h2 = (k.get("drawn_x_back", k["x_back"]), k["center"][1]), k["width"] / 2, k["height"] / 2
             add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
                 path(flat_box((cx - w2, cx + w2), (cy - h2, cy + h2), k.get("corner_radii") or [k["corner_radius"]] * 4, k["corner_flats"]),
                      closed=True))
             continue
         add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
-            rounded_rect((k["x_back"], k["center"][1]), k["width"], k["height"], k["corner_radius"]))
+            rounded_rect((k.get("drawn_x_back", k["x_back"]), k["center"][1]), k["width"], k["height"], k["corner_radius"]))   # drawn_x_back, where given: the centre line the sheet draws
     uz, zone = s.get("uniform_thickness_zone") or {}, None
     if "blocks" in uz:   # overlapping rounded boxes, drawn as the outline of their union
         zone = unary_union([Polygon(rounded_box(bk["x_back"], bk["y"], bk["corner_radii"])) for bk in uz["blocks"]])
