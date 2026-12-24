@@ -441,6 +441,18 @@ VIEWS = {
         "back keepouts": ((739.076, 610.448), (2.76534, 0.0), (0.0, 2.76534), "sheet 4 keepout view", 4),
         "control typical": ((396.203, 1324.627), (-6.914, 0.0), (0.0, 6.914), "sheet 2 detail E, typical keepout", 2),
         "control thin": ((391.593, 981.906), (-6.914, 0.0), (0.0, 6.914), "sheet 2 detail E, thin-case keepout", 2)},
+    "pdf/iphone-16e.pdf": {
+        "front": ((305.153, 510.739), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
+        "back": ((748.699, 510.739), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
+        "left": ((159.176, 510.739), (2.0742, 0.0), (0.0, 2.0742), "left side", 1),
+        "right": ((624.337, 510.739), (-2.0742, 0.0), (0.0, 2.0742), "right side", 1),
+        "bottom": ((305.153, 80.746), (2.0742, 0.0), (0.0, 2.0742), "bottom view", 1),
+        "front corner": ((609.317, 678.455), (4.1484, 0.0), (0.0, 4.1484), "detail A", 1),
+        "bottom detail": ((606.504, 113.948), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((927.565, 649.658), (4.1484, 0.0), (0.0, 4.1484), "detail D", 1),
+        "front detail": ((-63.32, 663.015), (6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E", 2),
+        "back antenna": ((294.673, 274.527), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
+        "back magsafe": ((648.929, 274.214), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 camera and magsafe view", 2)},
     "pdf/iphone-16-plus.pdf": {
         "front": ((253.051, 523.579), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
         "back": ((677.818, 523.579), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
@@ -575,7 +587,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"},
            "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"},
            "pdf/iphone-14-plus.pdf": {"connector keepout"}, "pdf/iphone-14-pro.pdf": {"connector keepout"},
-           "pdf/iphone-14-pro-max.pdf": {"connector keepout"}}
+           "pdf/iphone-14-pro-max.pdf": {"connector keepout"}, "pdf/iphone-16e.pdf": {"connector keepout, drawn height"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -692,7 +704,7 @@ def iphone(s, views):
         add("corner points", b["corner"].get("view", "front"), corner, "points")   # view, where given: the corner detail
     g = s.get("glass", {})
     if "front_glass_width" in g:
-        gx, gy = (W - g["front_glass_width"]) / 2, (L - g["front_glass_length"]) / 2
+        gx, gy = (W - g["front_glass_width"]) / 2, (L - g.get("drawn_front_glass_length", g["front_glass_length"])) / 2   # drawn length, where given
         sides = rect_sides(gx, W - gx, -gy, -L + gy, 15)
         rs = s.get("top_edge", {}).get("receiver_slot") or {}
         if "center_x" in rs:   # the top edge bends round the receiver slot
@@ -734,7 +746,7 @@ def iphone(s, views):
         add("display notch walls and floor", "front", line((x0, y0 - r0), (x0, yb + r1)) + line((x0 + r1, yb), (x1 - r1, yb))
             + line((x1, y0 - r0), (x1, yb + r1)))
     co = d.get("cutout")
-    if isinstance(co, dict) and "y_top" in co:   # an island inside the active area, drawn with round ends
+    if isinstance(co, dict) and "y_top" in co and not co.get("type", "").startswith("notch"):   # an island inside the active area, drawn with round ends
         add("display island cutout, as a stadium", "front",
             obround((sum(co["x"]) / 2, (co["y_top"] + co["y_bottom"]) / 2), co["width"], co["depth"]))
     hb = s.get("home_button")
@@ -1002,7 +1014,8 @@ def iphone(s, views):
         add("usb-c opening, as a stadium", near("bottom"), obround(c, x1 - x0, uc["opening_height"]))
         k = uc["recommended_connector_keepout"]   # centred on the opening unless placed
         c = (k.get("center_x", c[0]), -k["center_z_from_front"] if "center_z_from_front" in k else c[1])
-        add("connector keepout", near("bottom"), rounded_rect(c, k["width"], k["height"], k["corner_radius"]))
+        add("connector keepout" + (", drawn height" if "drawn_height" in k else ""), near("bottom"),
+            rounded_rect(c, k["width"], k.get("drawn_height", k["height"]), k["corner_radius"]))   # drawn_height, where given: as the sheet draws it
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))

@@ -2835,7 +2835,8 @@
    "proud": {
     "glass": 1.68
    },
-   "note": "same body as 17e"
+   "note": "same body as 17e",
+   "detail": "16e.json"
   },
   "16-pro": {
    "body": {
