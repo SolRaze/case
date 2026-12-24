@@ -322,6 +322,21 @@ VIEWS = {
         "back magsafe": ((669.871, 317.71), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
         "left antenna": ((307.1, 317.71), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
         "back keepouts": ((213.19, 380.71), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3)},
+    "pdf/iphone-14-pro.pdf": {
+        "front": ((340.277, 423.1), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
+        "back": ((753.656, 423.1), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
+        "left": ((153.062, 423.1), (1.3829, 0.0), (0.0, 1.3829), "left side", 1),
+        "right": ((592.214, 423.1), (-1.3829, 0.0), (0.0, 1.3829), "right side", 1),
+        "bottom": ((308.991, 93.328), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((563.72, 612.35), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((554.741, 125.639), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((937.211, 593.533), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((0.73, 647.374), (6.9105, 0.0), (0.0, 6.9105), "detail E", 2),
+        "back antenna": ((426.787, 295.86), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
+        "back magsafe": ((681.959, 295.86), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 magsafe view", 2),
+        "left antenna": ((239.398, 295.86), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
+        "back keepouts": ((311.27, 439.374), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3),
+        "sensor detail": ((926.547, 311.403), (2.7656, 0.0), (0.0, 2.7656), "detail F", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -364,7 +379,7 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
            "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"},
            "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"},
-           "pdf/iphone-14-plus.pdf": {"connector keepout"}}
+           "pdf/iphone-14-plus.pdf": {"connector keepout"}, "pdf/iphone-14-pro.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -413,6 +428,22 @@ def rounded_box(xs, ys, radii):
                           (x1 - br, y0 + br, br, 0.0), (x0 + bl, y0 + bl, bl, -math.pi / 2)):
         pts += [(cx + r * math.cos(a), cy + r * math.sin(a))
                 for a in np.linspace(a0, a0 - math.pi / 2, max(2, int(math.pi / 2 * r / STEP) + 1))]
+    return pts
+
+
+def flat_box(xs, ys, radii, flats):
+    """Box over xs by ys, its corners top left first and on clockwise; a corner with a flat
+    is two 45 degree arcs of its radius joined by a straight of that length."""
+    (x0, x1), (y0, y1) = sorted(xs), sorted(ys)
+    pts = []
+    for (ox, oy), rot, r, f in zip(((x0, y1), (x1, y1), (x1, y0), (x0, y0)), (2, 1, 0, 3), radii, flats):
+        e = r + f / math.sqrt(2)   # the bottom right corner, inside to -x and +y; turned for the others
+        n = max(2, int(math.pi / 4 * r / STEP) + 1)
+        loc = ([(-r + r * math.cos(a), e + r * math.sin(a)) for a in np.linspace(0, -math.pi / 4, n)]
+               + [(-e + r * math.cos(a), r + r * math.sin(a)) for a in np.linspace(-math.pi / 4, -math.pi / 2, n)])
+        for _ in range(rot):
+            loc = [(-v, u) for u, v in loc]
+        pts += [(ox + u, oy + v) for u, v in loc]
     return pts
 
 
@@ -539,6 +570,13 @@ def iphone(s, views):
         f = fs.get(key, {})
         if "at_surface_view" in f:   # the sensor's cone at the surface, drawn in the given view
             add(f"{key.replace('als', 'ALS')} at the surface", f["at_surface_view"], circle(f["center"], f["at_surface"]))
+    di = s.get("display", {}).get("dynamic_island")
+    if isinstance(di, dict) and "view" in di:   # the cutout in the active area, a stadium, in the given view
+        add("dynamic island, as a stadium", di["view"], obround(tuple(di["center"]), di["width"], di["height"]))
+    pr = fs.get("proximity_sensor", {})
+    if "end_circles" in pr:   # two round ends of their own sizes joined by tangents
+        hull = unary_union([Point(x, y).buffer(r, 64) for x, y, r in pr["end_circles"]]).convex_hull
+        add("proximity keepout, round both ends", near("front"), path(list(hull.exterior.coords)[:-1], closed=True))
     fk = fs.get("front_camera_keepout", {})
     if "height" in fk and "corner_radius" in fk:
         add("front camera keepout", near("front"), rounded_rect(fk["center"], fk["width"], fk["height"], fk["corner_radius"]))
@@ -603,7 +641,12 @@ def iphone(s, views):
         if key in rc:   # drawn_diameter, drawn_x_back and view, where given: the circle the sheet draws, and where
             f = rc[key]
             c = (f["drawn_x_back"], f["center"][1]) if "drawn_x_back" in f else xb(f["center"])
-            if "length" in f:   # a slot: length across, width down the product; with axis y, length down the product
+            if "outline" in f:   # [x_back, y] points traced off the drawing, where the drawn outline is no simple shape
+                add(key.replace("_", " ") + ", traced outline", f.get("view", near("back")), path([tuple(q) for q in f["outline"]], closed=True))
+            elif "length" in f and "corner_radius" in f:   # a rounded rectangle: length across unless axis y
+                add(key.replace("_", " "), f.get("view", near("back")),
+                    rounded_rect(c, f["length"], f["width"], f["corner_radius"], vertical=f.get("axis") == "y"))
+            elif "length" in f:   # a slot: length across, width down the product; with axis y, length down the product
                 add(key.replace("_", " ") + ", as a stadium", f.get("view", near("back")),
                     obround(c, f["length"], f["width"], vertical=f.get("axis") == "y"))
             else:
@@ -664,6 +707,12 @@ def iphone(s, views):
         if "edges" in k:   # [x_back, y] end pairs: the straight runs the sheet draws, in the given back view
             add(f"rear glass {k['name'].replace('_', ' ')} straight edges", part("back", k.get("view", "keepouts")),
                 [p for a, b in k["edges"] for p in line(tuple(a), tuple(b))])
+            continue
+        if "corner_flats" in k:   # a corner with a flat: two 45 degree arcs of its radius joined by a straight of that length
+            (cx, cy), w2, h2 = (k["x_back"], k["center"][1]), k["width"] / 2, k["height"] / 2
+            add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
+                path(flat_box((cx - w2, cx + w2), (cy - h2, cy + h2), k.get("corner_radii") or [k["corner_radius"]] * 4, k["corner_flats"]),
+                     closed=True))
             continue
         add(f"rear glass {k['name'].replace('_', ' ')}", part("back", "keepouts"),
             rounded_rect((k["x_back"], k["center"][1]), k["width"], k["height"], k["corner_radius"]))
