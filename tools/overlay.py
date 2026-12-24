@@ -366,6 +366,21 @@ VIEWS = {
         "left antenna": ((306.786, 317.028), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
         "back keepouts": ((318.18, 535.45), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3),
         "sensor detail": ((901.936, 304.809), (2.7656, 0.0), (0.0, 2.7656), "detail F", 2)},
+    "pdf/iphone-16.pdf": {
+        "front": ((245.856, 509.841), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
+        "back": ((647.128, 509.841), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
+        "left": ((153.695, 509.841), (2.0742, 0.0), (0.0, 2.0742), "left side", 1),
+        "right": ((567.495, 509.841), (-2.0742, 0.0), (0.0, 2.0742), "right side", 1),
+        "bottom": ((282.637, 84.244), (2.0742, 0.0), (0.0, 2.0742), "bottom view", 1),
+        "front corner": ((568.924, 665.41), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((541.36, 97.219), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((895.029, 674.732), (4.1484, 0.0), (0.0, 4.1484), "detail D", 1),
+        "front detail": ((540.221, 419.897), (6.9143, 0.0), (0.0, 6.9143), "detail O", 3),
+        "back antenna": ((85.544, 645.77), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 antenna view", 4),
+        "back magsafe": ((471.807, 645.79), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 magsafe view", 4),
+        "back keepouts": ((851.18, 645.79), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 keepout view", 4),
+        "control typical": ((544.806, 1234.212), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, typical keepout", 2),
+        "control thin": ((544.806, 869.172), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, thin-case keepout", 2)},
     "pdf/iphone-14-plus.pdf": {
         "front": ((371.816, 481.318), (1.3829, 0.0), (0.0, 1.3829), "front view", 1),
         "back": ((762.926, 481.318), (1.3829, 0.0), (0.0, 1.3829), "back view", 1),
@@ -656,7 +671,8 @@ def iphone(s, views):
         add("proximity keepout, round both ends", near("front"), path(list(hull.exterior.coords)[:-1], closed=True))
     fk = fs.get("front_camera_keepout", {})
     if "height" in fk and "corner_radius" in fk:
-        add("front camera keepout", near("front"), rounded_rect(fk["center"], fk["width"], fk["height"], fk["corner_radius"]))
+        add("front camera keepout", near("front"), rounded_rect(fk["center"], fk.get("drawn_width", fk["width"]), fk["height"],   # drawn_width and
+                                                               fk.get("drawn_corner_radius", fk["corner_radius"])))   # drawn_corner_radius, where given: as the sheet draws it
     fo = fs.get("front_sensor", {})
     if "center_y" in fo:
         add("front sensor", near("front"), circle((fo["center_x"], fo["center_y"]), 2 * fo["radius"]))
@@ -685,7 +701,12 @@ def iphone(s, views):
         pl = rc.get(key)
         if isinstance(pl, dict) and "x_back" in pl:
             (x0, x1), (y0, y1) = sorted(pl["x_back"]), sorted(pl["y"])
-            if "corner_extent" in pl:   # the straight run of each side, corner_extent clear of each corner
+            if "outline" in pl:   # [x_back, y] points traced off the drawing, where the drawn outline is no simple shape
+                add(f"camera {key.replace('_', ' ')}, traced outline", near("back"), path([tuple(q) for q in pl["outline"]], closed=True))
+            elif pl.get("shape") == "pill":   # a stadium, its round ends top and bottom
+                add(f"camera {key.replace('_', ' ')}, as a stadium", near("back"),
+                    obround(((x0 + x1) / 2, (y0 + y1) / 2), y1 - y0, x1 - x0, vertical=True))
+            elif "corner_extent" in pl:   # the straight run of each side, corner_extent clear of each corner
                 add(f"camera {key.replace('_', ' ')}, straight sides", near("back"), rect_sides(x0, x1, y0, y1, pl["corner_extent"]))
             else:   # the middle third of each side
                 add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
@@ -920,6 +941,15 @@ def iphone(s, views):
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))
                 + line((cs["centre_z"] - w / 2, y + h), (cs["centre_z"] - w / 2, y - h)), "contour sides")
+    cc = s.get("camera_control") or {}
+    if "center_zy" in cc:   # its keepouts, in the side views of their own: z across, y down the product
+        c, tk, th = tuple(cc["center_zy"]), cc.get("typical_keepout", {}), cc.get("thin_case_keepout", {})
+        if "view" in tk:
+            add("camera control typical keepout", tk["view"], rounded_rect(c, tk["length"], tk["width"], tk["corner_radius"], vertical=True))
+        if "view" in th:
+            for part_ in ("outer", "inner"):
+                add(f"camera control thin-case keepout, {part_}, as a stadium", th["view"],
+                    obround(c, th[part_]["length"], th[part_]["width"], vertical=True))
     st = s.get("sim_tray")
     if st:   # depth, where not given: the midplane; drawn_y, where given, is the drawn tray's ends
         y0, y1 = st.get("drawn_y", (st["center_y"] + st["length"] / 2, st["center_y"] - st["length"] / 2))
