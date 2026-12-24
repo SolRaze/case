@@ -61,30 +61,34 @@
       "dimensioned_points": [
         [
           0.0,
-          -13.75
+          -19.23
         ],
         [
           0.04,
-          -8.36
+          -13.75
         ],
         [
           0.89,
-          -3.74
+          -8.36
         ],
         [
           3.74,
-          -0.89
+          -3.74
         ],
         [
           8.36,
-          -0.04
+          -0.89
         ],
         [
           13.75,
-          -0.0
+          -0.04
+        ],
+        [
+          19.22,
+          0.0
         ]
       ],
-      "dimensioned_points_note": "the table is symmetric about the diagonal; points paired smallest x with largest y",
+      "dimensioned_points_note": "detail A draws seven crosses; the printed 0.04 to 13.75 pair up across the diagonal as on the crosses, main had them shifted by one point; the two end points have only the 0.00 datum printed, their other coordinate (19.23 down, 19.22 across) read off the drawn crosses",
       "polyline": null,
       "applies_to": "all four corners, mirrored"
     },
@@ -108,8 +112,12 @@
         38.79,
         -7.71
       ],
-      "center_note": "y as printed from the top edge to the island centre line"
-    }
+      "center_note": "y as printed from the top edge to the island centre line",
+      "view": "front",
+      "view_note": "detail A draws no island on this sheet; the front view does"
+    },
+    "drawn_corner_extent": 16.87,
+    "drawn_corner_note": "the front view draws the active area's sides straight from 19.23 to 58.35 across and 19.23 to 143.80 down: its corners run 16.87 along each side"
   },
   "buttons": [
     {
@@ -150,18 +158,21 @@
       "center_y": -111.62,
       "length": 17.1,
       "length_source": "2X 8.55",
-      "protrusion": 0.0
+      "protrusion": 0.0,
+      "width_across_thickness": 3.03
     }
   ],
   "button_cross_section": {
-    "width_across_thickness": {
+    "width_across_thickness": 2.66,
+    "centre_from_front_glass": 4.12,
+    "centre_z": -4.12,
+    "source": "3X 2.66 / 4X 4.12 on the left view, 2.66 / 3.03 / 2X 4.12 on the right view",
+    "widths": {
       "left_buttons": 2.66,
       "side_power": 2.66,
       "camera_control": 3.03
     },
-    "centre_from_front_glass": 4.12,
-    "centre_z": -4.12,
-    "source": "3X 2.66 / 4X 4.12 on the left view, 2.66 / 3.03 / 2X 4.12 on the right view"
+    "widths_note": "2.66 for the left buttons and the side button, 3.03 for camera control; each button carries its own where it differs"
   },
   "sim_tray": {
     "side": "left",
@@ -170,7 +181,10 @@
     "length_source": "2X 8.17",
     "width": 2.76,
     "centre_from_front_glass": 4.12,
-    "protrusion": 0.0
+    "protrusion": 0.0,
+    "centre_z": -4.12,
+    "drawn_joined_to_leader": true,
+    "drawn_note": "the leader arrow touches the tray's outline"
   },
   "camera_control": {
     "label": "sheet 2 detail E, sections H-H, I-I, J-J, K-K, G-G",
@@ -181,7 +195,8 @@
       "corner_radius": 2.2,
       "corner_radius_count": 4,
       "measured_at": "surface",
-      "angle_all_around": 55
+      "angle_all_around": 55,
+      "view": "control typical"
     },
     "thin_case_keepout": {
       "outer": {
@@ -199,19 +214,28 @@
         0.4,
         0.0
       ],
-      "note": "ends are full radii, 2X diameter 6.32 and 3.40"
+      "note": "ends are full radii, 2X diameter 6.32 and 3.40",
+      "view": "control thin"
     },
     "chamfer": {
       "width_all_around": 0.18,
       "angle_all_around": 16,
       "depth_all_around": 0.63
     },
-    "rule": "avoid narrow edges or acute angles in order to preserve tactile feel at this edge"
+    "rule": "avoid narrow edges or acute angles in order to preserve tactile feel at this edge",
+    "center_zy": [
+      -4.12,
+      -111.62
+    ],
+    "center_note": "on the camera control button: 4.12 from the front glass and -111.62 down the product, as printed on the right view"
   },
   "bottom_edge": {
     "usb_c": {
-      "opening_x": null,
-      "opening_width": null,
+      "opening_x": [
+        33.94,
+        43.65
+      ],
+      "opening_width": 9.71,
       "centered_on_width": true,
       "recommended_connector_keepout": {
         "width": 12.45,
@@ -222,7 +246,11 @@
         "center_x": 38.79,
         "center_z_from_front": 4.12,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_x_note": "main had none: no opening width printed on this sheet, the outline drawn 33.94 to 43.65",
+      "opening_height": 3.85,
+      "opening_centre_z": -4.12,
+      "opening_height_note": "no opening height printed: the opening's outer outline drawn 3.85 high in detail C, its ends R1.92; the printed 3.14 is the keepout's inner height"
     },
     "screws": {
       "diameter": 1.5,
@@ -238,12 +266,22 @@
       "count": 10,
       "left_group": {
         "x_span": [
+          19.435,
+          27.555
+        ],
+        "count": 4,
+        "outer_centres": [
           20.11,
           26.88
         ]
       },
       "right_group": {
         "x_span": [
+          50.025,
+          62.645
+        ],
+        "count": 6,
+        "outer_centres": [
           50.7,
           61.97
         ]
@@ -261,7 +299,10 @@
         57.46,
         59.72,
         61.97
-      ]
+      ],
+      "centre_z": -4.12,
+      "group_count_note": "4 and 6 counted off the bottom view and detail C",
+      "x_span_note": "20.11, 26.88, 50.70 and 61.97 dimension the outer holes' centres in the bottom view, as detail C draws them; x_span is to the outer holes' edges, half of 1.35 out from those centres"
     }
   },
   "top_edge": {
@@ -335,15 +376,6 @@
       "diameter": 6.92,
       "x_back": 32.16,
       "x_front": 45.42
-    },
-    "sensor": {
-      "center": [
-        39.44,
-        null
-      ],
-      "diameter": null,
-      "x_back": 38.14,
-      "x_front": 39.44
     },
     "plateau": {
       "x_back": [
@@ -421,6 +453,16 @@
         }
       },
       "source": "sheet 3 detail P, sections G-G, M-M, J-J"
+    },
+    "rear_sensor": {
+      "center": [
+        45.42,
+        -38.14
+      ],
+      "diameter": 15.73,
+      "x_back": 32.16,
+      "view": "sensor detail",
+      "note": "detail P: the rear sensor keepout contacting the plateau surface, Ø15.73 on -38.14 printed; its x not printed, drawn on x_back 32.16; main had 38.14, the y value, as its x"
     }
   },
   "front_sensors": {
@@ -446,7 +488,16 @@
       "cone_angle": 30,
       "cone_base_to_cover_glass": 0.97
     },
-    "receiver_keepout_width": 14.41
+    "receiver_keepout_width": 14.41,
+    "receiver_keepout": {
+      "width": 14.41,
+      "center_x": 38.79,
+      "top_y": -0.85,
+      "height": 0.75,
+      "bottom_corner_radius": 0.5,
+      "source": "detail O: 14.41 wide printed, drawn from the glass line at -0.85 down to -1.60",
+      "corner_note": "not printed: the bottom corners fitted to the drawn outline, R0.50"
+    }
   },
   "magsafe": {
     "center": [
@@ -470,7 +521,12 @@
         7
       ],
       "rule": "no magnetic or permeable material except MagSafe magnets",
-      "clip": "full width band from y -46.54 to y -115.44, then the R49.39 arc"
+      "clip": "full width band from y -46.54 to y -115.44, then the R49.39 arc",
+      "arc_center": [
+        38.79,
+        -84.87
+      ],
+      "arc_note": "R49.39 meeting the sides at the printed -115.44 puts its centre at -84.87, 3.11 below the inner zone's centre; the drawn arc fits it"
     }
   },
   "compass": {
@@ -483,7 +539,10 @@
     "notes": [
       5,
       7
-    ]
+    ],
+    "drawn_diameter": 4.8,
+    "view": "magsafe",
+    "drawn_note": "no diameter printed; the circle drawn 4.80 in the magsafe view"
   },
   "camera_keepout_region": {
     "rule": "no magnetic or permeable material, full product volume including side walls",
@@ -599,39 +658,51 @@
   "rear_glass_keepouts": [
     {
       "name": "keepout_1",
-      "x_back": [
+      "rule": "do not obstruct this area with metal or other conductive material (full product volume including sidewalls)",
+      "cone_angle": 80,
+      "measured_at": "glass surface",
+      "y_note": "main had the -9.57 and -10.47 tops swapped: the drawn outlines put -10.47 on keepout 1 and -9.57 on keepout 2",
+      "x_back_range": [
         59.08,
         68.03
       ],
-      "x": [
-        9.55,
-        18.5
-      ],
-      "y": [
-        -9.57,
+      "y_range": [
+        -10.47,
         -24.61
       ],
-      "rule": "do not obstruct this area with metal or other conductive material (full product volume including sidewalls)",
-      "cone_angle": 80,
-      "measured_at": "glass surface"
+      "x_back": 63.555,
+      "width": 8.95,
+      "height": 14.14,
+      "center": [
+        14.02,
+        -17.54
+      ],
+      "corner_radius": 1.76,
+      "corner_radius_note": "not printed: read off the drawn outline"
     },
     {
       "name": "keepout_2",
-      "x_back": [
+      "rule": "non-conductive material to be uniform in thickness",
+      "cone_angle": 120,
+      "measured_at": "glass surface",
+      "y_note": "main had the -9.57 and -10.47 tops swapped: the drawn outlines put -10.47 on keepout 1 and -9.57 on keepout 2",
+      "x_back_range": [
         52.02,
         61.06
       ],
-      "x": [
-        16.52,
-        25.56
-      ],
-      "y": [
-        -10.47,
+      "y_range": [
+        -9.57,
         -35.43
       ],
-      "rule": "non-conductive material to be uniform in thickness",
-      "cone_angle": 120,
-      "measured_at": "glass surface"
+      "x_back": 56.54,
+      "width": 9.04,
+      "height": 25.86,
+      "center": [
+        21.04,
+        -22.5
+      ],
+      "corner_radius": 2.7,
+      "corner_radius_note": "not printed: read off the drawn outline"
     }
   ],
   "rear_logo": {
@@ -685,10 +756,15 @@
   },
   "unverified": [
     "sheet 2 (camera control) values read off renders; they match the 17 sheet's detail E",
-    "rear glass keepout ranges assigned from the drawn outlines: which printed ordinate bounds which keepout is read by eye",
     "island centre printed -7.71 from the top edge, front camera keepout 7.79",
-    "USB-C opening edges not printed on this sheet; keepout centred on 38.79",
-    "detail A prints the corner to 13.75 only"
+    "rear glass keepout corner radii R1.76 and R2.70 read off the drawing, none printed",
+    "active area corners run 16.87 along each side as drawn",
+    "usb-c opening drawn 33.94 to 43.65 and 3.85 high, neither printed",
+    "rear sensor x not printed: drawn on x_back 32.16",
+    "compass drawn 4.80 in the magsafe view, no diameter printed",
+    "receiver keepout drawn from -0.85 to -1.60 with R0.50 bottom corners, only the 14.41 width printed",
+    "receiver notch drawn -0.95 to -1.40, only the 14.02 width printed",
+    "corner end points drawn 19.23 down and 19.22 across, only their 0.00 datum printed"
   ],
   "derivation": null,
   "frames": {
@@ -880,5 +956,17 @@
       "158.58"
     ]
   },
-  "verified": null
+  "verified": null,
+  "receiver_slot": {
+    "center": [
+      38.79,
+      -1.18
+    ],
+    "width": 14.02,
+    "height": 0.45,
+    "view": "front corner",
+    "face": "front glass",
+    "label": "PORTS: RECEIVER, FRONT MIC",
+    "source": "detail A: a notch in the glass line, 14.02 wide printed; drawn from -0.95 to -1.40, 0.45 high on a -1.18 centre line"
+  }
 }
