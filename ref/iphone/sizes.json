@@ -3251,7 +3251,8 @@
    "proud": {
     "plateau": 2.55,
     "glass_above_plateau": 1.88
-   }
+   },
+   "detail": "17-pro.json"
   },
   "17-pro-max": {
    "body": {

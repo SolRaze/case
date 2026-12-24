@@ -396,6 +396,21 @@ VIEWS = {
         "back keepouts": ((851.427, 648.52), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 keepout view", 4),
         "control typical": ((544.338, 1240.997), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, typical keepout", 2),
         "control thin": ((544.338, 875.96), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, thin-case keepout", 2)},
+    "pdf/iphone-17-pro.pdf": {
+        "front": ((304.426, 542.833), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
+        "back": ((733.494, 542.833), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
+        "left": ((173.388, 542.833), (2.0742, 0.0), (0.0, 2.0742), "left side", 1),
+        "right": ((635.434, 542.833), (-2.0742, 0.0), (0.0, 2.0742), "right side", 1),
+        "bottom": ((329.262, 110.487), (1.3829, 0.0), (0.0, 1.3829), "bottom view", 1),
+        "front corner": ((590.174, 662.975), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((525.993, 113.563), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((891.758, 687.767), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((514.4, 325.248), (6.9143, 0.0), (0.0, 6.9143), "detail M", 3),
+        "back antenna": ((58.501, 588.435), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 antenna view", 4),
+        "back magsafe": ((399.486, 588.435), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 magsafe view", 4),
+        "back keepouts": ((744.27, 588.435), (2.7656, 0.0), (0.0, 2.7656), "sheet 4 keepout view", 4),
+        "control typical": ((396.272, 1278.279), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, typical keepout", 2),
+        "control thin": ((391.662, 880.174), (-6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E, thin-case keepout", 2)},
     "pdf/iphone-16-plus.pdf": {
         "front": ((253.051, 523.579), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
         "back": ((677.818, 523.579), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
@@ -702,6 +717,10 @@ def iphone(s, views):
     if rs:
         cx = rs.get("center_x", rs.get("right_end_x", 0) - rs["width"] / 2)
         add("receiver slot", near("front"), obround((cx, rs["center_y"]), rs["width"], rs["height"]))
+    for key, owner in (("receiver_slot", s), ("receiver_keepout", fs)):   # outline, where given: [x, y] points traced off
+        tro = owner.get(key)                                              # the drawing, where its ends are no simple shape
+        if isinstance(tro, dict) and "outline" in tro and "view" in tro:
+            add(f"{key.replace('_', ' ')}, traced outline", tro["view"], path([tuple(q) for q in tro["outline"]]))
     tr = s.get("receiver_slot")
     if isinstance(tr, dict) and "center" in tr and "view" in tr and "bottom_corner_radius" in tr:   # flat on the glass line:
         (cx, cy), r = tr["center"], tr["bottom_corner_radius"]   # its sides and rounded bottom, clear of the fillets at the top
