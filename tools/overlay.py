@@ -337,6 +337,21 @@ VIEWS = {
         "left antenna": ((239.398, 295.86), (-1.3829, 0.0), (0.0, 1.3829), "sheet 2 side view", 2),
         "back keepouts": ((311.27, 439.374), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3),
         "sensor detail": ((926.547, 311.403), (2.7656, 0.0), (0.0, 2.7656), "detail F", 2)},
+    "pdf/iphone-14-pro-max.pdf": {
+        "front": ((372.156, 481.23), (1.38284, 0.0), (0.0, 1.38284), "front view", 1),
+        "back": ((763.266, 481.23), (1.38284, 0.0), (0.0, 1.38284), "back view", 1),
+        "left": ((173.675, 481.23), (1.38284, 0.0), (0.0, 1.38284), "left side", 1),
+        "right": ((637.299, 481.23), (-1.38284, 0.0), (0.0, 1.38284), "right side", 1),
+        "bottom": ((372.156, 123.91), (1.38284, 0.0), (0.0, 1.38284), "bottom view", 1),
+        "front corner": ((566.4, 668.15), (2.7656, 0.0), (0.0, 2.7656), "detail A", 1),
+        "bottom detail": ((550.237, 150.987), (2.7656, 0.0), (0.0, 2.7656), "detail C", 1),
+        "back detail": ((929.996, 652.819), (2.7656, 0.0), (0.0, 2.7656), "detail D", 1),
+        "front detail": ((-18.05, 665.32), (6.9105, 0.0), (0.0, 6.9105), "detail E", 2),
+        "back antenna": ((446.618, 317.617), (1.38284, 0.0), (0.0, 1.38284), "sheet 2 antenna view", 2),
+        "back magsafe": ((670.213, 317.617), (1.38284, 0.0), (0.0, 1.38284), "sheet 2 magsafe view", 2),
+        "left antenna": ((307.065, 317.617), (-1.38284, 0.0), (0.0, 1.38284), "sheet 2 side view", 2),
+        "back keepouts": ((309.23, 488.49), (6.9143, 0.0), (0.0, 6.9143), "detail K", 3),
+        "sensor detail": ((900.761, 305.985), (2.7656, 0.0), (0.0, 2.7656), "detail F", 2)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -379,7 +394,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
            "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"},
            "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"},
-           "pdf/iphone-14-plus.pdf": {"connector keepout"}, "pdf/iphone-14-pro.pdf": {"connector keepout"}}
+           "pdf/iphone-14-plus.pdf": {"connector keepout"}, "pdf/iphone-14-pro.pdf": {"connector keepout"},
+           "pdf/iphone-14-pro-max.pdf": {"connector keepout"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -552,7 +568,8 @@ def iphone(s, views):
     tr = s.get("receiver_slot")
     if isinstance(tr, dict) and "center" in tr and "view" in tr and "bottom_corner_radius" in tr:   # flat on the glass line:
         (cx, cy), r = tr["center"], tr["bottom_corner_radius"]   # its sides and rounded bottom, clear of the fillets at the top
-        box = rounded_box((cx - tr["width"] / 2, cx + tr["width"] / 2), (cy + tr["height"] / 2, cy - tr["height"] / 2), (0.0, 0.0, r, r))
+        tw = tr.get("drawn_width", tr["width"])   # drawn_width, where given: the slot drawn below the glass line
+        box = rounded_box((cx - tw / 2, cx + tw / 2), (cy + tr["height"] / 2, cy - tr["height"] / 2), (0.0, 0.0, r, r))
         add("receiver slot, sides and bottom", tr["view"],
             [p for p in path(box, closed=True) if p[1] < cy + tr["height"] / 2 - 0.3])
     elif isinstance(tr, dict) and "center" in tr and "view" in tr:   # drawn_width, where given: the slot the sheet draws

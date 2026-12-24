@@ -2202,7 +2202,7 @@
      "len": 11.8
     },
     "w": 3.26,
-    "c": 3.85
+    "c": 3.92
    },
    "right": {
     "side": {
@@ -2256,7 +2256,9 @@
    "proud": {
     "plateau": 1.85,
     "glass": 4.18
-   }
+   },
+   "note": "button centre 2X 3.92 printed on both side views; 3.85 is the SIM tray's",
+   "detail": "14-pro-max.json"
   },
   "15": {
    "body": {
