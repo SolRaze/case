@@ -300,6 +300,14 @@ VIEWS = {
         "back antenna": ((422.913, 365.416), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 antenna view", 2),
         "back magsafe": ((695.828, 365.416), (1.72864, 0.0), (0.0, 1.72864), "sheet 2 magsafe view", 2),
         "back keepouts": ((958.959, 362.462), (2.7658, 0.0), (0.0, 2.7658), "detail J", 2)},
+    "pdf/iphone-se-3rd-generation.pdf": {
+        "front": ((191.271, 259.327), (0.8797, 0.0), (0.0, 0.8797), "front view", 1),
+        "back": ((483.62, 259.327), (0.8797, 0.0), (0.0, 0.8797), "back view", 1),
+        "left": ((59.526, 259.261), (0.8797, 0.0), (0.0, 0.8797), "left side", 1),
+        "right": ((360.698, 259.327), (-0.8797, 0.0), (0.0, 0.8797), "right side", 1),
+        "bottom": ((191.271, 58.869), (0.8797, 0.0), (0.0, 0.8797), "bottom view", 1),
+        "bottom detail": ((350.111, 71.408), (1.7594, 0.0), (0.0, 1.7594), "detail F", 1),
+        "back detail": ((463.36, 435.015), (1.7594, 0.0), (0.0, 1.7594), "detail C", 1)},
     "pdf/iphone-14.pdf": {
         "front": ((340.228, 422.575), (1.38286, 0.0), (0.0, 1.38286), "front view", 1),
         "back": ((753.607, 422.575), (1.38286, 0.0), (0.0, 1.38286), "back view", 1),
@@ -340,7 +348,8 @@ HATCHED = {"pdf/iphone-x.pdf": {"connector keepout"}, "pdf/iphone-6-plus.pdf": {
            "pdf/iphone-12.pdf": {"connector keepout"}, "pdf/iphone-13.pdf": {"connector keepout"},
            "pdf/iphone-12-mini.pdf": {"connector keepout"}, "pdf/iphone-12-pro.pdf": {"connector keepout"},
            "pdf/iphone-12-pro-max.pdf": {"connector keepout"}, "pdf/iphone-13-mini.pdf": {"connector keepout"},
-           "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"}}
+           "pdf/iphone-13-pro.pdf": {"connector keepout"}, "pdf/iphone-13-pro-max.pdf": {"connector keepout"},
+           "pdf/iphone-se-3rd-generation.pdf": {"connector keepout", "camera keepout, round both ends"}}
 
 
 # ---- primitives, as point lists in a view's plane (mm)
@@ -763,7 +772,8 @@ def iphone(s, views):
                 add(f"{name} slot, as a stadium", bt["side"], obround(c, bt["length"], z0 - z1, vertical=True), "contour")
         elif "width_across_thickness" in cs:
             add(f"{name}, as a stadium", bt.get("view", bt["side"]),   # view, where given: another view of that side
-                obround((cs["centre_z"], y), bt["length"], bt.get("width_across_thickness", w), vertical=True), "contour")
+                obround((cs["centre_z"], y), bt.get("drawn_length", bt["length"]),   # drawn_length, where given: the outline the sheet draws
+                        bt.get("width_across_thickness", w), vertical=True), "contour")
         else:   # the width is the opening's, the length the button's: the opening's sides only
             h = bt["length"] / 2 - w / 2
             add(f"{name} opening sides", bt["side"], line((cs["centre_z"] + w / 2, y + h), (cs["centre_z"] + w / 2, y - h))

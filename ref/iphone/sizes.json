@@ -1184,9 +1184,8 @@
    "corner": {"x":[0.18,3.0,9.1,14.61],"y":[0.18,3.0,9.1,14.62]},
    "left": {
     "ring": {
-     "c": 17.56,
-     "len": 10.62,
-     "len_from": "volume buttons, the sheet leaves the switch undimensioned"
+     "c": 20.365,
+     "len": 5.61
     },
     "vol_up": {
      "c": 34.56,
@@ -1197,7 +1196,7 @@
      "len": 10.62
     },
     "w": 2.48,
-    "c": 3.55
+    "c": 3.655
    },
    "right": {
     "side": {
@@ -1205,7 +1204,7 @@
      "len": 10.62
     },
     "sim": {
-     "c": 52.72,
+     "c": 60.555,
      "len": 15.67
     }
    },
@@ -1232,7 +1231,8 @@
    "proud": {
     "turret": 0.87
    },
-   "note": "same sheet for SE 2nd and 3rd gen, Qi keep-clear dia 57.42 centred x 33.63, y 69.22 from bottom"
+   "note": "same sheet for SE 2nd and 3rd gen, Qi keep-clear dia 57.42 centred x 33.63, y 69.22 from bottom | ring slot 17.56 to its top end, 5.61 long | sim 52.72 to its top end, 15.67 long | button centre 3.55 printed from a witness line 0.105 inside the back face, drawn on the midplane",
+   "detail": "se-3.json"
   },
   "12-mini": {
    "body": {

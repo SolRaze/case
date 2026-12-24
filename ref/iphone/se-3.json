@@ -75,8 +75,190 @@
         ]
       ],
       "dimensioned_points_note": "x row 0.00 0.18 3.00 9.10 14.61, y column 0.00 0.18 3.00 9.10 14.62; paired smallest x with largest y",
-      "polyline": null,
-      "applies_to": "all four corners, mirrored"
+      "polyline": [
+        [
+          0.0,
+          -14.62
+        ],
+        [
+          0.0,
+          -13.505
+        ],
+        [
+          0.0,
+          -13.313
+        ],
+        [
+          0.0,
+          -13.121
+        ],
+        [
+          0.005,
+          -12.142
+        ],
+        [
+          0.032,
+          -11.142
+        ],
+        [
+          0.051,
+          -10.569
+        ],
+        [
+          0.09,
+          -9.998
+        ],
+        [
+          0.143,
+          -9.431
+        ],
+        [
+          0.216,
+          -8.867
+        ],
+        [
+          0.299,
+          -8.368
+        ],
+        [
+          0.399,
+          -7.87
+        ],
+        [
+          0.564,
+          -7.224
+        ],
+        [
+          0.766,
+          -6.59
+        ],
+        [
+          0.972,
+          -6.055
+        ],
+        [
+          1.207,
+          -5.533
+        ],
+        [
+          1.432,
+          -5.099
+        ],
+        [
+          1.678,
+          -4.677
+        ],
+        [
+          1.903,
+          -4.333
+        ],
+        [
+          2.141,
+          -3.999
+        ],
+        [
+          2.345,
+          -3.735
+        ],
+        [
+          2.56,
+          -3.479
+        ],
+        [
+          2.774,
+          -3.242
+        ],
+        [
+          2.996,
+          -3.011
+        ],
+        [
+          3.276,
+          -2.741
+        ],
+        [
+          3.567,
+          -2.483
+        ],
+        [
+          3.925,
+          -2.195
+        ],
+        [
+          4.297,
+          -1.925
+        ],
+        [
+          4.744,
+          -1.636
+        ],
+        [
+          5.207,
+          -1.372
+        ],
+        [
+          5.753,
+          -1.102
+        ],
+        [
+          6.317,
+          -0.865
+        ],
+        [
+          6.744,
+          -0.712
+        ],
+        [
+          7.179,
+          -0.576
+        ],
+        [
+          7.662,
+          -0.447
+        ],
+        [
+          8.149,
+          -0.339
+        ],
+        [
+          8.695,
+          -0.242
+        ],
+        [
+          9.242,
+          -0.164
+        ],
+        [
+          9.858,
+          -0.101
+        ],
+        [
+          10.476,
+          -0.056
+        ],
+        [
+          11.179,
+          -0.024
+        ],
+        [
+          11.882,
+          -0.008
+        ],
+        [
+          12.694,
+          0.003
+        ],
+        [
+          13.506,
+          -0.0
+        ],
+        [
+          14.61,
+          0.0
+        ]
+      ],
+      "applies_to": "all four corners, mirrored",
+      "polyline_note": "traced off the front view's outline, top-left corner, x from the side edge and y from the top; the drawn curve leaves the straight sides 13.51 from the corner, inside the printed 14.61 / 14.62 end points, which are kept as its ends"
     }
   },
   "glass": {
@@ -100,15 +282,18 @@
     "keepout_cone_angle": 100.0,
     "keepout_width": 14.6,
     "cone_to_coverglass": 12.46,
-    "note": 5
+    "note": 5,
+    "drawn_diameter": 10.7,
+    "drawn_note": "10.90 printed; the outer ring drawn 10.70"
   },
   "buttons": [
     {
       "name": "ring_silent_switch",
       "side": "left",
-      "center_y": -17.56,
-      "length": null,
-      "protrusion": 0.42
+      "center_y": -20.365,
+      "length": 5.61,
+      "protrusion": 0.42,
+      "length_source": "17.56 to the slot's top end, 5.61 slot"
     },
     {
       "name": "volume_up",
@@ -137,24 +322,39 @@
   ],
   "button_cross_section": {
     "width_across_thickness": 2.48,
-    "centre_from_front_glass": 3.55,
-    "centre_z": -3.55,
+    "centre_z": -3.655,
     "switch": {
-      "pocket_width": 2.24,
-      "centre_from_front": 4.21,
-      "slot_callout": 5.61
+      "slot_callout": 5.61,
+      "slot_from_back_line": [
+        2.24,
+        4.21
+      ],
+      "slot_z_from_face": [
+        2.995,
+        4.965
+      ],
+      "slot_z_note": "2.24 and 4.21 printed from the back witness line, 0.105 inside the back face, as the extension lines show",
+      "slot_z_drawn": [
+        2.67,
+        4.678
+      ],
+      "slot_corner_radius": 0.6,
+      "slot_drawn_note": "the slot drawn from 2.67 to 4.68 from the front, 0.3 nearer the front than the printed 2.24 and 4.21 put it; corners R0.60 fitted"
     },
     "right_side": {
       "width": 2.48,
       "sim_width": 2.41,
       "centre": 3.66
-    }
+    },
+    "centre_from_back_line": 3.55,
+    "back_line_note": "the side views measure 2X 3.55, 2.24 and 4.21 from a witness line drawn 0.105 inside the back face; 3.55 from it puts the buttons on the midplane, where they are drawn"
   },
   "sim_tray": {
     "side": "right",
-    "center_y": -52.72,
+    "center_y": -60.555,
     "length": 15.67,
-    "width": 2.3
+    "width": 2.3,
+    "length_source": "52.72 to the tray's top end, 15.67 long"
   },
   "bottom_edge": {
     "frame": "x from the left edge, bottom view",
@@ -173,21 +373,29 @@
     "ports": {
       "diameter": 1.45,
       "left_group": {
+        "count": 6,
         "x_span": [
           10.26,
-          22.26
-        ]
+          22.98
+        ],
+        "label": "five speaker holes and bottom mic 1, the mic at 22.26"
       },
-      "bottom_mic_1_x": 22.98,
-      "bottom_mic_2_x": 44.29,
+      "bottom_mic_1_x": 22.26,
+      "bottom_mic_2_x": 45.01,
       "speaker": {
         "count": 10,
-        "x_span": [
-          45.01,
-          57.01
-        ]
+        "note": "five holes in each group"
       },
-      "centre_z": -3.66
+      "centre_z": -3.66,
+      "right_group": {
+        "count": 6,
+        "x_span": [
+          44.29,
+          57.01
+        ],
+        "label": "bottom mic 2 at 45.01 and five speaker holes"
+      },
+      "x_span_note": "each group: six 1.45 holes on one pitch; 10.26 and 57.01 the outer holes' edges, 22.26 and 45.01 the mics' centres, 22.98 and 44.29 the mics' outer edges, as drawn"
     },
     "screws": {
       "diameter": 1.6,
@@ -208,9 +416,12 @@
         "corner_radius": 3.4,
         "inner_height": 2.95,
         "center_x": 33.63,
-        "center_z_from_front": 3.66,
+        "center_z_from_front": 3.655,
         "requirement": "mating connector keepout area flush to product surface required outward 14.0 mm"
-      }
+      },
+      "opening_height": 2.95,
+      "opening_centre_z": -3.655,
+      "opening_note": "detail F: 2.95 opening, keepout centre 3.655 from the front; the bottom view prints 3.66 for the ports"
     }
   },
   "top_edge": {
@@ -283,11 +494,20 @@
       "x_back": 22.84
     },
     "turret": {
-      "outer_diameter": 12.14,
-      "keepout_diameter": 9.7,
-      "keepout_length": 12.4,
       "keepout_height_above_housing": 1.4,
-      "turret_height": 0.87
+      "turret_height": 0.87,
+      "keepout_diameters": {
+        "camera_end": 12.14,
+        "flash_end": 9.7
+      },
+      "camera_end_x_back": [
+        10.44,
+        10.44
+      ],
+      "camera_end_center_y": -10.24,
+      "flash_end_x_back": 22.84,
+      "keepout_note": "detail C: the keepout at 1.4 above the housing is the hull of a 12.14 circle on the camera and a 9.70 circle on the flash, 12.40 apart; the turret drawn as a 9.70 circle round the camera",
+      "drawn_outer_diameter": 9.7
     },
     "keepout_cones": {
       "rear_camera_1": {
@@ -308,8 +528,11 @@
     "x_back": 51.43,
     "center": [
       15.84,
-      -10.24
-    ]
+      -18.52
+    ],
+    "drawn_diameter": 8.0,
+    "view": "",
+    "center_note": "x_back 51.43 printed; y -18.52 and the 8.00 circle read from the drawing, not printed"
   },
   "antenna_keepouts": {
     "rule": "do not obstruct with metal, full product volume",
@@ -319,7 +542,30 @@
         "y": [
           0.0,
           -15.4
-        ]
+        ],
+        "edges": [
+          [
+            [
+              0.5,
+              -15.4
+            ],
+            [
+              48.4,
+              -15.4
+            ]
+          ],
+          [
+            [
+              54.4,
+              -15.4
+            ],
+            [
+              66.77,
+              -15.4
+            ]
+          ]
+        ],
+        "edges_note": "the -15.40 edge in the back view, broken where the compass is drawn"
       },
       {
         "name": "bottom_band",
@@ -335,7 +581,8 @@
     "center_x": 33.63,
     "center_from_bottom": 69.22,
     "rule": "do not obstruct this area with metal or other conductive material",
-    "from_bottom_top_of_zone": 119.92
+    "from_bottom_top_of_zone": 119.92,
+    "center_y": -69.22
   },
   "design_notes": [
     {
@@ -388,6 +635,12 @@
   "unverified": [
     "no text layer | values read from renders",
     "front sensor x/y ordinates in detail A not assigned to sensors",
-    "bottom ordinate roles assigned by order"
+    "corner curve between the printed points traced off the drawing",
+    "compass y -18.52 and its 8.00 circle read from the drawing; only x_back 51.43 printed",
+    "turret drawn 9.70 round the camera, not labelled",
+    "home button drawn 10.70, against the printed 10.90",
+    "switch slot drawn 2.67 to 4.68 from the front, against 2.24 and 4.21 printed from the back witness line; corners R0.60 fitted",
+    "back witness line 0.105 inside the back face read from the drawing",
+    "SIM tray and side buttons drawn on the midplane"
   ]
 }
