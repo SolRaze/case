@@ -57,6 +57,7 @@ REACH = 15.0    # mm along an opening's sides, which may hold more than one butt
 GAP = 0.06      # mm, gaps a drawn contour may have and still close
 HATCH = 0.6     # mm, shortest drawn 45 degree line taken as hatching
 SAG = 0.05      # form units, the most a chord of a flattened curve may stand off the curve
+MARK = 5.58     # form units, the size of the 12-corner cross a sheet marks a dimensioned point with
 HATCH_ANGLE = {"pdf/iphone-5.pdf": 30, "pdf/iphone-5c.pdf": 30, "pdf/iphone-5s.pdf": 30}   # sheets hatched at another angle, degrees mod 90 in the form
 
 
@@ -465,6 +466,14 @@ VIEWS = {
         "front detail": ((-63.32, 663.015), (6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E", 2),
         "back antenna": ((294.673, 274.527), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
         "back magsafe": ((648.929, 274.214), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 camera and magsafe view", 2)},
+    "pdf/iphone-duo.pdf": {
+        "front": ((416.615, 521.73), (2.12461, 0.0), (0.0, 2.12461), "front view, folded", 1),
+        "bottom": ((282.315, 130.367), (2.12461, 0.0), (0.0, 2.12461), "bottom view, folded", 1),
+        "bottom detail": ((693.651, 124.774), (2.8329, 0.0), (0.0, 2.8329), "detail C", 1),
+        "front corner": ((542.93, 683.238), (2.8329, 0.0), (0.0, 2.8329), "detail A", 1),
+        "hinge corner": ((1035.36, 278.95), (14.1643, 0.0), (0.0, 14.1643), "detail AY", 1),
+        "back detail": ((898.436, 685.172), (2.8329, 0.0), (0.0, 2.8329), "detail D", 1),
+        "open": ((328.82, 347.879), (2.8329, 0.0), (0.0, 2.8329), "sheet 4 inner display, open", 4)},
     "pdf/iphone-air.pdf": {
         "front": ((652.917, 1161.45), (4.25197, 0.0), (0.0, 4.25197), "front view", 0),
         "back": ((1552.21, 1161.45), (4.25197, 0.0), (0.0, 4.25197), "back view", 0),
@@ -702,6 +711,8 @@ def iphone(s, views):
     """Features of an se-3.json-shaped phone file. Features near the sensors, the
     camera and the connector go in the sheet's enlarged view of that plane where it
     has one."""
+    if "states" in s:   # a hinged phone: bodies and states of its own
+        return duo(s, views)
     b, out, hide = s["body"], [], []
     W, L, T = b["width"], b["length"], b["thickness"]
     add = lambda name, view, pts, kind="line": out.append((name, view, pts, kind))
@@ -1126,6 +1137,84 @@ def iphone(s, views):
     return out, overall, hide
 
 
+def duo(s, views):
+    """Features of a hinged phone file (states and bodies, duo.json-shaped): the folded front,
+    bottom and back views, the corner details and the open inner display."""
+    out, hide = [], []
+    add = lambda name, view, pts, kind="line": out.append((name, view, pts, kind))
+    fo, op = s["states"]["folded"], s["states"]["open"]
+    W, L = fo.get("drawn_width", fo["width"]), fo.get("drawn_length", fo["length"])   # drawn sizes, where given: the outline the sheet draws
+    # folded outline: the hinge edge at x 0, the free corners off detail A set against the drawn free edge;
+    # the hinge corners are left out here and checked by their marks in detail AY
+    fc = [(fo["width"] - x, y) for x, y in s["free_corner"]["dimensioned_points"]][::-1]
+    arc = spline(fc)
+    ru, rv = max(u for u, _ in fc), min(v for _, v in fc)
+    hx, hy = s["hinge"]["corner"]["dimensioned_points"][-1][0], s["hinge"]["corner"]["dimensioned_points"][0][1]
+    ring = (line((hx, 0), (W - ru, 0)) + path([(W - u, v) for u, v in arc][::-1]) + line((W, rv), (W, -L - rv))
+            + path([(W - u, -L - v) for u, v in arc]) + line((W - ru, -L), (hx, -L)) + line((0, -L - hy), (0, hy)))
+    add("folded outline, hinge corners left out", "front", ring)
+    add("free corner points", s["free_corner"]["view"], [tuple(q) for q in s["free_corner"]["dimensioned_points"]], "marks")
+    add("hinge corner points", s["hinge"]["corner"]["view"], [tuple(q) for q in s["hinge"]["corner"]["dimensioned_points"]], "marks")
+    g, d = s["glass"], s["outer_display"]
+    m = g["housing_to_glass"]   # glass and display margins are measured from the free edge, the top and the bottom
+    add("glass sides", "front", rect_sides(W - m - g["width"], W - m, -m, -m - g["length"], 15))
+    m = d["housing_to_active_area"]
+    add("outer display active area sides", "front",
+        rect_sides(d["hinge_to_active_area"], d["hinge_to_active_area"] + d["active_area_width"], -m, -m - d["active_area_length"], 10))
+    m = d["housing_to_max_case_occlusion"]
+    add("max case occlusion sides", "front", rect_sides(d["hinge_to_max_case_occlusion"], W - m, -m, -L + m, 10))
+    fcam = s["front_camera"]
+    add("front camera", "front", circle(fcam["center"], fcam["diameter"]))
+
+    be = s["bottom_edge"]
+    p = be["ports"]
+    for gname in ("left_group", "right_group"):   # drawn_diameter, where given: the ring the sheet draws
+        for x in p[gname]["x"]:
+            add(f"ports, {gname.replace('_', ' ')}", "bottom", circle((x, p["centre_z"]), p[gname].get("drawn_diameter", p["diameter"])))
+    sc = be["screws"]
+    for z in sc["rows_z"]:
+        for x in sc["x"]:
+            add("screws", "bottom", circle((x, z), sc["diameter"]))
+    uc = be["usb_c"]
+    x0, x1 = uc["opening_x"]
+    add("usb-c opening, as a stadium", "bottom detail",
+        obround(((x0 + x1) / 2, uc["opening_centre_z"]), x1 - x0, uc.get("drawn_opening_height", 0)))
+    k = uc["recommended_connector_keepout"]
+    add("connector keepout, as a stadium, drawn size", "bottom detail",
+        obround(((x0 + x1) / 2, k.get("drawn_center_z", uc["opening_centre_z"])), k.get("drawn_width", k["width"]), k.get("drawn_height", k["height"])))
+    for c in [((x, z), sc["diameter"]) for z in sc["rows_z"] for x in sc["x"]]:   # screw heads are drawn over the keepout's hatching
+        hide.append(("bottom detail", c[0], c[1], "screws"))
+    h = fo.get("drawn_half_thickness", fo["half_thickness"])
+    f0, f1 = 10.0, W - 10.0
+    add("front and back faces", "bottom", line((f0, h), (f1, h)) + line((f0, -h), (f1, -h)))
+
+    rc = s["rear_camera"]
+    for f in rc["lenses"]:
+        add(f["name"].replace("_", " "), "back detail", circle(f["center_back"], f["diameter"]))
+    add("flash", "back detail", circle(rc["flash"]["center_back"], rc["flash"]["diameter"]))
+    mic = rc["rear_mic"]
+    add("rear mic, as a stadium", "back detail", obround(tuple(mic["center_back"]), mic["length"], mic["width"]))
+    il = rc["island"]
+    (a0, a1), (y0, y1) = il.get("drawn_straight_x_back", il["x_back"]), sorted(il["y"])
+    add("camera island, straight sides", "back detail", line((a0, y0), (a1, y0)) + line((a0, y1), (a1, y1)))
+    add("camera island end marks", "back detail", [(il["x_back"][1], rc["end_marks_drawn_y"]), (rc["island_outer_end_x_back"], rc["end_marks_drawn_y"])], "marks")
+
+    OW, OL = op.get("drawn_width", op["width"]), op.get("drawn_length", op["length"])
+    cx = s["hinge"]["centers_of_rotation"]["x"]   # the hinge where the halves meet, between the centres of rotation, left out
+    add("open outline, straight sides, hinge left out", "open",
+        [q for q in rect_sides(0, OW, 0, OL, 15) if not min(cx) < q[0] - OW / 2 < max(cx)])
+    di = s["inner_display"]
+    m = di.get("drawn_housing_to_active_area", di["housing_to_active_area"])
+    add("inner display active area sides", "open", rect_sides(m, OW - m, m, OL - m, 15))
+    add("inner front camera", "open", circle(di["front_camera"]["center"], di["front_camera"]["diameter"]))
+    overall = [("folded width", fo["width"], "front", "folded outline, hinge corners left out", 0),
+               ("folded length", fo["length"], "front", "folded outline, hinge corners left out", 1),
+               ("thickness of the two halves", 2 * fo["half_thickness"], "bottom", "front and back faces", 1),
+               ("open width", op["width"], "open", "open outline, straight sides, hinge left out", 0),
+               ("open length", op["length"], "open", "open outline, straight sides, hinge left out", 1)]
+    return out, overall, hide
+
+
 def airtag(s, views):
     b, out = s["body"], []
     D, H = b["diameter"], b["height"]
@@ -1280,6 +1369,31 @@ class Sheet:
         ring = max(getattr(inner, "geoms", [inner]), key=lambda g: g.area).exterior.segmentize(STEP)
         return np.asarray(ring.coords)
 
+    def mark_centres(self, view, pts):
+        """Centres, plane mm, of the point marks within the window of a feature: crosses drawn as
+        12-corner outlines of short axis lines (MARK long and wide in form units), found by their
+        short pieces alone, so lines the cross sits on do not join them."""
+        p = np.asarray(pts, float)
+        lo, hi = p.min(0) - WINDOW, p.max(0) + WINDOW
+        a, b = self.to_plane(view, self.a), self.to_plane(view, self.b)
+        d = self.b - self.a
+        ln = np.hypot(d[:, 0], d[:, 1])
+        k = np.flatnonzero((np.minimum(a, b) >= lo).all(1) & (np.maximum(a, b) <= hi).all(1)
+                           & (ln >= 0.3) & (ln <= 3.0) & ((abs(d[:, 0]) < 1e-3) | (abs(d[:, 1]) < 1e-3)))
+        if not len(k):
+            return np.zeros((0, 2))
+        segs = [("l", tuple(self.a[i]), tuple(self.b[i])) for i in k]
+        _, index = geom.components(segs)
+        group = np.array([index[geom._key(sg[1])] for sg in segs])
+        out = []
+        for g in np.unique(group):
+            m = k[group == g]
+            q = np.vstack([self.a[m], self.b[m]])
+            size = q.max(0) - q.min(0)
+            if len(m) >= 6 and (abs(size - MARK) < 0.25 * MARK).all():
+                out.append((q.min(0) + q.max(0)) / 2)
+        return self.to_plane(view, np.array(out)) if out else np.zeros((0, 2))
+
     def hatch_ends(self, view, pts):
         """Ends of the sheet's hatch lines (45 degrees unless set) within the window of a feature, plane mm."""
         p = np.asarray(pts, float)
@@ -1326,6 +1440,10 @@ class Sheet:
         p = np.asarray(pts, float)
         if kind in ("line", "points"):
             return self.deviation(view, p), p
+        if kind == "marks":   # each point to the centre of the cross the sheet marks it with
+            c = self.mark_centres(view, p)
+            d = np.hypot(*(p[:, None, :] - c[None, :, :]).transpose(2, 0, 1)).min(1) if len(c) else np.full(len(p), np.inf)
+            return np.where(d <= WINDOW, d, np.inf), p
         closed = np.vstack([p, p[:1]])
         if kind == "hatch":
             ends = self.hatch_ends(view, p)
@@ -1420,7 +1538,7 @@ def svg(sheet, view, feats, path_out):
     for _, v, p, kind in feats:
         if v != view:
             continue
-        if kind == "points":
+        if kind in ("points", "marks"):
             red += [f'<circle cx="{xy(c)[0]}" cy="{xy(c)[1]}" r="3"/>' for c in p]
         else:   # a gap wider than two samples starts a new polyline
             runs = [[p[0]]]

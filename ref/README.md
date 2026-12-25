@@ -61,6 +61,7 @@ iphone
 |---|---|---|---|
 | iPhone 18 Pro Max | [18-pro-max.json](iphone/18-pro-max.json) | 2026-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro-max.pdf |
 | iPhone 18 Pro | [18-pro.json](iphone/18-pro.json) | 2026-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-18-pro.pdf |
+| iPhone Duo | [duo.json](iphone/duo.json) | 2026-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf |
 | iPhone 17e | [17e.json](iphone/17e.json) | 2026-03-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17e.pdf |
 | iPhone 17 Pro Max | [17-pro-max.json](iphone/17-pro-max.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro-max.pdf |
 | iPhone 17 Pro | [17-pro.json](iphone/17-pro.json) | 2025-09-09 | https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-17-pro.pdf |

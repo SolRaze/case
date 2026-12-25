@@ -1,0 +1,408 @@
+{
+  "product": "iPhone Duo",
+  "source": {
+    "file": "pdf/iphone-duo.pdf",
+    "title": "iPhone Duo",
+    "publisher": "Apple Inc.",
+    "sheet_date": "2026-09-09",
+    "sheets": 7,
+    "extracted_by": "printed numbers from the pdf text; drawn sizes, view frames and point marks from the vector paths (tools/overlay.py frames)",
+    "extracted_on": "2026-12-25",
+    "url": "https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf"
+  },
+  "units": "mm",
+  "angle_units": "degrees",
+  "general_tolerance": null,
+  "general_tolerance_note": "the title block's tolerance field is empty; overlay checks at --limit 0.1",
+  "fits_phone_format": false,
+  "fits_phone_format_note": "two hinged halves with an open and a folded state; phone.py builds one rigid body",
+  "phone_py_needs": [
+    "a body per half (display half, camera half) and a state (folded, open), each with its own outline and faces",
+    "a hinge edge in place of one rounded side: straight along x 0, with the hinge corner profile (hinge.corner) at both ends",
+    "the fold path (hinge.fold_path) and the two centres of rotation, to place one half against the other at any angle",
+    "a case split in two shells joined at the hinge, or a folio, since one shell cannot follow the fold",
+    "sizes.json fields for both states; today it holds one width, length and thickness per phone"
+  ],
+  "frames": {
+    "front": "folded, outer display up: x right from the hinge exterior (0.00), y up from the top edge (0.00), negative into the product",
+    "bottom": "folded, bottom edge: x as front, z from the line where the halves meet, + toward the half drawn on top in the bottom view",
+    "back": "folded, back view: x_back right from the free edge as the back view draws it, y as front",
+    "open": "open, inner display up (sheet 4): x right from the left edge (0.00), y up from the bottom edge (0.00)",
+    "fold": "sheet 7: x across from the middle between the centres of rotation, y up from the 0.00 base line"
+  },
+  "states": {
+    "folded": {
+      "width": 84.1,
+      "length": 117.8,
+      "thickness": 11.3,
+      "thickness_note": "11.30 over the hinge (detail E, z +5.65 to -5.65); each half 5.48 (2X 5.48)",
+      "half_thickness": 5.48,
+      "drawn_width": 84.01,
+      "drawn_length": 117.7,
+      "drawn_half_thickness": 5.5,
+      "drawn_note": "the sheet draws the folded outline 84.01 x 117.70 (sheet 7 prints the 84.01); the glass, display and case margins are drawn from that outline"
+    },
+    "open": {
+      "width": 164.6,
+      "length": 117.8,
+      "drawn_width": 164.42,
+      "drawn_length": 117.7
+    }
+  },
+  "bodies": {
+    "display_half": {
+      "faces": [
+        "outer display, front when folded",
+        "one half of the inner display when open"
+      ],
+      "holds": [
+        "glass",
+        "outer_display",
+        "front_camera"
+      ],
+      "note": "the bottom view's upper half (usb-c, upper screws) is taken to be this half, reading the bottom view as third angle projection below the front view"
+    },
+    "camera_half": {
+      "faces": [
+        "back with the rear cameras, back when folded",
+        "the other half of the inner display when open"
+      ],
+      "holds": [
+        "rear_camera",
+        "bottom_edge.ports"
+      ]
+    }
+  },
+  "hinge": {
+    "edge_x": 0.0,
+    "knuckle_thickness": 11.3,
+    "corner": {
+      "view": "hinge corner",
+      "note": "detail AY, hinge corner profile; [x from the hinge exterior, y from the top edge], paired in printed order, each on a drawn mark; not convex (steps at x 1.80 and 1.82)",
+      "dimensioned_points": [
+        [
+          0.0,
+          -3.72
+        ],
+        [
+          0.01,
+          -2.82
+        ],
+        [
+          0.26,
+          -1.96
+        ],
+        [
+          0.92,
+          -1.36
+        ],
+        [
+          1.8,
+          -1.19
+        ],
+        [
+          1.82,
+          -0.67
+        ],
+        [
+          2.06,
+          -0.23
+        ],
+        [
+          2.52,
+          -0.02
+        ],
+        [
+          3.03,
+          0.0
+        ]
+      ]
+    },
+    "centers_of_rotation": {
+      "x": [
+        -2.02,
+        2.02
+      ],
+      "y": 3.45,
+      "note": "sheet 7, 2X 3.45 read as the height of both centres"
+    },
+    "fold_path": {
+      "note": "sheet 7: the free corner of each half at each opening angle, [angle, x, y] in the fold frame; the left half mirrors x",
+      "points": [
+        [
+          0,
+          82.21,
+          1.03
+        ],
+        [
+          10,
+          81.39,
+          14.94
+        ],
+        [
+          20,
+          78.18,
+          28.56
+        ],
+        [
+          30,
+          72.63,
+          41.48
+        ],
+        [
+          40,
+          64.89,
+          53.3
+        ],
+        [
+          50,
+          55.15,
+          63.64
+        ],
+        [
+          60,
+          43.69,
+          72.13
+        ],
+        [
+          70,
+          30.87,
+          78.49
+        ],
+        [
+          80,
+          17.77,
+          82.2
+        ],
+        [
+          90,
+          2.73,
+          84.01
+        ]
+      ]
+    }
+  },
+  "free_corner": {
+    "view": "front corner",
+    "note": "detail A, corner profile (all four corners); [x from the hinge exterior, y from the top edge], paired in printed order, each on a drawn mark",
+    "dimensioned_points": [
+      [
+        66.8,
+        0.0
+      ],
+      [
+        71.66,
+        -0.06
+      ],
+      [
+        76.42,
+        -1.0
+      ],
+      [
+        80.48,
+        -3.63
+      ],
+      [
+        83.1,
+        -7.68
+      ],
+      [
+        84.08,
+        -12.44
+      ],
+      [
+        84.1,
+        -17.31
+      ]
+    ],
+    "drawn_note": "the mark for 84.08 sits 0.04 inside it, at 84.04"
+  },
+  "glass": {
+    "width": 79.93,
+    "length": 115.04,
+    "housing_to_glass": 1.33
+  },
+  "outer_display": {
+    "active_area_width": 77.17,
+    "active_area_length": 112.28,
+    "hinge_to_active_area": 4.13,
+    "housing_to_active_area": 2.71,
+    "hinge_to_max_case_occlusion": 5.23,
+    "housing_to_max_case_occlusion": 3.06,
+    "hinge_to_flat_area": 4.16,
+    "housing_to_flat_area": 2.74
+  },
+  "front_camera": {
+    "center": [
+      73.39,
+      -10.62
+    ],
+    "diameter": 6.07
+  },
+  "buttons": {
+    "note": "printed on sheet 1, not overlaid: volume buttons on the top edge, side button and camera control on the free edge",
+    "volume_down": {
+      "x": [
+        33.47,
+        44.35
+      ],
+      "length": 10.88,
+      "proud": 0.45
+    },
+    "volume_up": {
+      "x": [
+        46.85,
+        57.73
+      ],
+      "length": 10.88,
+      "proud": 0.45
+    },
+    "side_button_proud": 0.45,
+    "camera_control_proud": 0.075
+  },
+  "bottom_edge": {
+    "ports": {
+      "diameter": 1.53,
+      "centre_z": -2.825,
+      "left_group": {
+        "x": [
+          17.78,
+          20.03,
+          22.29,
+          24.54
+        ],
+        "drawn_diameter": 1.4
+      },
+      "right_group": {
+        "x": [
+          60.85,
+          63.1,
+          65.36,
+          67.61
+        ],
+        "drawn_diameter": 1.3
+      },
+      "note": "8X 1.53 ports, among them the two bottom mics and three speaker ports"
+    },
+    "screws": {
+      "diameter": 1.5,
+      "x": [
+        35.35,
+        50.04
+      ],
+      "rows_z": [
+        2.67,
+        -2.825
+      ]
+    },
+    "usb_c": {
+      "opening_x": [
+        38.42,
+        46.99
+      ],
+      "opening_width": 8.59,
+      "opening_centre_z": 2.67,
+      "drawn_opening_height": 2.67,
+      "recommended_connector_keepout": {
+        "width": 12.45,
+        "height": 6.6,
+        "end_radius": 3.3,
+        "drawn_width": 12.35,
+        "drawn_height": 6.5,
+        "drawn_center_z": 2.77,
+        "mating_note": "mating connector keepout area flush to product surface required, outward 14.0"
+      }
+    },
+    "z_note": "2X 2.825 and 10X 2.670 printed; 2.67 is the upper row (usb-c and its screws), 2.825 the lower row, as drawn"
+  },
+  "rear_camera": {
+    "plateau_height": 3.64,
+    "glass_height": 5.72,
+    "lenses": [
+      {
+        "name": "rear_camera_1",
+        "center_back": [
+          15.25,
+          -15.25
+        ],
+        "diameter": 16.2
+      },
+      {
+        "name": "rear_camera_2",
+        "center_back": [
+          32.98,
+          -15.25
+        ],
+        "diameter": 16.2
+      }
+    ],
+    "flash": {
+      "center_back": [
+        49.58,
+        -19.7
+      ],
+      "diameter": 3.75
+    },
+    "rear_mic": {
+      "center_back": [
+        49.58,
+        -10.95
+      ],
+      "length": 3.32,
+      "width": 1.5
+    },
+    "island": {
+      "x_back": [
+        4.94,
+        60.56
+      ],
+      "y": [
+        -4.7,
+        -25.8
+      ],
+      "drawn_straight_x_back": [
+        21.52,
+        43.97
+      ],
+      "note": "inner outline round the cameras; its ends are no arcs of the half height"
+    },
+    "island_outer_end_x_back": 69.37,
+    "end_marks_drawn_y": -15.41
+  },
+  "inner_display": {
+    "housing_to_active_area": 3.45,
+    "drawn_housing_to_active_area": 3.33,
+    "front_camera": {
+      "center": [
+        115.8,
+        107.25
+      ],
+      "diameter": 4.32
+    }
+  },
+  "unverified": [
+    "states.folded.drawn_width",
+    "states.folded.drawn_length",
+    "states.folded.drawn_half_thickness",
+    "states.open.drawn_width",
+    "states.open.drawn_length",
+    "bottom_edge.ports.left_group.drawn_diameter",
+    "bottom_edge.ports.right_group.drawn_diameter",
+    "bottom_edge.usb_c.drawn_opening_height",
+    "bottom_edge.usb_c.recommended_connector_keepout.drawn_width",
+    "bottom_edge.usb_c.recommended_connector_keepout.drawn_height",
+    "bottom_edge.usb_c.recommended_connector_keepout.drawn_center_z",
+    "rear_camera.island.drawn_straight_x_back",
+    "rear_camera.end_marks_drawn_y",
+    "inner_display.drawn_housing_to_active_area",
+    "hinge.centers_of_rotation.y",
+    "bodies.display_half.note"
+  ],
+  "left_out": [
+    "sheet 1 side views and buttons: the button outlines join their leaders and the side views overlap both halves",
+    "detail E and detail B edge profile tables (hinge end and free end)",
+    "sheet 2 camera control and Touch ID keepouts, sheet 3 sensor and camera cones, sheet 4 ALS cones",
+    "sheet 5 antenna, MagSafe and Taptic Engine keepout zones, sheet 6 magnets, hall sensors and compass",
+    "sheet 7 fold path: stored as printed, not overlaid"
+  ]
+}
