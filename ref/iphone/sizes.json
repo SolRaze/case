@@ -3103,7 +3103,8 @@
   },
   "17e": {
    "spec": "17e.json",
-   "note": "full transcription there, same chassis as 14 and 16e"
+   "note": "full transcription there, same chassis as 14 and 16e",
+   "detail": "17e.json"
   },
   "air": {
    "body": {
