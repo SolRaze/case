@@ -3169,7 +3169,8 @@
    "proud": {
     "plateau": 3.03,
     "glass": 5.68
-   }
+   },
+   "detail": "air.json"
   },
   "17-pro": {
    "body": {

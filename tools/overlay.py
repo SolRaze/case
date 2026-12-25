@@ -465,6 +465,21 @@ VIEWS = {
         "front detail": ((-63.32, 663.015), (6.9143, 0.0), (0.0, 6.9143), "sheet 2 detail E", 2),
         "back antenna": ((294.673, 274.527), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 antenna view", 2),
         "back magsafe": ((648.929, 274.214), (1.3829, 0.0), (0.0, 1.3829), "sheet 2 camera and magsafe view", 2)},
+    "pdf/iphone-air.pdf": {
+        "front": ((652.917, 1161.45), (4.25197, 0.0), (0.0, 4.25197), "front view", 0),
+        "back": ((1552.21, 1161.45), (4.25197, 0.0), (0.0, 4.25197), "back view", 0),
+        "left": ((383.76, 1161.45), (4.25197, 0.0), (0.0, 4.25197), "left side", 0),
+        "right": ((1344.13, 1161.45), (-4.25197, 0.0), (0.0, 4.25197), "right side", 0),
+        "bottom": ((705.864, 257.667), (2.83465, 0.0), (0.0, 2.83465), "bottom view", 0),
+        "bottom detail": ((1105.1, 259.565), (5.66929, 0.0), (0.0, 5.66929), "detail C", 0),
+        "front corner": ((1236.64, 1412.11), (5.66929, 0.0), (0.0, 5.66929), "detail A", 0),
+        "back detail": ((1907.19, 1412.126), (5.66929, 0.0), (0.0, 5.66929), "detail D", 0),
+        "front detail": ((1069.17, 746.012), (14.1732, 0.0), (0.0, 14.1732), "sheet 3 detail M", 2),
+        "back antenna": ((276.227, 1348.04), (5.66929, 0.0), (0.0, 5.66929), "sheet 4 antenna view", 3),
+        "back magsafe": ((998.106, 1348.04), (5.66929, 0.0), (0.0, 5.66929), "sheet 4 magsafe view", 3),
+        "back keepouts": ((1709.84, 1348.04), (5.66929, 0.0), (0.0, 5.66929), "sheet 4 keepout view", 3),
+        "control typical": ((869.299, 2699.64), (-14.1732, 0.0), (0.0, 14.1732), "sheet 2 detail E, typical keepout", 1),
+        "control thin": ((869.299, 1916.075), (-14.1732, 0.0), (0.0, 14.1732), "sheet 2 detail E, thin-case keepout", 1)},
     "pdf/iphone-16-plus.pdf": {
         "front": ((253.051, 523.579), (2.0742, 0.0), (0.0, 2.0742), "front view", 1),
         "back": ((677.818, 523.579), (2.0742, 0.0), (0.0, 2.0742), "back view", 1),
@@ -1028,8 +1043,8 @@ def iphone(s, views):
         add("usb-c opening, as a stadium", near("bottom"), obround(c, x1 - x0, uc["opening_height"]))
         k = uc["recommended_connector_keepout"]   # centred on the opening unless placed
         c = (k.get("center_x", c[0]), -k["center_z_from_front"] if "center_z_from_front" in k else c[1])
-        add("connector keepout" + (", drawn height" if "drawn_height" in k else ""), near("bottom"),
-            rounded_rect(c, k["width"], k.get("drawn_height", k["height"]), k["corner_radius"]))   # drawn_height, where given: as the sheet draws it
+        add("connector keepout" + (", drawn size" if "drawn_width" in k else ", drawn height" if "drawn_height" in k else ""), near("bottom"),
+            rounded_rect(c, k.get("drawn_width", k["width"]), k.get("drawn_height", k["height"]), k["corner_radius"]))   # drawn_width and drawn_height, where given: as the sheet draws it
     if "audio_jack" in be:
         j = be["audio_jack"]
         add("audio jack", "bottom", circle((j["center_x"], -(T - j["center_from_back"])), j["diameter"]))
