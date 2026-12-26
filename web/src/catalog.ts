@@ -1,13 +1,14 @@
 import type { PhoneSpec } from './phone';
 
 /** models whose case is finished against a full drawing; the rest show greyed and do not open */
-export const READY = new Set(['17e', 'xs-max', 'xs', 'xr', 'x', '8', '7', '6s', '6s-plus', '6', '6-plus', '7-plus', '8-plus', '12', '13', '14']);
+export const READY = new Set(['6', '6-plus', '6s', '6s-plus', '7', '7-plus', '8', '8-plus', 'x', 'xr', 'xs', 'xs-max', '11', '11-pro', '11-pro-max', 'se-2-3', '12-mini', '12', '12-pro', '12-pro-max', '13-mini', '13', '13-pro', '13-pro-max', '14', '14-plus', '14-pro', '14-pro-max', '15', '15-plus', '15-pro', '15-pro-max', '16', '16-plus', '16e', '16-pro', '16-pro-max', '17', '17e', 'air', '17-pro', '17-pro-max', '18-pro', '18-pro-max']);
 
 /** launch month per model; se-2-3 takes the SE 3's */
 const RELEASED: Record<string, string> = {
   '6': '2014-09', '6-plus': '2014-09', '6s': '2015-09', '6s-plus': '2015-09',
   '7': '2016-09', '7-plus': '2016-09', '8': '2017-09', '8-plus': '2017-09', 'x': '2017-11',
   'xs': '2018-09', 'xs-max': '2018-09', 'xr': '2018-10',
+  '11': '2019-09', '11-pro': '2019-09', '11-pro-max': '2019-09',
   'se-2-3': '2022-03',
   '12': '2020-10', '12-pro': '2020-10', '12-mini': '2020-11', '12-pro-max': '2020-11',
   '13-mini': '2021-09', '13': '2021-09', '13-pro': '2021-09', '13-pro-max': '2021-09',
