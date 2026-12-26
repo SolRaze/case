@@ -173,7 +173,7 @@ def from_detail(s):
     out = {"protrusion": {b["name"]: b["protrusion"] for b in s.get("buttons", []) if b.get("protrusion") is not None}}
     corner = s.get("body", {}).get("corner", {}).get("polyline")
     if corner:   # the corner traced off the drawing, used in place of the spline through the printed points
-        out["corner"] = [tuple(q) for q in corner]
+        out["corner"] = [(max(x, 0.0), min(y, 0.0)) for x, y in corner]   # tracing noise past the phone's sides breaks the case solid
     bot = s.get("bottom_edge", {})
     port = bot.get("lightning") or bot.get("usb_c") or {}
     ko = port.get("recommended_connector_keepout", {})
@@ -186,7 +186,7 @@ def from_detail(s):
     if pz is not None and "left_group" in p:
         out["speakers"] = (p["diameter"], pz, [p["left_group"]["x_span"], p["right_group"]["x_span"]])
     rec = s.get("top_edge", {}).get("receiver_slot") or {}
-    if "z_from_front" in rec:
+    if rec.get("z_from_front"):
         out["receiver"] = (rec["width"], rec["z_from_front"])
     cones = s.get("rear_camera", {}).get("keepout_cones", {})
     if "base_diameter" in cones.get("rear_camera", {}):
