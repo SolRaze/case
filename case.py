@@ -115,7 +115,8 @@ PORT_OFFSET = 2.0      # speaker/mic opening past the port edge, thin case (ADG 
 PORT_LAND = 0.6        # straight wall at an opening's inner edge, 1.5 max (ADG 5.2.3.1)
 RECEIVER_CLEAR = 0.35  # round the receiver slot, which the rim notch leaves open forward
 CAM_INSET = 0.5        # camera opening edge in from the phone outline; plateaus start 1.04 in
-PLATEAU_R = 7.0        # plateau corner radius. ponytail: no sheet prints it, read off the 16 Pro
+NECK_FILLET = 4.0      # inside corners where a flash hole joins the camera opening
+CAM_GAP = 0.6          # camera opening edge out from the drawn plateau outline, even all round
                        # and 17 Pro renders; a sheet that dimensions it replaces this
 
 KEY_GAP = 0.2          # button top to the relieved wall face
@@ -688,9 +689,8 @@ def build(name="17e", style="case", **knobs):
         for x0, x1 in ((-5, LIP + 1), (W - LIP - 1, W + 5)):
             part -= loft([[(x, -u, z) for u, z in wall_cut(L)] for x in (x0, x1)])
 
-    # Rear camera: the opening hugs every lens and the plateau they stand on. A full-width
-    # plateau runs to CAM_INSET off the sides, as deep below the lowest feature as the lenses
-    # sit below the top edge.
+    # Rear camera: the opening follows the plateau's drawn outline CAM_GAP off, or with no
+    # plateau hugs the lenses. It stays CAM_INSET inside the phone's outline.
     feats = p["lenses"] + [f for f in [p["flash"]] if f] + p["others"]
     xs = [v for cx, _, d in feats for v in (cx - d / 2, cx + d / 2)]
     ys = [v for _, cy, d in feats for v in (cy - d / 2, cy + d / 2)]
@@ -719,17 +719,18 @@ def build(name="17e", style="case", **knobs):
             out.append((p["flash"][0], p["flash"][1], flash_r(z)))
         return out
 
-    if p["plateau"] == "full":
-        y0 = min(ys) + max(cy + d / 2 for _, cy, d in p["lenses"]) - FEATURE_MARGIN
-        opening = rounded(W - 2 * CAM_INSET, -2 * y0, PLATEAU_R + FEATURE_MARGIN, W / 2, 0)
-    else:
-        # Hull of every lens and the plateau they stand on.
-        pts = [q for cx, cy, d in p["lenses"] for q in circle(d / 2 + FEATURE_MARGIN, cx, cy)]
-        if p["plateau"]:
+    if p["plateau"]:
+        edge = p["plateau_edge"]
+        if p["plateau"] == "full":
+            # the phone's own outline down to the top lens row, the drawn lower edge below it
+            top = Polygon(ring) & box(-1, max(cy for _, cy, _ in p["lenses"]), W + 1, 1)
+            edge = list(edge) + list(top.exterior.coords)
+        elif not edge:   # a pill on the older sheets: round ends
             x0, x1, y0, y1 = p["plateau"]
-            pts += rounded(x1 - x0 + 2 * FEATURE_MARGIN, y1 - y0 + 2 * FEATURE_MARGIN, 4.0 + FEATURE_MARGIN,
-                           (x0 + x1) / 2, (y0 + y1) / 2)
-        opening = hull(pts)
+            edge = rounded(x1 - x0, y1 - y0, min(x1 - x0, y1 - y0) / 2, (x0 + x1) / 2, (y0 + y1) / 2)
+        opening = list(Polygon(hull(list(edge))).buffer(CAM_GAP, quad_segs=32).exterior.coords)[:-1]
+    else:
+        opening = hull([q for cx, cy, d in p["lenses"] for q in circle(d / 2 + FEATURE_MARGIN, cx, cy)])
     if BACK - p["lens_z"] < MIN_GAP:
         # the ring has to stand: open it out to the lens cones at its top, or they cut it away
         opening = Polygon(hull([q for lx, ly, _ in p["lenses"]
@@ -738,6 +739,8 @@ def build(name="17e", style="case", **knobs):
     # Flash and mic outside it get their own flush hole in the back.
     loose = [f for f in feats[len(p["lenses"]):] if not opening.contains(Point(f[:2]))]
     loose = Polygon(hull([q for cx, cy, d in loose for q in circle(d / 2 + FEATURE_MARGIN, cx, cy)])) if loose else None
+    if loose and p["plateau"] and loose.intersects(opening):   # a flash against the plateau (16, 17): one opening, its neck filleted
+        opening, loose = (opening | loose).buffer(NECK_FILLET).buffer(-NECK_FILLET), None
     opening = resample(opening)
 
     def through(pts, z):

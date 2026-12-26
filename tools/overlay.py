@@ -866,7 +866,11 @@ def iphone(s, views):
         if isinstance(pl, dict) and "x_back" in pl:
             (x0, x1), (y0, y1) = sorted(pl["x_back"]), sorted(pl["y"])
             if "outline" in pl:   # [x_back, y] points traced off the drawing, where the drawn outline is no simple shape
-                add(f"camera {key.replace('_', ' ')}, traced outline", near("back"), path([tuple(q) for q in pl["outline"]], closed=True))
+                pts = path([tuple(q) for q in pl["outline"]], closed=True)
+                if pl.get("outline_traced") == "far bottom corner":   # the others are its mirror: the phone's frame hides the near one
+                    pts = [q for q in pts if q[0] >= (x0 + x1) / 2 and q[1] <= (y0 + y1) / 2]
+                    add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
+                add(f"camera {key.replace('_', ' ')}, traced outline", pl.get("outline_view") or near("back"), pts)
             elif pl.get("shape") == "pill":   # a stadium, its round ends top and bottom
                 add(f"camera {key.replace('_', ' ')}, as a stadium", near("back"),
                     obround(((x0 + x1) / 2, (y0 + y1) / 2), y1 - y0, x1 - x0, vertical=True))
@@ -874,6 +878,8 @@ def iphone(s, views):
                 add(f"camera {key.replace('_', ' ')}, straight sides", near("back"), rect_sides(x0, x1, y0, y1, pl["corner_extent"]))
             else:   # the middle third of each side
                 add(f"camera {key.replace('_', ' ')}, middle of each side", near("back"), rect_sides(x0, x1, y0, y1, min(x1 - x0, y1 - y0) / 3))
+    if "plateau_lower_edge" in rc:   # a full-width plateau; its view where the detail cuts it off
+        add("camera plateau lower edge, traced", rc.get("plateau_lower_edge_view") or near("back"), path([tuple(q) for q in rc["plateau_lower_edge"]]))
     ko = rc.get("turret", {}).get("keepout_diameters")
     if isinstance(ko, dict) and rc.get("lenses"):   # the back view draws the keepout's camera end over other lines
         hide.append(("back", xb(rc["lenses"][0]["center"]), ko["camera_end"], "camera keepout, camera end"))

@@ -117,6 +117,7 @@ def from_spec(s):
         "flash": (*cam["flash"]["center"], cam["flash"]["diameter"]),
         "others": [(*cam["rear_mic"]["center"], cam["rear_mic"]["diameter"])],
         "plateau": None,
+        "plateau_edge": [],
         "edge": None,
         "lens_z": s["glass"]["back_glass_to_camera_glass"],
         "flash_z": 0.0,
@@ -188,7 +189,11 @@ def from_detail(s):
     rec = s.get("top_edge", {}).get("receiver_slot") or {}
     if rec.get("z_from_front"):
         out["receiver"] = (rec["width"], rec["z_from_front"])
-    cones = s.get("rear_camera", {}).get("keepout_cones", {})
+    cam = s.get("rear_camera", {})
+    edge = (cam.get("plateau") or {}).get("outline") or cam.get("plateau_lower_edge")
+    if edge:   # [x from the back's left edge, y]: the plateau closed, or a full-width one's lower edge side to side
+        out["plateau_edge"] = edge
+    cones = cam.get("keepout_cones", {})
     if "base_diameter" in cones.get("rear_camera", {}):
         out["lens_cone"] = (cones["rear_camera"]["angle"], cones["rear_camera"]["base_diameter"])
     f = cones.get("flash", {})
@@ -284,6 +289,7 @@ def from_sizes(e):
         "flash": flash,
         "others": others,
         "plateau": plateau,
+        "plateau_edge": [(W - x, y) for x, y in own.get("plateau_edge", [])],
         "lens_z": lens_z,
         "flash_z": proud.get("plateau", 0.0),
         "lens_cone": own.get("lens_cone", ref["lens_cone"]),

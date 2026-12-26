@@ -14,7 +14,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from phone import phone, phones, plan_outline  # noqa: E402
 
-FULL_MARGIN = 2.5  # mm a full-width plateau runs past its lowest lens; not on the sheets
+
+def hull(pts):
+    """Convex hull, counterclockwise (Andrew's monotone chain)."""
+    pts = sorted(set(pts))
+    half = []
+    for run in (pts, pts[::-1]):
+        out = []
+        for q in run:
+            while len(out) > 1 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1])
+                                    - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])) <= 0:
+                out.pop()
+            out.append(q)
+        half += out[:-1]
+    return half
 
 
 def clip_below(ring, y):
@@ -32,8 +45,13 @@ def clip_below(ring, y):
 
 def plateau(p, ring):
     """Camera plateau as a polygon, or a rectangle (x0, x1, y0, y1), or None."""
-    if p["plateau"] == "full":
-        return {"ring": clip_below(ring, min(y - d / 2 for _, y, d in p["lenses"]) - FULL_MARGIN)}
+    edge = [(round(x, 3), y) for x, y in p["plateau_edge"]]
+    if p["plateau"] == "full":   # the phone's outline down to the ends of the drawn lower edge
+        y = max(edge[0][1], edge[-1][1])
+        top = clip_below(ring, y)
+        return {"ring": hull(top + edge)}
+    if edge:
+        return {"ring": edge}
     if p["plateau"]:
         return {"rect": p["plateau"]}
     return None
