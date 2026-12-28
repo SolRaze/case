@@ -509,12 +509,24 @@ function infoTarget(it: Item): Target {
   const y = 0.5 - (row.top + row.bottom) / 2 / innerHeight;
   return { pos: ahead(x, y, D), scale: fill(0.3, D, it.h), opacity: 1, spin: false, sway: sway(true) };
 }
+/** the front page's grid: a portrait window wraps to two across, a landscape one keeps one row; cells and icons shrink to the window, so none is cut at its edge */
+const frontCols = () => (portrait() ? Math.min(2, fronts().length) : fronts().length);
+const PICKED = 1.12; // the picked front icon's size against the rest
+/** each front icon's own width at scale 1, in scene units; read before it is posed */
+const frontW = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).x);
 function frontTarget(i: number): Target {
   const shown = fronts();
   const k = Math.max(shown.indexOf(i), 0);
+  const cols = frontCols(), rows = Math.ceil(shown.length / cols);
+  const row = Math.floor(k / cols);
+  const across = Math.min(cols, shown.length - row * cols); // a short last row stands centred
+  const step = Math.min(portrait() ? 0.48 : 0.3, 0.92 / cols);
+  const size = (j: number) => fill((portrait() ? 0.26 : 0.36) * (theme.front[j].size ?? 1), D, front[j].h);
+  // 0.85 of a cell: the near edge of a leaning icon draws wider than its middle
+  const fits = Math.min(1, (0.85 * step * 2 * D * T * camera.aspect) / Math.max(...shown.map((j) => frontW[j] * size(j) * PICKED)));
   return {
-    pos: ahead((k - (shown.length - 1) / 2) * (portrait() ? 0.48 : 0.3), 0.02, D),
-    scale: fill((portrait() ? 0.26 : 0.36) * (theme.front[i].size ?? 1), D, front[i].h) * (k === fsel ? 1.12 : 1),
+    pos: ahead(((k % cols) - (across - 1) / 2) * step, 0.02 + ((rows - 1) / 2 - row) * 0.22, D),
+    scale: size(i) * fits * (k === fsel ? PICKED : 1),
     opacity: view === 'boot' && shown.includes(i) ? 1 : 0,
     spin: false,
   };
@@ -1814,8 +1826,9 @@ function move(dx: number, dy: number) {
   if (busy || flip) return;
   if (inTool()) return play.move(dx, dy);
   if (view === 'boot' && !menu) {
-    const n = clamp(fsel + dx, 0, fronts().length - 1);
-    if (n === fsel) return;
+    const n = clamp(fsel + dx + dy * frontCols(), 0, fronts().length - 1);
+    // ↑ ↓ work between rows only
+    if (n === fsel || (dy && Math.floor(n / frontCols()) === Math.floor(fsel / frontCols()))) return;
     fsel = n;
   } else if (view === 'models') {
     const n = msel + dx;
@@ -2169,7 +2182,8 @@ if (import.meta.env.DEV)
     },
   );
 
-addEventListener('resize', layout);
+// the lists show as many rows as the window fits, so a resize paints them again
+addEventListener('resize', () => (layout(), paint()));
 msel = models.indexOf(fit);
 layout();
 models.forEach((it, i) => it.pos.copy(gone(i).pos));

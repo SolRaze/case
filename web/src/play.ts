@@ -1027,7 +1027,8 @@ export function playground(d: Deps) {
     // an empty bed has nothing on it to frame, so it draws bigger
     // landscape's bed already spans its half, so it grows less; portrait's shelf needs the room
     fill += ((bench.pieces.length || up ? 1 : pt ? 1.3 : 1) - fill) * k;
-    pivot.scale.setScalar((pt ? (up ? 0.5 : 0.65) : 1) * zoom * fill);
+    // a near-square window's left half is narrower than the bed at full size
+    pivot.scale.setScalar((pt ? (up ? 0.5 : 0.65) : Math.min(1, d.camera.aspect / 1.35)) * zoom * fill);
     // the bed steps aside while a saved part is brought forward
     world.visible = !(mode === 'shelf' && card);
     if (aDown && t - aDown.t > HOLD_A) {

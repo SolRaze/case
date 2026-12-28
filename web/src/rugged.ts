@@ -362,11 +362,12 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
     pivot.position.copy(d.camera.position).add(new THREE.Vector3(pt ? 0 : -0.24 * h * d.camera.aspect, (pt ? 0.25 : 0.02) * h + rise * h, -DIST));
     pivot.rotation.set(orbit.tilt, orbit.yaw, 0);
     lift += ((open ? 1 : 0) - lift) * k;
-    // the case fills about half the view's height whatever its size
+    // the case fills about half the view's height whatever its size, less where the window is too narrow for it
     const step = built ? built.reach[0] + built.reach[1] + OPEN : 0;
     const across = built ? built.size[0] + lift * step : 150;
     const span = built ? Math.max(across, built.size[1], built.top) : 150;
-    pivot.scale.setScalar(((pt ? 0.28 : 0.5) * h * zoom) / (span * MM));
+    const narrow = Math.min(1, d.camera.aspect / (pt ? 0.45 : 1.45));
+    pivot.scale.setScalar(((pt ? 0.28 : 0.5) * h * narrow * zoom) / (span * MM));
     if (built) {
       // the lid turns over about its long side onto the bed beside the base, rising half its height on the way
       lid.rotation.y = lift * Math.PI;
