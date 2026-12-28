@@ -36,7 +36,8 @@ const ease = (k: number, dt: number) => 1 - Math.exp(-k * (still.matches ? FAST 
 const idle = () => (still.matches ? 0 : theme.spin);
 const phones = order(specs as unknown as PhoneSpec[]);
 const spec = (id: string) => phones.find((p) => p.id === id)!;
-const card = spec(theme.card);
+/** the open phone; the front page always has theme.card */
+let card = spec(theme.card);
 
 // scene: 1 unit = 100 mm
 const MM = 0.01;
@@ -184,7 +185,7 @@ function item(object: THREE.Object3D, materials: THREE.Material[], h: number): I
 look(theme.sheet ? 1 : 0, theme.sheet);
 const bodies = phones.map((p) => (READY.has(p.id) ? buildPhone(p, finish, 8) : buildLocked(p, 8)));
 const models = bodies.map((b, i) => item(b.object, b.materials, phones[i].L));
-const fit = models[phones.indexOf(card)];
+let fit = models[phones.indexOf(card)]; // the open phone's model
 
 // the open phone's case: full resolution and see-through, over a depth-only copy of the phone so the phone hides what is behind it
 const caseMat = new THREE.MeshStandardMaterial({
@@ -192,7 +193,7 @@ const caseMat = new THREE.MeshStandardMaterial({
 });
 const caseMesh = new THREE.Mesh(new THREE.BufferGeometry(), caseMat);
 const caseLine = sheetLook(caseMesh);
-const centre = new THREE.Vector3(card.W / 2, -card.L / 2, -card.T / 2);
+const centre = new THREE.Vector3();
 // edit's move: the part where it will go, drawn over the case, and the grid it snaps to
 // the ghost is lit and drawn once per pixel: its depth-only copy goes first, so its own far faces do not stack into blotches
 // and the phone hides what sinks into it; the case writes no depth, so the ghost shows through the case
@@ -210,24 +211,30 @@ const snapGrid = new THREE.LineSegments(
   new THREE.BufferGeometry(),
   new THREE.LineBasicMaterial({ color: C.pick, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false }),
 );
-{
-  const g = bodies[phones.indexOf(card)].frame;
-  // pushed back a hair: the case's inner skin lies on the phone and would otherwise z-fight it
-  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
-  for (const m of [...g.children] as THREE.Mesh[]) {
-    const d = new THREE.Mesh(m.geometry, depthOnly);
-    d.layers.set(1);
-    g.add(d);
-  }
-  caseMesh.layers.set(1);
-  g.add(caseMesh);
-  for (const o of [ghost, snapGrid]) {
-    o.layers.set(1);
-    o.visible = false;
-    o.renderOrder = 2;
-    g.add(o);
-  }
+// pushed back a hair: the case's inner skin lies on the phone and would otherwise z-fight it
+const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
+caseMesh.layers.set(1);
+for (const o of [ghost, snapGrid]) {
+  o.layers.set(1);
+  o.visible = false;
+  o.renderOrder = 2;
 }
+let mask: THREE.Mesh[] = [];
+/** hangs the case, the ghost and the grid on the open phone, over its depth-only copy */
+function mount() {
+  centre.set(card.W / 2, -card.L / 2, -card.T / 2);
+  for (const m of mask) m.removeFromParent();
+  const g = bodies[phones.indexOf(card)].frame;
+  mask = ([...g.children] as THREE.Mesh[])
+    .filter((m) => m !== caseMesh && m !== ghost && (m as THREE.Object3D) !== snapGrid)
+    .map((m) => {
+      const d = new THREE.Mesh(m.geometry, depthOnly);
+      d.layers.set(1);
+      return d;
+    });
+  g.add(...mask, caseMesh, ghost, snapGrid);
+}
+mount();
 
 // the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the shirt opens nothing yet
 const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt' || icon === 'rugged';
@@ -240,12 +247,12 @@ const front = theme.front.map((f) => {
 // the built styles and part sets; the parts of each set, read once; the starts edit offers in its first row
 let styles: string[] = [];
 const setParts = new Map<string, Part[]>();
-type Look = Pick<Template, 'style' | 'ops' | 'moves' | 'cut'>;
-const copyLook = (l: Look): Look => ({ style: l.style, ops: l.ops && { ...l.ops }, moves: l.moves && { ...l.moves } });
+type Look = Pick<Template, 'phone' | 'style' | 'ops' | 'moves' | 'cut'>;
+const copyLook = (l: Look): Look => ({ phone: l.phone, style: l.style, ops: l.ops && { ...l.ops }, moves: l.moves && { ...l.moves } });
 let starts: { name: string; look: Look }[] = [];
 /** finished designs kept out of the start row: A on it steps through them */
 let creations: typeof starts = [];
-let store = loadTemplates([]);
+let store = loadTemplates();
 
 /** solved cases by style and ops, shared by the ring, the phone, edit and print; oldest dropped past GEOS */
 const geos = new Map<string, Promise<THREE.BufferGeometry>>();
@@ -268,9 +275,9 @@ async function cutCase(ref: string) {
 }
 /** a design's case; lane 'edit' replaces the queued solve it overtakes, which then rejects and leaves the cache */
 function caseOf(t: Look, lane?: string) {
-  const k = keyOf(t);
+  const k = `${t.phone}/${keyOf(t)}`;
   if (!geos.has(k)) {
-    const p = t.cut ? cutCase(t.cut) : isSet(t.style) ? combine(card.id, t.style, t.ops ?? {}, t.moves ?? {}, lane, myVers(t)) : load(card.id, t.style);
+    const p = t.cut ? cutCase(t.cut) : isSet(t.style) ? combine(t.phone, t.style, t.ops ?? {}, t.moves ?? {}, lane, myVers(t)) : load(t.phone, t.style);
     p.catch(() => geos.delete(k));
     geos.set(k, p);
     if (geos.size > GEOS) geos.delete(geos.keys().next().value!);
@@ -328,30 +335,74 @@ function dropItem(t: Template) {
   items.delete(t);
 }
 
-/** the styles, starts and creations, loaded */
-const loaded = built(card.id).then(async (list) => {
-  for (const s of list.filter(isSet)) setParts.set(s, (await partList(card.id, s)).list);
-  styles = list;
+/** the case a bare phone shows on its page and exports: its plain one */
+const stock = () => starts.find((s) => !isSet(s.look.style))?.look;
+/** puts the phone's own design on it, its plain case when it has none */
+const dress = () => wear(store.list[store.worn] ?? stock());
+/** design i goes on the open phone; each phone keeps its own */
+function putOn(i: number) {
+  store.list.forEach((t, j) => {
+    if (t.phone !== card.id) return;
+    if (i === j) t.on = true;
+    else delete t.on;
+  });
+  store.worn = i;
+}
+
+type Range = { styles: string[]; starts: typeof starts; creations: typeof creations };
+/** what each phone opened so far has built, so going back to one does not wait */
+const ranges = new Map<string, Range>();
+async function rangeOf(id: string): Promise<Range> {
+  const list = await built(id);
+  for (const s of list.filter(isSet)) setParts.set(s, (await partList(id, s)).list);
   // a part set starts bare, its shell with every part off; a style as built. A set with its parts.json ops is a creation
   const sets = list.filter(isSet);
-  starts = [
-    ...sets.map((s) => ({
-      name: sets.length > 1 ? `${S.base} ${styleName(s)}` : S.base,
-      look: { style: s, ops: Object.fromEntries(setParts.get(s)!.filter((p) => p.op !== 'base').map((p): [string, Op] => [p.name, 'off'])) },
-    })),
-    ...list.filter((s) => !isSet(s)).map((s) => ({ name: styleName(s), look: { style: s } })),
-  ];
-  creations = sets.map((s) => ({ name: styleName(s), look: { style: s } }));
-  store = loadTemplates(list);
-  wear(store.list[store.worn]);
+  return {
+    styles: list,
+    starts: [
+      ...sets.map((s) => ({
+        name: sets.length > 1 ? `${S.base} ${styleName(s)}` : S.base,
+        look: { phone: id, style: s, ops: Object.fromEntries(setParts.get(s)!.filter((p) => p.op !== 'base').map((p): [string, Op] => [p.name, 'off'])) },
+      })),
+      ...list.filter((s) => !isSet(s)).map((s) => ({ name: styleName(s), look: { phone: id, style: s } })),
+    ],
+    creations: sets.map((s) => ({ name: styleName(s), look: { phone: id, style: s } })),
+  };
+}
+function stockUp(r: Range) {
+  ({ styles, starts, creations } = r);
+  store.worn = store.list.findIndex((t) => t.on && t.phone === card.id && styles.includes(t.style));
+  // a page's rows work on the design worn; a link's place on the ring stays
+  if (view === 'detail') ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
+  dress();
+}
+/** the open phone becomes p: its designs, its styles and the case on it; resolves once they are in */
+async function openPhone(p: PhoneSpec) {
+  if (p !== card) {
+    asked++; // a solve for the last phone must not land on this one
+    solving = 0;
+    card = p;
+    fit = models[phones.indexOf(p)];
+    caseMesh.geometry = new THREE.BufferGeometry();
+    mount();
+    stockUp({ styles: [], starts: [], creations: [] });
+  }
+  if (!ranges.has(p.id)) {
+    const r = await rangeOf(p.id);
+    // nothing built means the index did not load: the next visit asks again
+    if (r.styles.length) ranges.set(p.id, r);
+    else return;
+  } else if (styles.length) return;
+  if (card !== p) return;
+  stockUp(ranges.get(p.id)!);
   paint();
-});
+}
 
 type View = 'boot' | 'models' | 'cases' | 'detail' | 'edit' | 'info' | 'play' | 'rugged';
 /** the playground and the rugged builder: canvas tools that take the keys, the pointer and the bar through play */
 const inTool = () => view === 'play' || view === 'rugged';
 let view: View = 'boot';
-let from: 'boot' | 'models' = 'boot'; // where B on the cases page goes
+let from: 'boot' | 'detail' = 'boot'; // where B on the cases page goes
 let msel = 0; // models grid
 let fsel = 0; // front page, an index into fronts()
 let entered = 0; // the theme.front icon the open page came from
@@ -393,8 +444,8 @@ let dist = 4;
 let loading = false;
 
 const RING = 8; // designs on one ring page
-/** the saved designs on built styles, in the order they were made */
-const edited = () => store.list.filter((t) => t.edited && styles.includes(t.style));
+/** the open phone's saved designs on built styles, in the order they were made */
+const edited = () => store.list.filter((t) => t.edited && t.phone === card.id && styles.includes(t.style));
 /** the cases page as the showcase page: its ring holds the creations, A opens a copy of one in edit */
 let gallery = false;
 /** showcase's preview: the picked creation alone on the phone, big and turning */
@@ -409,10 +460,10 @@ const tpl = () => store.list.indexOf(edited()[ring]);
 /** a look's start name; a part set's look that is no start is custom */
 const lookName = (t: Look) => [...starts, ...creations].find((s) => sameLook(s.look, { ...t, cut: undefined }))?.name ?? (isSet(t.style) ? S.custom : styleName(t.style));
 /** a design's name on screen: its look's, numbered when designs share it */
-function designName(t: Template) {
+function designName(t: Look) {
   const n = lookName(t);
-  const same = edited().filter((x) => lookName(x) === n);
-  return same.length > 1 ? `${n} ${same.indexOf(t) + 1}` : n;
+  const same: Look[] = edited().filter((x) => lookName(x) === n);
+  return same.length > 1 && same.includes(t) ? `${n} ${same.indexOf(t) + 1}` : n;
 }
 /** the front page's icons, as theme.front indices: the phones with a design, the apple and the playground */
 const fronts = () => theme.front.flatMap((f, i) => (isGlyph(f.icon) || (f.icon === card.id && edited().length) ? [i] : []));
@@ -609,7 +660,7 @@ low.setAnimationLoop((t) => {
   });
 
   const grid = view === 'models' ? models : view === 'cases' ? list : [];
-  const busyPop = grid.some((it) => !it.ready || now < it.born + 0.3) || (solving > 0 && open && view !== 'edit');
+  const busyPop = grid.some((it) => !it.ready || now < it.born + 0.3) || ((solving > 0 || !ranges.has(card.id)) && open && view !== 'edit');
   if (busyPop !== loading) {
     loading = busyPop;
     paint();
@@ -622,7 +673,7 @@ low.setAnimationLoop((t) => {
   });
 
   // the case on 17e: any template while editing, else the worn one, open or on the models page; printing blows it outward and away
-  const caseOn = view === 'edit' || (view === 'cases' && gallery) || (store.worn >= 0 && (open || view === 'models' || view === 'info'));
+  const caseOn = view === 'edit' || view === 'detail' || (view === 'cases' && gallery) || (store.worn >= 0 && (open || view === 'models' || view === 'info'));
   // a solve in flight in edit dims the case it will replace
   let alpha = caseOn ? fit.opacity * theme.case.opacity * (view === 'edit' && solving ? 0.7 : 1) : 0;
   let s = 1;
@@ -772,15 +823,26 @@ const rug = rugged({ scene, camera, paint, leave, ink: ink$, finish, phones });
 let play: Omit<typeof bed, 'engrave'> = bed;
 seedFeatured().then(paint, () => {});
 
-type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
+type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'cases' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
+/** a phone with one plain style has nothing to change in edit */
+const editable = () => starts.length > 1 || creations.length > 0;
+/** what can be done to a design; more: the phone has others to go to */
+const designRows = (ok: boolean, more: boolean): Row[] => [
+  ...(editable() ? [['edit', S.edit, ok] as Row] : []),
+  ['engrave', S.engrave, ok],
+  ['copy', S.copy, ok],
+  ['print', theme.order ? S.print : S.exportStl, ok],
+  ...(more ? [['cases', S.myCases, true] as Row] : []),
+  ['delete', S.delete, ok],
+];
 /** the command list's rows and whether each can be picked; detail works on the worn design, cases on the picked one */
 function rows(): Row[] {
   const has = shown().length > 0;
   if (menu === 1 && view === 'detail')
     return store.worn >= 0
-      ? [['engrave', S.engrave, true], ['copy', S.copy, true], ['delete', S.delete, true]]
-      : [['new', S.new, starts.length > 0]];
-  if (menu === 1) return [['edit', S.edit, has], ['engrave', S.engrave, has], ['copy', S.copy, has], ['print', theme.order ? S.print : S.exportStl, has], ['delete', S.delete, has]];
+      ? designRows(true, edited().length > 1)
+      : [['new', S.new, starts.length > 0], ['export', S.exportStl, !!stock()], ...(has ? [['cases', S.myCases, true] as Row] : [])];
+  if (menu === 1) return designRows(has, false);
   if (menu === 2) return [['export', S.export, true], ['order', S.order, !!theme.order]];
   if (menu === 5) return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true]];
   return [];
@@ -867,7 +929,7 @@ const mm = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${+Math.abs(v).toF
 const partGeos = new Map<string, Promise<THREE.BufferGeometry>>();
 function partGeo(style: string, name: string): Promise<THREE.BufferGeometry> {
   const mine = name.startsWith(MY);
-  const url = mine ? `${style}|${name}|${loadMy()[name]?.version}` : `glb/${card.id}/${style}/${name}.glb`;
+  const url = mine ? `${card.id}|${style}|${name}|${loadMy()[name]?.version}` : `glb/${card.id}/${style}/${name}.glb`;
   // a saved part seats on the base's back as the solve seats it
   const base = () => partGeo(style, setParts.get(style)!.find((p) => p.op === 'base')!.name);
   if (!partGeos.has(url))
@@ -1052,12 +1114,13 @@ function paint() {
   const w = store.list[store.worn];
   text('d-maker', S.title);
   text('d-name', label(p.id));
-  text('d-case', w ? `${designName(w)} ${S.case}`.toUpperCase() : '');
+  text('d-case', w ? `${designName(w)} ${S.case}`.toUpperCase() : stock() ? `${styleName(stock()!.style)} ${S.case}`.toUpperCase() : '');
   text('d-size', `${p.W} × ${p.L} × ${p.T} mm`);
 
-  const made = p.id === card.id ? list.length : 0;
+  const own = store.list.filter((t) => t.phone === p.id), wornOn = own.find((t) => t.on);
+  const made = p.id === card.id ? edited().length : own.length;
   text('i-name', `${S.product} ${label(p.id)}`);
-  const on = p.id === card.id && store.worn >= 0 ? designName(store.list[store.worn]) : S.bare;
+  const on = p.id === card.id && store.worn >= 0 ? designName(store.list[store.worn]) : wornOn ? styleName(wornOn.style) : S.bare;
   $('i-list').replaceChildren(
     ...[
       [S.maker, S.title],
@@ -1229,7 +1292,7 @@ function paint() {
   const bar = $('bar');
   const keys: [Press | Dir, string, string?][] =
     menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [['x', S.theme]]
-    : view === 'models' && models[msel] !== fit ? [['b', S.back], ['x', S.info]]
+    : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
     : view === 'cases' && !gallery && tpl() === store.worn ? [['b', S.back], ['x', S.options]] : bars[view];
   // marks with no word of their own stay on one line with the next, which names them; a screen reader hears each as that word and its way
   const groups: HTMLElement[] = [];
@@ -1336,6 +1399,7 @@ function leave() {
     for (const it of view === 'models' ? models : [...shown(), fit]) it.opacity = 0;
     play.exit();
     view = 'boot';
+    void openPhone(spec(theme.card));
     camera.position.copy(camAt());
     // back on the icon it came from; a phone whose last design went is off the front page
     fsel = Math.max(fronts().indexOf(entered), 0);
@@ -1390,7 +1454,7 @@ async function engraveCase(t: Template) {
           .then(() => {
             bed.exit();
             view = home;
-            if (home === 'detail') (menu = 1), (cmd = 0), wear(store.list[store.worn]);
+            if (home === 'detail') (menu = 1), (cmd = 0), dress();
             else tryOn();
             camera.position.copy(camAt());
             paint();
@@ -1405,20 +1469,22 @@ async function engraveCase(t: Template) {
 
 /** Export: the picked design goes on the phone, blows away and downloads */
 function print() {
-  const i = tpl();
-  const t = store.list[i];
+  const i = view === 'detail' ? store.worn : tpl();
+  const t = store.list[i] ?? (view === 'detail' ? stock() : undefined);
   if (!t) return;
-  store.worn = i;
+  if (i >= 0) putOn(i);
   wear(t);
   menu = 4;
   sfx.print();
   printAt = clock();
   const file = `iphone-${card.id}-${designName(t).toLowerCase().replace(/\s+/g, '-')}.stl`;
   caseOf(t).then((g) => exportStl(g, file));
-  t.printed = new Date().toISOString();
-  saveTemplates(store);
+  if (i >= 0) {
+    store.list[i].printed = new Date().toISOString();
+    saveTemplates(store);
+  }
   setTimeout(() => {
-    menu = 0;
+    menu = view === 'detail' ? 1 : 0;
     printAt = -1;
     paint();
   }, 1800);
@@ -1434,7 +1500,7 @@ function mail() {
 
 /** Delete: that design only */
 function remove() {
-  const i = tpl();
+  const i = view === 'detail' ? store.worn : tpl();
   const t = store.list[i];
   if (!t) return;
   store.list.splice(i, 1);
@@ -1446,6 +1512,22 @@ function remove() {
   menu = 0;
   ring = clamp(ring, 0, Math.max(shown().length - 1, 0));
   turn = ring - page() * RING;
+  dress();
+}
+
+/** a look kept as a new design and put on, for a phone with nothing to change in edit */
+function keep(l: Look) {
+  const t: Template = { ...copyLook(l), phone: card.id, edited: new Date().toISOString() };
+  store.list.push(t);
+  putOn(store.list.length - 1);
+  ring = edited().indexOf(t);
+  saveTemplates(store);
+  wear(t);
+}
+/** the open phone's designs on the ring, from its page */
+function toCases() {
+  from = 'detail';
+  openCases(0.1);
 }
 
 /** edit opens on a copy of look; A saves it over design at, or as a new design when at is -1 */
@@ -1472,7 +1554,9 @@ let guarded = false;
 let unguarding = false;
 function route() {
   if (view === 'models' || view === 'info') return `${view}/${phones[msel].id}`;
-  if (view === 'cases') return `${gallery ? 'showcase' : 'cases'}/${ring + 1}`;
+  const at = card.id === theme.card ? '' : `/${card.id}`;
+  if (view === 'cases') return `${gallery ? 'showcase' : 'cases'}${at}/${ring + 1}`;
+  if (view === 'detail' || view === 'edit') return `${view}${at}`;
   return view === 'boot' ? '' : view;
 }
 function syncUrl() {
@@ -1501,27 +1585,35 @@ addEventListener('popstate', () => {
 });
 /** a link's page: in through its front page icon as a press would, then on to the page under it */
 function arrive(r: string) {
-  const [page, arg = ''] = r.split('/');
-  const under = ['models', 'info', 'detail', 'showcase'].includes(page) ? 'models' : page === 'cases' || page === 'edit' ? 'cases' : page === 'play' || page === 'rugged' ? page : null;
+  const [page, ...args] = r.split('/');
+  const p = phones.find((p) => p.id === args[0] && (page !== 'cases' || args.length > 1)) ?? spec(theme.card);
+  const other = p.id !== theme.card;
+  const under = ['models', 'info', 'detail', 'showcase'].includes(page) || (other && ['cases', 'edit'].includes(page)) ? 'models' : page === 'cases' || page === 'edit' ? 'cases' : page === 'play' || page === 'rugged' ? page : null;
   if (!under) return;
   // with no designs the phone is off the front page, its cases are reached from the models
   let i = fronts().findIndex((f) => opens(f) === under);
   if (i < 0) i = fronts().findIndex((f) => opens(f) === 'models');
   if (i < 0) return;
   fsel = i;
-  const phone = phones.findIndex((p) => p.id === arg);
-  if (phone >= 0) msel = phone;
-  if (page === 'cases') ring = Math.max(parseInt(arg) - 1, 0) || 0;
-  if (page === 'detail' || page === 'showcase' || (under === 'cases' && opens(fronts()[i]) === 'models')) msel = models.indexOf(fit);
+  const pick = Math.max(parseInt(args[args.length - 1]) - 1, 0) || 0;
+  msel = phones.indexOf(p);
+  if (page === 'cases' && !other) ring = pick;
   enterFront();
   setTimeout(() => {
     if (page === 'info') {
       view = 'info';
       return paint();
     }
-    if (view === 'models' && (page === 'detail' || page === 'showcase' || under === 'cases')) press('a');
+    if (view === 'models' && page !== 'models') press('a');
     // the showcase's designs may still be loading on a cold start
-    if (page === 'showcase') loaded.then(() => inspoOpen() && press('y'));
+    if (page === 'showcase') opened.then(() => inspoOpen() && press('y'));
+    if (page === 'cases' && other)
+      opened.then(() => {
+        if (view !== 'detail' || !edited().length) return;
+        toCases();
+        ring = clamp(pick, 0, edited().length - 1);
+        paint();
+      });
   }, 400);
 }
 
@@ -1580,10 +1672,11 @@ function command(k: Press) {
   }
   const i = view === 'detail' ? store.worn : tpl();
   const t = store.list[i];
-  if (r[0] === 'new') startEdit(starts[0].look, -1);
+  if (r[0] === 'new') editable() ? startEdit(starts[0].look, -1) : keep(starts[0].look);
+  else if (r[0] === 'cases') toCases();
   else if (r[0] === 'edit') startEdit(t, i);
   else if (r[0] === 'engrave') return void engraveCase(t);
-  else if (r[0] === 'copy') startEdit(t, -1);
+  else if (r[0] === 'copy') editable() ? startEdit(t, -1) : keep(t);
   else if (r[0] === 'print' && !theme.order) print();
   else if (r[0] === 'print' || r[0] === 'delete') {
     opener = cmd;
@@ -1619,8 +1712,9 @@ function press(k: Press) {
       return paint();
     }
     if (k !== 'a') return;
-    if (models[msel] !== fit) return sfx.cancel();
+    if (!READY.has(phones[msel].id)) return sfx.cancel();
     sfx.confirm();
+    opened = openPhone(phones[msel]);
     view = 'detail';
     menu = 1;
     cmd = 0;
@@ -1640,7 +1734,7 @@ function press(k: Press) {
       } else if (k === 'b') {
         sfx.cancel();
         gallery = false;
-        wear(store.list[store.worn]);
+        dress();
         ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
         view = 'detail';
         menu = 1;
@@ -1651,7 +1745,11 @@ function press(k: Press) {
     if (k === 'b') {
       if (from === 'boot') return leave();
       sfx.cancel();
-      view = 'models';
+      view = 'detail';
+      menu = 1;
+      cmd = 0;
+      msel = models.indexOf(fit);
+      ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
     } else if (k === 'x') {
       if (!shown().length) return sfx.cancel();
       sfx.confirm();
@@ -1662,10 +1760,11 @@ function press(k: Press) {
       const i = tpl();
       if (i >= 0 && i === store.worn) return sfx.cancel();
       sfx.confirm();
-      store.worn = i;
+      putOn(i);
       saveTemplates(store);
-      wear(store.list[i]);
+      dress();
       if (i < 0) {
+        msel = models.indexOf(fit);
         view = 'detail';
         menu = 1;
         cmd = 0;
@@ -1788,7 +1887,7 @@ function press(k: Press) {
       }
       sfx.confirm();
       const old = store.list[editing];
-      const t: Template = { ...old, style: draft.style, ops: draft.ops, moves: draft.moves, edited: new Date().toISOString() };
+      const t: Template = { ...old, phone: card.id, style: draft.style, ops: draft.ops, moves: draft.moves, edited: new Date().toISOString() };
       // the engraving was cut from the old parts: new ones start plain, unchanged ones keep it
       if (old?.cut && keyOf({ ...old, cut: undefined }) !== keyOf({ ...t, cut: undefined })) delete t.cut, delete t.engraved;
       if (old && !sameLook(old, t)) delete t.printed;
@@ -1796,13 +1895,13 @@ function press(k: Press) {
         dropItem(old);
         store.list[editing] = t;
       } else store.list.push(t);
-      store.worn = store.list.indexOf(t);
+      putOn(store.list.indexOf(t));
       // a remix saved from the showcase page lands on the user's own cases
       gallery = false;
       ring = edited().indexOf(t);
     } else if (k === 'b') {
       sfx.cancel();
-      wear(store.list[store.worn]);
+      dress();
     } else return;
     draft = null;
     moving = null;
@@ -2187,6 +2286,8 @@ addEventListener('resize', () => (layout(), paint()));
 msel = models.indexOf(fit);
 layout();
 models.forEach((it, i) => it.pos.copy(gone(i).pos));
+/** the last openPhone, for a link that waits on it */
+let opened = openPhone(card);
 front.forEach((it, i) => {
   const t = frontTarget(i);
   it.pos.copy(t.pos);
@@ -2194,4 +2295,5 @@ front.forEach((it, i) => {
 });
 camera.position.copy(camAt());
 paint();
-arrive(start);
+// the phone's cases have to be in, or a link to them finds no icon to go in through
+void opened.catch(() => {}).then(() => view === 'boot' && !busy && !menu && arrive(start));

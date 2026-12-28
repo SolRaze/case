@@ -183,13 +183,16 @@ export async function load(phone: string, style: string) {
 
 /** a design the user saved from edit: a style, and on a part set the parts switched off their parts.json op; several may share a style */
 /** cut names the engraved case in case.imports, shown in place of the parts it was made from; engraved is how, to take it up again */
-export type Template = { style: string; edited?: string; printed?: string; ops?: Record<string, Op>; moves?: Moves; cut?: string; engraved?: Recipe };
-/** worn: the index of the design on the phone, -1 bare; cur is unused and kept for stored data */
+/** phone is whose case it is; on marks the design that phone wears */
+export type Template = { phone: string; on?: true; style: string; edited?: string; printed?: string; ops?: Record<string, Op>; moves?: Moves; cut?: string; engraved?: Recipe };
+/** worn: the index of the design on the open phone, -1 bare; cur is unused and kept for stored data */
 export type Templates = { cur: number; worn: number; list: Template[] };
 const KEY = 'case.templates';
+/** designs stored with no phone are this one's */
+const FIRST = '17e';
 
-/** the saved designs; one on a style no longer built stays stored but is never worn */
-export function loadTemplates(built: string[]): Templates {
+/** the saved designs of every phone; one on a style no longer built stays stored but is never worn */
+export function loadTemplates(): Templates {
   let t: Templates = { cur: 0, worn: -1, list: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
@@ -200,7 +203,10 @@ export function loadTemplates(built: string[]): Templates {
   const worn = t.list[t.worn];
   t.list = t.list.filter((x) => x.edited);
   t.cur = 0;
-  t.worn = worn?.edited && built.includes(worn.style) ? t.list.indexOf(worn) : -1;
+  for (const x of t.list) x.phone ??= FIRST;
+  // stored before the designs carried on: worn names the one
+  if (worn?.edited && !t.list.some((x) => x.on)) worn.on = true;
+  t.worn = -1;
   return t;
 }
 export const saveTemplates = (t: Templates) => localStorage.setItem(KEY, JSON.stringify(t));
