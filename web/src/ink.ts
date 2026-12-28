@@ -2,7 +2,7 @@
  * The page's text at the 3D view's resolution. The DOM under `ui` keeps layout and hit areas
  * but is invisible; every frame each `.ink` element's words and each `img.px` are drawn here
  * at their laid-out boxes, faded by their own and their ancestors' opacity up to `ui`.
- * `.ink` elements hold text only; `.on` adds the glow, keyboard focus on it or its button underlines it in the glow colour.
+ * `.ink` elements hold text only; a word is drawn on one line, a zero-width space marks where a long one may break; `.on` adds the glow, keyboard focus on it or its button underlines it in the glow colour.
  * Every `img.px` is a button disc, r 11 of 24; a set `ring` strokes its rim, so a black disc holds on a dark field.
  */
 export function inkLayer(canvas: HTMLCanvasElement, ui: HTMLElement, glow: string) {
@@ -38,6 +38,7 @@ export function inkLayer(canvas: HTMLCanvasElement, ui: HTMLElement, glow: strin
       if (el instanceof HTMLImageElement) {
         if (!el.complete || !el.naturalWidth) continue;
         const r = el.getBoundingClientRect();
+        g.shadowBlur = 0; // the glow of a picked word drawn before it
         g.drawImage(el, r.left, r.top, r.width, r.height);
         if (self.ring) {
           g.strokeStyle = self.ring;
@@ -57,7 +58,7 @@ export function inkLayer(canvas: HTMLCanvasElement, ui: HTMLElement, glow: strin
       const words: [string, number, number][] = [];
       for (const node of el.childNodes) {
         if (node.nodeType !== Node.TEXT_NODE) continue;
-        for (const w of node.textContent!.matchAll(/\S+/g)) {
+        for (const w of node.textContent!.matchAll(/[^\s\u200b]+/g)) {
           range.setStart(node, w.index);
           range.setEnd(node, w.index + w[0].length);
           const r = range.getClientRects()[0];

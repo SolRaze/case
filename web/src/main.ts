@@ -10,6 +10,8 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { built, dropImport, exportStl, FEATURED, IMPORT, isSet, keepImport, load, loadMy, loadTemplates, MY, partSolid, placing, saveTemplates, seat, seedFeatured, SINK, solid, type Template } from './cases';
 import { STEPS, combine, opsKey, partList, type Move, type Moves, type Op, type Part } from './parts';
 import { inkLayer } from './ink';
+import { arrow, glyph } from './glyph';
+import { STICK, buttons, hat } from './pad';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
 import { playground, type Dir } from './play';
@@ -537,6 +539,11 @@ function openTarget(it: Item): Target {
     // 0.86: the case and its parts stand past the phone's own height
     return { pos: ahead(0, y, E), scale: fill(Math.min(0.62, (0.86 * (bottom - top)) / innerHeight), E, it.h), opacity: 1, spin: false, tilt, yaw };
   }
+  if (view === 'detail' && pt) {
+    // above its text, however many rows that has
+    const top = 0.1 * innerHeight, bottom = $('detail').getBoundingClientRect().top - 0.02 * innerHeight;
+    return { pos: ahead(0, 0.5 - (top + bottom) / 2 / innerHeight, D), scale: fill(Math.min(0.36, (0.94 * (bottom - top)) / innerHeight), D, it.h), opacity: 1, spin: true };
+  }
   if (view === 'detail' || peek) return { pos: ahead(pt ? 0 : -0.2, pt ? 0.1 : 0.02, D), scale: fill(pt ? 0.36 : 0.62, D, it.h), opacity: 1, spin: true };
   return { pos: ahead(hub().x, hub().y, D), scale: fill(pt ? 0.24 : 0.36, D, it.h), opacity: 1, spin: true };
 }
@@ -731,41 +738,7 @@ low.setAnimationLoop((t) => {
 });
 
 // text and buttons
-/** a button: its letter drawn in strokes, in its theme grey, inside a black disc */
-const disc = (mark: string, color: string) =>
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#000" stroke="${theme.sheet?.edge ?? 'none'}" stroke-width="1"/>` +
-      `<g fill="none" stroke="${color}" stroke-width="2.6">${mark}</g></svg>`,
-  );
-const glyph = {
-  a: disc('<path d="M7 18 12 6 17 18M8.7 14H15.3"/>', theme.buttons.a),
-  b: disc('<path d="M8 12H13A3 3 0 0 0 13 6H8V18H13.4A3 3 0 0 0 13.4 12"/>', theme.buttons.b),
-  x: disc('<path d="M7.5 6 16.5 18M16.5 6 7.5 18"/>', theme.buttons.x),
-  y: disc('<path d="M7.2 6 12 12.4 16.8 6M12 12.4V18"/>', theme.buttons.y),
-  l: disc('<path d="M9 6V18H16"/>', theme.buttons.y),
-  r: disc('<path d="M8 18V6H13A3.2 3.2 0 0 1 13 12.4H8M12.6 12.4 16.4 18"/>', theme.buttons.y),
-  zl: disc('<path stroke-width="2" d="M4 7H10L4 17H10M13.5 7V17H19.5"/>', theme.buttons.y),
-  zr: disc('<path stroke-width="2" d="M4 7H10L4 17H10M13.5 17V7H17.3A2.7 2.7 0 0 1 17.3 12.4H13.5M17 12.4 20 17"/>', theme.buttons.y),
-  // + or Start: the playground's menu
-  plus: disc('<path d="M12 6.5V17.5M6.5 12H17.5"/>', theme.buttons.y),
-  // R3, the right stick pressed in: what the right stick does in the playground
-  r3: disc(`<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="${theme.buttons.y}"/>`, theme.buttons.y),
-  // the d-pad, drawn as chevrons
-  left: disc('<path d="M14.5 7 9.5 12 14.5 17"/>', theme.buttons.y),
-  right: disc('<path d="M9.5 7 14.5 12 9.5 17"/>', theme.buttons.y),
-  up: disc('<path d="M7 14.5 12 9.5 17 14.5"/>', theme.buttons.y),
-  down: disc('<path d="M7 9.5 12 14.5 17 9.5"/>', theme.buttons.y),
-};
 type Press = Exclude<keyof typeof glyph, Dir>;
-/** the console's more-this-way marker: a flat borderless blue triangle, faded at its base and darkening to the tip */
-const arrow = (d: string, base: 0 | 1) =>
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12"><linearGradient id="g" x1="0" y1="${base}" x2="0" y2="${1 - base}">` +
-      `<stop offset="0" stop-color="${C.more}" stop-opacity="0"/><stop offset=".4" stop-color="${C.more}"/>` +
-      `<stop offset="1" stop-color="#${new THREE.Color(C.more).multiplyScalar(0.45).getHexString()}"/></linearGradient><path d="${d}" fill="url(#g)"/></svg>`,
-  );
 ($('up') as HTMLImageElement).src = arrow('M12 0 24 12H0Z', 1);
 ($('down') as HTMLImageElement).src = arrow('M0 0H24L12 12Z', 0);
 // opened from the atlas site: the front page's B goes back there. Kept for the tab, a trip to solder/ changes the referrer
@@ -1362,6 +1335,12 @@ function enterFront() {
   flip = { i, t0: clock(), dir: 1 };
   document.body.dataset.busy = '';
   setTimeout(() => {
+    // the printer's page is its own build, put beside this one: draw/pin/deploy.sh; it lifts the black this leaves on
+    if (opens(i) === 'solder') {
+      fade.style.transition = 'none';
+      fade.style.opacity = '1';
+      return void (location.href = 'solder/');
+    }
     flip = null;
     for (const it of front) it.opacity = 0;
     if (opens(i) === 'cases') {
@@ -1417,6 +1396,26 @@ function leave() {
     paint();
   }, 180);
 }
+
+/** back from the printer's page, which leaves its name behind: on its icon, un-flipping, as leave does for this build's own pages */
+function fromSolder() {
+  const back = sessionStorage.getItem('case.from') === 'solder';
+  sessionStorage.removeItem('case.from');
+  if (!back || start) return;
+  const at = fronts().findIndex((i) => opens(i) === 'solder');
+  if (at < 0) return;
+  fsel = at;
+  flip = { i: fronts()[at], t0: clock(), dir: -1 };
+}
+// the browser's back can wake this page as it was left, black and busy
+addEventListener('pageshow', (e) => {
+  if (!e.persisted || !busy) return;
+  busy = false;
+  delete document.body.dataset.busy;
+  fromSolder();
+  lift(300);
+  paint();
+});
 
 /** Engrave: the picked design, plain again, on the playground's bed; what comes back is kept with the design */
 async function engraveCase(t: Template) {
@@ -1705,8 +1704,6 @@ function press(k: Press) {
       cmd = looks.indexOf(themeLook as (typeof looks)[number]);
       return paint();
     }
-    // the printer's page is its own build, put beside this one: cad/pin/deploy.sh
-    if (k === 'a' && opens(fronts()[fsel]) === 'solder') return sfx.card(), void (location.href = 'solder/');
     if (k === 'a') return theme.front[fronts()[fsel]].icon === 'shirt' ? sfx.cancel() : enterFront();
     if (k === 'b' && atlas) location.href = atlas;
     return;
@@ -2061,32 +2058,8 @@ addEventListener('keyup', (e) => {
 const PAD: Press[] = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr'];
 const DIR: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const REPEAT = new Set(['l', 'r', 'zl', 'zr']);
-const HOLD = 0.4, AGAIN = 0.08, STICK = 0.5, DEAD = 0.2;
+const HOLD = 0.4, AGAIN = 0.08, DEAD = 0.2;
 const held = new Map<string, number>();
-/**
- * the button index of each of PAD: A, B, X, Y, L, R, ZL, ZR. The standard mapping is by position: a Nintendo pad's bottom button is B and its left is Y,
- * so its pairs swap; only Nintendo's own pads, a third-party one naming the Switch can already report by label.
- * A pad without the standard mapping sends its raw order; generic pads number the faces Y B A X and the shoulders L R ZL ZR from 4.
- * case.pad in localStorage overrides a raw pad: the faces ("2,1,3,0"), or all eight ("2,1,3,0,4,5,6,7").
- * Steam Input presents every pad as a standard one.
- */
-function buttons(p: Gamepad): number[] {
-  if (p.mapping === 'standard') return [...(/nintendo|joy-?con|pro controller|057e/i.test(p.id) ? [1, 0, 3, 2] : [0, 1, 2, 3]), 4, 5, 6, 7];
-  const raw = [2, 1, 3, 0, 4, 5, 6, 7];
-  const own = localStorage.getItem('case.pad')?.split(',').map(Number) ?? [];
-  return (own.length === 4 || own.length === 8) && own.every((n) => Number.isInteger(n) && n >= 0) ? [...own, ...raw.slice(own.length)] : raw;
-}
-/**
- * a raw pad's d-pad, left right up down. Windows and macOS send one hat axis at 9: -1 up, stepping 2/7 clockwise round to 1 up-left, anything past 1 at rest.
- * Linux sends the hat as two axes, x then y, after the sticks: the last two of six
- */
-function hat(a: readonly number[]): [boolean, boolean, boolean, boolean] {
-  if (a.length === 6) return [a[4] < -STICK, a[4] > STICK, a[5] < -STICK, a[5] > STICK];
-  const v = a[9];
-  if (v === undefined || v > 1.1 || v < -1.1) return [false, false, false, false];
-  const step = Math.round((v + 1) * 3.5) % 8; // 0 up, 1 up-right ... 7 up-left
-  return [step >= 5 && step <= 7, step >= 1 && step <= 3, step === 7 || step <= 1, step >= 3 && step <= 5];
-}
 function pad(now: number, dt: number) {
   // Steam adds a standard virtual pad beside the raw one it reads; the standard one wins, or both would press
   const all = navigator.getGamepads?.().filter((g) => g?.connected) ?? [];
@@ -2301,6 +2274,8 @@ front.forEach((it, i) => {
   it.scale = t.scale;
 });
 camera.position.copy(camAt());
+fromSolder();
+lift(300);
 paint();
 // the phone's cases have to be in, or a link to them finds no icon to go in through
 void opened.catch(() => {}).then(() => view === 'boot' && !busy && !menu && arrive(start));

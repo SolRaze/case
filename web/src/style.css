@@ -56,6 +56,8 @@ body:not([data-view=detail]) #detail > p { display: none; }
 #commands button.on { color: var(--pick); }
 #commands :is(button, p).del { color: var(--del); }
 #commands .off { opacity: .35; }
+/* a finger tall where the list has the room, as edit's rows are; cases keeps its ring clear, a phone on its side has no height for it */
+@media (pointer: coarse) and (min-height: 500px) { :is([data-view=detail], [data-view=boot]) #commands button { min-height: 40px; } }
 @media (min-aspect-ratio: 1/1) {
   #detail { left: 50%; bottom: auto; top: 24%; }
 }
@@ -151,7 +153,8 @@ body:not([data-menu]) #detail button, body:not([data-inspo]) #inspo { pointer-ev
 /* the flip into a page: the hud goes first */
 [data-busy] :is(header, #name, #inspo, #detail, #parts, footer) { opacity: 0; transition: opacity .12s, visibility .12s; }
 
-#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+/* black until the page's script lifts it */
+#fade { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; }
 
 /* read by screen readers, not drawn */
 .sr {
