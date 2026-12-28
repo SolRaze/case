@@ -107,6 +107,16 @@
       ],
       "seg": 6,
       "size": 0.7
+    },
+    {
+      "icon": "solder",
+      "pose": [
+        -0.95,
+        0,
+        0
+      ],
+      "seg": 6,
+      "size": 0.7
     }
   ],
   "lines": 448,
@@ -264,6 +274,7 @@
     "grid": "Grid",
     "view": "View",
     "rugged": "Rugged",
+    "solder": "Solder",
     "model": "Model",
     "clearance": "Clearance",
     "wall": "Wall",

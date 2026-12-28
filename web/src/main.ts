@@ -3,7 +3,7 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildRugged, buildShirt } from './logo';
+import { buildLogo, buildPlay, buildRugged, buildDrop, buildShirt } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -236,11 +236,11 @@ function mount() {
 }
 mount();
 
-// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the shirt opens nothing yet
-const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt' || icon === 'rugged';
+// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the drop leaves for the printer's page at solder/, the shirt opens nothing yet
+const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt' || icon === 'rugged' || icon === 'solder';
 const front = theme.front.map((f) => {
   const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
+    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'solder' ? buildDrop(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
   return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
 });
 
@@ -467,7 +467,7 @@ function designName(t: Look) {
 }
 /** the front page's icons, as theme.front indices: the phones with a design, the apple and the playground */
 const fronts = () => theme.front.flatMap((f, i) => (isGlyph(f.icon) || (f.icon === card.id && edited().length) ? [i] : []));
-const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : 'cases');
+const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : theme.front[i].icon === 'solder' ? 'solder' : 'cases');
 const portrait = () => camera.aspect < 1;
 
 const rowOf = (i: number) => Math.floor(i / COLS);
@@ -1096,7 +1096,7 @@ function paint() {
   let n2 = '';
   if (view === 'boot') {
     const f = theme.front[fronts()[fsel]].icon;
-    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f === 'shirt' ? S.shirt : label(f);
+    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f === 'shirt' ? S.shirt : f === 'solder' ? S.solder : label(f);
     n2 = f === 'logo' ? many(models.length, S.models) : isGlyph(f) ? '' : many(list.length, S.cases);
   } else if (view === 'models') {
     n1 = label(p.id);
@@ -1701,6 +1701,8 @@ function press(k: Press) {
       cmd = looks.indexOf(themeLook as (typeof looks)[number]);
       return paint();
     }
+    // the printer's page is its own build, put beside this one: cad/pin/deploy.sh
+    if (k === 'a' && opens(fronts()[fsel]) === 'solder') return sfx.card(), void (location.href = 'solder/');
     if (k === 'a') return theme.front[fronts()[fsel]].icon === 'shirt' ? sfx.cancel() : enterFront();
     return;
   }

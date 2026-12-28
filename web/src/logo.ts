@@ -47,6 +47,18 @@ function shirt() {
   return [s];
 }
 
+/** the printer page's emblem, a drop inside a ring; outline units, y up, 118 tall */
+function drop() {
+  const ring = new THREE.Shape().absarc(0, 0, 59, 0, Math.PI * 2, false);
+  ring.holes.push(new THREE.Path().absarc(0, 0, 46, 0, Math.PI * 2, true));
+  const s = new THREE.Shape();
+  s.moveTo(0, 35);
+  s.bezierCurveTo(16, 15, 25, 1, 25, -11);
+  s.absarc(0, -11, 25, 0, Math.PI, true);
+  s.bezierCurveTo(-25, 1, -16, 15, 0, 35);
+  return [ring, s];
+}
+
 /**
  * The apple as a slab h mm tall and depth mm thick, centred, face toward +z; the same
  * material split as buildPhone: caps in the finish's body, the side wall in its frame.
@@ -55,6 +67,9 @@ export const buildLogo = (h: number, depth: number, finish: Finish, seg: number)
 
 /** the apparel icon, a slab like the apple */
 export const buildShirt = (h: number, depth: number, finish: Finish, seg: number) => slab(shirt(), h, depth, finish, seg);
+
+/** the printer page's icon, a slab like the apple; the ring needs more sides than the rest to read as round */
+export const buildDrop = (h: number, depth: number, finish: Finish, seg: number) => slab(drop(), h, depth, finish, seg * 2);
 
 /** a closed hard case, drawn for this site: the base and lid with a seam between them, the handle over the lid; outline units, y up, 118 tall */
 const CASE = { x: 62, y0: -50, seam: 10, gap: 2.5, y1: 40, r: 12, top: 68 };
