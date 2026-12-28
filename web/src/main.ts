@@ -768,8 +768,12 @@ const arrow = (d: string, base: 0 | 1) =>
   );
 ($('up') as HTMLImageElement).src = arrow('M12 0 24 12H0Z', 1);
 ($('down') as HTMLImageElement).src = arrow('M0 0H24L12 12Z', 0);
+// opened from the atlas site: the front page's B goes back there. Kept for the tab, a trip to solder/ changes the referrer
+if (document.referrer.startsWith('https://atlas.knave/')) sessionStorage.setItem('case.atlas', document.referrer);
+const atlas = sessionStorage.getItem('case.atlas');
+const home: [Press, string][] = atlas ? [['b', S.back]] : [];
 const bars: Record<View, [Press, string][]> = {
-  boot: [['a', S.enter], ['x', S.theme]],
+  boot: [['a', S.enter], ...home, ['x', S.theme]],
   models: [['a', S.enter], ['b', S.back], ['x', S.info]],
   cases: [['a', S.wear], ['b', S.back], ['x', S.options]],
   detail: [],
@@ -1291,7 +1295,7 @@ function paint() {
 
   const bar = $('bar');
   const keys: [Press | Dir, string, string?][] =
-    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [['x', S.theme]]
+    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [...home, ['x', S.theme]]
     : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
     : view === 'cases' && !gallery && tpl() === store.worn ? [['b', S.back], ['x', S.options]] : bars[view];
   // marks with no word of their own stay on one line with the next, which names them; a screen reader hears each as that word and its way
@@ -1704,6 +1708,7 @@ function press(k: Press) {
     // the printer's page is its own build, put beside this one: cad/pin/deploy.sh
     if (k === 'a' && opens(fronts()[fsel]) === 'solder') return sfx.card(), void (location.href = 'solder/');
     if (k === 'a') return theme.front[fronts()[fsel]].icon === 'shirt' ? sfx.cancel() : enterFront();
+    if (k === 'b' && atlas) location.href = atlas;
     return;
   }
   if (view === 'models') {
