@@ -741,8 +741,8 @@ low.setAnimationLoop((t) => {
 type Press = Exclude<keyof typeof glyph, Dir>;
 ($('up') as HTMLImageElement).src = arrow('M12 0 24 12H0Z', 1);
 ($('down') as HTMLImageElement).src = arrow('M0 0H24L12 12Z', 0);
-// opened from the atlas site: the front page's B goes back there. Kept for the tab, a trip to solder/ changes the referrer
-if (document.referrer.startsWith('https://atlas.knave/')) sessionStorage.setItem('case.atlas', document.referrer);
+// opened from atlas or orrery: the front page's B goes back there. Kept for the tab, a trip to solder/ changes the referrer
+if (/^https:\/\/(atlas|orrery)\.knave\//.test(document.referrer)) sessionStorage.setItem('case.atlas', document.referrer);
 const atlas = sessionStorage.getItem('case.atlas');
 const home: [Press, string][] = atlas ? [['b', S.back]] : [];
 const bars: Record<View, [Press, string][]> = {
