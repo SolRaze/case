@@ -61,17 +61,17 @@ def missing(out):
 
 
 def main():
-    cad = next((p / "cad" / "parts" for p in ROOT.parents if (p / "cad" / "parts" / "rugged.py").exists()), None)
-    if cad is None:
+    draw = next((p / "draw" / "parts" for p in ROOT.parents if (p / "draw" / "parts" / "rugged.py").exists()), None)
+    if draw is None:
         if OUT.exists():
             return
-        sys.exit("rugged.py: no cad/parts/rugged.py beside the repo and no web/rugged.json")
-    out = constants((cad / "rugged.py").read_text())
-    extra = cad / "rugged" / "rugged.json"
+        sys.exit("rugged.py: no draw/parts/rugged.py beside the repo and no web/rugged.json")
+    out = constants((draw / "rugged.py").read_text())
+    extra = draw / "rugged" / "rugged.json"
     if extra.exists():
         out.update(json.loads(extra.read_text()))
     if lost := missing(out):
-        sys.exit("rugged.py: no number in cad for " + ", ".join(lost))
+        sys.exit("rugged.py: no number in draw for " + ", ".join(lost))
     OUT.write_text(json.dumps(out, indent=1) + "\n")
 
 
