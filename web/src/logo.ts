@@ -131,7 +131,7 @@ export async function realIcons(): Promise<Real> {
 export function buildReal(finish: Finish, seg: number, real: Real[Name], frame?: string) {
   const o = kit(118, finish, seg);
   if (frame) o.frame.color.set(frame);
-  const cloth = real.body?.map && new THREE.MeshStandardMaterial({ map: real.body.map, color: '#d4d4d4', transparent: true, alphaTest: 0.5, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  const cloth = real.body?.map && new THREE.MeshStandardMaterial({ map: real.body.map, color: '#a6a6a6', transparent: true, alphaTest: 0.5, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   if (real.body) o.add(real.body.geo, cloth || o.body);
   if (real.frame) o.add(real.frame.geo, o.frame);
   const { object, materials } = o.done();
@@ -187,60 +187,46 @@ function path(pts: number[][]) {
   return s;
 }
 
-/**
- * The rugged case builder's icon: a sealed hard case lying shut. Ribs run down both shells, a guard on every corner, lipped seam with its
- * gasket, two double latches with a grip, a lock plate beside each, pressure valve, hinge barrels, feet that fit the lid's stacking pads
- */
+/** The rugged case builder's icon: a hard case lying shut. Rounded top edges, broad ridges over both shells, a small bumper on each corner, two latches */
 export function buildRugged(h: number, finish: Finish, seg: number) {
   const o = kit(h, finish, seg);
-  const round = (w: number, l: number, r: number, x = 0, y = 0) => {
-    const s = new THREE.Shape();
-    for (const [cx, cy, q] of [[w / 2 - r, r - l / 2, -0.5], [w / 2 - r, l / 2 - r, 0], [r - w / 2, l / 2 - r, 0.5], [r - w / 2, r - l / 2, 1]]) s.absarc(x + cx, y + cy, r, q * Math.PI, (q + 0.5) * Math.PI, false);
+  const W = 124, L = 88, R = 13, SEAM = 27, H = 52;
+  const plan = (g: number) => {
+    const s = new THREE.Shape(), w = W / 2 + g, l = L / 2 + g, r = R + g;
+    for (const [x, y, q] of [[w - r, r - l, -0.5], [w - r, l - r, 0], [r - w, l - r, 0.5], [r - w, r - l, 1]]) s.absarc(x, y, r, q * Math.PI, (q + 0.5) * Math.PI, false);
     return s;
   };
-  const W = 124, L = 92, X = W / 2, Y = L / 2;
-  o.cut(round(W - 6, L - 6, 12), 0, 27, o.body);
-  o.cut(round(W + 2, L + 2, 15), 24, 30.5, o.body);
-  o.cut(round(W - 1, L - 1, 14), 30, 32.4, o.frame);
-  o.cut(round(W + 2, L + 2, 15), 32, 38.5, o.body);
-  o.cut(round(W - 6, L - 6, 12), 37, 55, o.body);
-  // corner guards, bolted on, one a shell
-  for (const m of [1, -1]) for (const n of [1, -1]) {
-    const c = path([[X - 27, Y + 2], [X - 12, Y + 2], [X + 2, Y + 2, X + 2, Y - 12], [X + 2, Y - 27], [X - 7, Y - 27], [X - 7, Y - 14], [X - 14, Y - 7], [X - 27, Y - 7]].map((q) => q.map((v, i) => (i % 2 ? n : m) * v)));
-    o.cut(c, 2, 22, o.frame);
-    o.cut(c, 41, 58, o.frame);
-    o.rod('z', 2, 2, 1.6, o.body, m * (X - 9), n * (Y - 9) + n * 4, 58.4);
-  }
-  // ribs: down the front and back walls, down the ends, along the lid
-  for (const n of [1, -1]) for (const x of [-13, 0, 13]) {
-    if (n < 0 && !x) continue;
-    o.cut(boxed(5.5, 5, 1, x, n * (Y - 2.4)), 3, 24, o.body);
-    o.cut(boxed(5.5, 5, 1, x, n * (Y - 2.4)), 39, 53, o.body);
-  }
-  for (const m of [1, -1]) for (const y of [-9, 9]) {
-    o.cut(boxed(5, 7, 1, m * (X - 2.4), y), 3, 24, o.body);
-    o.cut(boxed(5, 7, 1, m * (X - 2.4), y), 39, 53, o.body);
-  }
-  for (const x of [-34, -17, 17, 34]) o.cut(boxed(8, L - 24, 2, x), 54, 59, o.body);
-  o.cut(boxed(22, 44, 3), 54, 56.6, o.frame);
-  o.cut(boxed(17, 38, 2), 56, 57.4, o.body);
-  // double latches: base plate, throw, grip lines; lock plates beside them
-  for (const x of [-33, 33]) {
-    o.cut(boxed(25, 7, 1.2, x, -Y - 2), 8, 50, o.frame);
-    o.cut(boxed(19, 6, 1.2, x, -Y - 6.5), 11, 33, o.body);
-    o.cut(boxed(19, 4, 1.2, x, -Y - 6), 36, 47, o.body);
-    for (const z of [14, 18, 22]) o.cut(boxed(14, 3, 0.6, x, -Y - 9.4), z, z + 2.2, o.frame);
-  }
-  for (const x of [-52, 52]) {
-    const lug = round(9, 12, 2, x, -Y - 3);
-    lug.holes.push(new THREE.Path().absarc(x, -Y - 4.5, 2.3, 0, Math.PI * 2, true));
-    o.cut(lug, 25, 30.5, o.frame);
-    o.cut(lug, 32, 38, o.frame);
-  }
-  o.rod('y', 5.4, 5.4, 5, o.frame, 0, -Y - 1, 13);
-  o.rod('y', 3, 3, 2, o.body, 0, -Y - 4, 13);
-  for (const x of [-36, 0, 36]) o.rod('x', 4.2, 4.2, 22, o.frame, x, Y + 3, 31);
-  for (const x of [-25, 25]) o.cut(boxed(14, L - 30, 2, x), -3, 1, o.frame);
+  /** a shell from z0 to z1 with its rims rounded over e */
+  const shell = (g: number, z0: number, z1: number, e: number, m: THREE.Material) =>
+    o.add(toCreasedNormals(new THREE.ExtrudeGeometry(plan(g), { depth: z1 - z0 - 2 * e, bevelEnabled: true, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 5, curveSegments: 8 }), 0.5), m, 0, 0, z0 + e);
+  shell(0, 0, SEAM + 4, 6, o.body);
+  shell(0, SEAM - 4, H, 9, o.body);
+  // the lip each shell closes on, a dark line between them
+  shell(2.2, SEAM - 5, SEAM - 0.7, 0.9, o.body);
+  shell(2.2, SEAM + 0.7, SEAM + 5, 0.9, o.body);
+  // ridges: one bar bent over the lid and down its walls, one under it round the base, on the shells' own rounding
+  const ridge = (x: number, w: number, z0: number, z1: number, low: number, top: number) => {
+    const t = 3.4, y = L / 2 + t, s = new THREE.Shape();
+    s.moveTo(-y + low, z0);
+    s.lineTo(y - low, z0);
+    s.quadraticCurveTo(y, z0, y, z0 + low);
+    s.lineTo(y, z1 - top);
+    s.quadraticCurveTo(y, z1, y - top, z1);
+    s.lineTo(-y + top, z1);
+    s.quadraticCurveTo(-y, z1, -y, z1 - top);
+    s.lineTo(-y, z0 + low);
+    s.quadraticCurveTo(-y, z0, -y + low, z0);
+    const g = new THREE.ExtrudeGeometry(s, { depth: w - 3, bevelEnabled: true, bevelThickness: 1.5, bevelSize: 1.5, bevelOffset: -1.5, bevelSegments: 3, curveSegments: 8 });
+    // drawn in y, z and run along x
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+    o.add(toCreasedNormals(g, 0.5), m0, x - w / 2 + 1.5);
+  };
+  const m0 = o.body;
+  for (const x of [-45, -15, 15, 45]) ridge(x, 11, SEAM + 1, H + 3.4, 1, 12), ridge(x, 11, 1, SEAM - 1, 7, 1);
+  // bumpers, round the corner's own centre
+  for (const m of [1, -1]) for (const n of [1, -1]) for (const [a, b] of [[5, 19], [34, 44]])
+    o.rod('z', R + 2.6, R + 2.6, b - a, o.frame, m * (W / 2 - R), n * (L / 2 - R), (a + b) / 2, 32);
+  for (const x of [-30, 30]) o.cut(boxed(16, 6, 1.5, x, -L / 2 - 3.2), 13, 41, o.frame);
   return o.done();
 }
 
