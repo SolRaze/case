@@ -20,33 +20,6 @@ function outline() {
   return [body, leaf];
 }
 
-/** a plain t-shirt, drawn for this site; outline units, y up, 118 tall */
-function shirt() {
-  const s = new THREE.Shape();
-  s.moveTo(-14, 59);
-  s.bezierCurveTo(-8, 50, 8, 50, 14, 59);
-  s.lineTo(30, 54);
-  s.quadraticCurveTo(38, 51, 44, 44);
-  s.lineTo(62, 18);
-  s.quadraticCurveTo(64, 14, 60, 11);
-  s.lineTo(46, 2);
-  s.quadraticCurveTo(42, 0, 40, 4);
-  s.lineTo(36, 10);
-  s.lineTo(36, -55);
-  s.quadraticCurveTo(36, -59, 32, -59);
-  s.lineTo(-32, -59);
-  s.quadraticCurveTo(-36, -59, -36, -55);
-  s.lineTo(-36, 10);
-  s.lineTo(-40, 4);
-  s.quadraticCurveTo(-42, 0, -46, 2);
-  s.lineTo(-60, 11);
-  s.quadraticCurveTo(-64, 14, -62, 18);
-  s.lineTo(-44, 44);
-  s.quadraticCurveTo(-38, 51, -30, 54);
-  s.lineTo(-14, 59);
-  return [s];
-}
-
 /** a closed polygon, drawn for this site; outline units, y up */
 function poly(pts: number[][]) {
   return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -103,8 +76,41 @@ function violin() {
  */
 export const buildLogo = (h: number, depth: number, finish: Finish, seg: number) => slab(outline(), h, depth, finish, seg);
 
-/** the apparel icon, a slab like the apple */
-export const buildShirt = (h: number, depth: number, finish: Finish, seg: number) => slab(shirt(), h, depth, finish, seg);
+/** a knight's chest plate, drawn for this site: breastplate, a round guard on each shoulder, two waist bands; outline units, y up, 118 tall */
+function chestPlate() {
+  const plate = new THREE.Shape();
+  plate.moveTo(-15, 59);
+  plate.bezierCurveTo(-11, 44, 11, 44, 15, 59);
+  plate.lineTo(27, 56);
+  plate.quadraticCurveTo(24, 32, 40, 20);
+  plate.bezierCurveTo(46, 2, 36, -14, 29, -24);
+  plate.quadraticCurveTo(0, -34, -29, -24);
+  plate.bezierCurveTo(-36, -14, -46, 2, -40, 20);
+  plate.quadraticCurveTo(-24, 32, -27, 56);
+  plate.closePath();
+  const shoulder = (m: number) => {
+    const s = new THREE.Shape();
+    s.moveTo(m * 31, 57);
+    s.bezierCurveTo(m * 50, 58, m * 64, 44, m * 65, 20);
+    s.quadraticCurveTo(m * 55, 14, m * 45, 21);
+    s.quadraticCurveTo(m * 29, 34, m * 31, 57);
+    return s;
+  };
+  // each band dips to a point in the middle and stands wider than the one above
+  const band = (y: number, w: number) => poly([[-w, y], [0, y - 5], [w, y], [w + 4, y - 11], [0, y - 17], [-w - 4, y - 11]]);
+  return [plate, shoulder(1), shoulder(-1), band(-29, 30), band(-45, 36)];
+}
+
+/** the apparel icon: the chest plate as a slab like the apple, a keel standing toward +z down its middle */
+export function buildChestPlate(h: number, depth: number, finish: Finish, seg: number) {
+  const { object, materials } = slab(chestPlate(), h, depth, finish, seg);
+  const k = h / 118;
+  const keel = new THREE.ConeGeometry(1, 1, 4).toNonIndexed();
+  keel.computeVertexNormals();
+  keel.rotateX(Math.PI / 2).scale(31 * k, 36 * k, depth * 1.1).translate(0, 13 * k, depth);
+  object.add(new THREE.Mesh(keel, materials[0]));
+  return { object, materials };
+}
 
 /** the icons of the pages beside this build, slabs like the apple */
 export const buildHotend = (h: number, depth: number, finish: Finish, seg: number) => slab(hotend(), h, depth, finish, seg * 2);

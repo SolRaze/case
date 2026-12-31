@@ -3,7 +3,7 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildRugged, buildHotend, buildRifle, buildViolin, buildShirt } from './logo';
+import { buildLogo, buildPlay, buildRugged, buildHotend, buildRifle, buildViolin, buildChestPlate } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -244,7 +244,7 @@ const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'v
 const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'rugged' || icon in PAGES;
 const front = theme.front.map((f) => {
   const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'solder' ? buildHotend(LOGO_H, card.T, finish, f.seg) : f.icon === 'ak' ? buildRifle(LOGO_H, card.T, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
+    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildChestPlate(LOGO_H, card.T, finish, f.seg) : f.icon === 'solder' ? buildHotend(LOGO_H, card.T, finish, f.seg) : f.icon === 'ak' ? buildRifle(LOGO_H, card.T, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
   return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
 });
 
@@ -1284,8 +1284,7 @@ function paint() {
 
   const bar = $('bar');
   const keys: [Press | Dir, string, string?][] =
-    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'boot' && theme.front[fronts()[fsel]].icon === 'shirt' ? [...home, ['x', S.theme]]
-    : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
+    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? editBar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
     : view === 'cases' && !gallery && tpl() === store.worn ? [['b', S.back], ['x', S.options]] : bars[view];
   // marks with no word of their own stay on one line with the next, which names them; a screen reader hears each as that word and its way
   const groups: HTMLElement[] = [];
