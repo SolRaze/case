@@ -64,7 +64,6 @@ const imports = <T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBReq
       r.onerror = () => no(r.error);
     };
   });
-export const importNames = () => imports('readonly', (s) => s.getAllKeys()) as Promise<string[]>;
 export const keepImport = (name: string, m: Solid) => imports('readwrite', (s) => s.put(m, name));
 export const dropImport = (name: string) => imports('readwrite', (s) => s.delete(name));
 /** a part's mesh: an import or a saved part from IndexedDB, undefined when gone; any other from its glb in dir */

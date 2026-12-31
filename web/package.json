@@ -10,7 +10,8 @@
     "dev": "vite",
     "prebuild": "npm run phones && npm run rugged",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "tsc --noEmit && ls *.check.mjs | xargs -n1 -P4 sh -c 'node $0 && echo $0 ok || { echo $0 FAILED; exit 1; }'"
   },
   "dependencies": {
     "@fontsource/arimo": "^5.3.0",
