@@ -29,6 +29,7 @@ export const glyph = {
   up: disc('<path d="M7 14.5 12 9.5 17 14.5"/>', theme.buttons.y),
   down: disc('<path d="M7 9.5 12 14.5 17 9.5"/>', theme.buttons.y),
 };
+export type Press = Exclude<keyof typeof glyph, 'left' | 'right' | 'up' | 'down'>;
 /** the console's more-this-way marker: a flat borderless blue triangle, faded at its base and darkening to the tip */
 export const arrow = (d: string, base: 0 | 1) =>
   'data:image/svg+xml,' +
@@ -46,3 +47,23 @@ export function shoulder(k: 'l' | 'r', name: string, press: (k: 'l' | 'r') => vo
   b.onclick = () => press(k);
   return b;
 }
+/** an element whose words ink.ts draws */
+export const ink$ = (tag: string, s: string, cls = '') => {
+  const e = document.createElement(tag);
+  e.className = 'ink' + (cls && ' ' + cls);
+  e.textContent = s;
+  // the step arrows read as quotation marks to a screen reader
+  if (s === '‹' || s === '›') e.ariaLabel = s === '‹' ? 'Previous' : 'Next';
+  return e;
+};
+export const li = (e: HTMLElement) => {
+  const l = document.createElement('li');
+  l.append(e);
+  return l;
+};
+/** a list row that is one button; on: the picked row */
+export const button = (s: string, on: boolean, click: () => void, cls = '') => {
+  const b = ink$('button', s, [on ? 'on' : '', cls].filter(Boolean).join(' '));
+  b.onclick = click;
+  return li(b);
+};

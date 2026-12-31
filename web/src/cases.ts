@@ -184,6 +184,8 @@ export async function load(phone: string, style: string) {
 /** cut names the engraved case in case.imports, shown in place of the parts it was made from; engraved is how, to take it up again */
 /** phone is whose case it is; on marks the design that phone wears */
 export type Template = { phone: string; on?: true; style: string; edited?: string; printed?: string; ops?: Record<string, Op>; moves?: Moves; cut?: string; engraved?: Recipe };
+/** what a case is made of, a design without its history */
+export type Design = Pick<Template, 'phone' | 'style' | 'ops' | 'moves' | 'cut'>;
 /** worn: the index of the design on the open phone, -1 bare; cur is unused and kept for stored data */
 export type Templates = { cur: number; worn: number; list: Template[] };
 const KEY = 'case.templates';
