@@ -1325,7 +1325,9 @@ function paint() {
   } else if (view === 'edit' && draft && moving) {
     // a move: where the part is, then its controls, each with the button that also works it
     const at = moving.at;
-    const pos: [string, number][] = side ? [['y', at[1]], ['z', at[3] ?? 0]] : [['x', at[0]], ['y', at[1]], ...(at[3] ? [['z', at[3]] as [string, number]] : [])];
+    // the back faces the camera, so x to the right on screen and z up off the back are both minus in the case's frame
+    const x = -at[0], z = OUT * (at[3] ?? 0);
+    const pos: [string, number][] = side ? [['y', at[1]], ['z', z]] : [['x', x], ['y', at[1]], ...(z ? [['z', z] as [string, number]] : [])];
     const turn = document.createElement('li');
     turn.append(ink$('p', S.turn, 'name'), shoulder('l', S.turn, press), ink$('p', `${at[2]}°`, 'value'), shoulder('r', S.turn, press));
     parts.replaceChildren(
