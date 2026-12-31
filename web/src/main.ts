@@ -10,9 +10,9 @@ import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { built, dropImport, exportStl, FEATURED, IMPORT, isSet, keepImport, load, loadMy, loadTemplates, MY, partSolid, placing, saveTemplates, seat, seedFeatured, SINK, solid, type Template } from './cases';
-import { STEPS, combine, opsKey, partList, type Move, type Moves, type Op, type Part } from './parts';
+import { combine, opsKey, partList, type Move, type Moves, type Op, type Part } from './parts';
 import { inkLayer } from './ink';
-import { arrow, glyph } from './glyph';
+import { arrow, glyph, shoulder } from './glyph';
 import { STICK, buttons, hat } from './pad';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
@@ -468,7 +468,8 @@ let yes = false;
 let opener = 0; // the row that opened the command list's second level, where B puts the cursor back
 let draft: Look | null = null; // edit: the case being made; nothing is saved until A
 let editing = -1; // edit: the design A saves over, -1 a new one
-let psel = 0; // edit: 0 the start row, then the parts added
+let psel = 0; // edit: 0 the start row, then the parts added, all in one row, then undo and save
+let osel = -1; // edit: the picked row of X's list, -1 while it is shut
 let adding = false; // edit: Y opened the list of parts not yet added
 let asel = 0; // edit: the picked row of that list
 let agroup: string | null = null; // edit: the group of parts that list shows; null while it lists the groups
@@ -484,6 +485,7 @@ let moving: {
 let side = false; // moving: the phone turned to its edge, the arrows then shift the part along y and z
 const RISE = 15; // mm a part may sink into or lift off the back
 const GRID = 2; // mm between grid lines, one snapped step
+const OUT = -1; // the back faces -z, so up off it is down in z
 const FINE = 0.25; // mm one free arrow step
 const ANGLE = 15; // degrees one snapped turn; a free turn is 1
 let back: 'cases' | 'detail' = 'cases'; // where edit returns
@@ -851,10 +853,11 @@ const bars: Record<View, [Press, string][]> = {
 function editBar(): [Press, string][] {
   if (leaving) return [['a', S.stay], ['b', S.discard]];
   if (adding) return [['a', agroup === null ? S.enter : S.add], ['b', S.back]];
-  if (moving) return [['a', S.place], ['b', S.cancel]];
+  if (osel >= 0) return [['a', S.enter], ['b', S.close]];
+  if (moving) return [['a', S.place], ['b', S.cancel], ['x', S.options], ...(side ? [] : [['zl', ''], ['zr', S.lift]] as [Press, string][])];
   const k = rowKind();
-  const x = { start: nextCreation() ? S.inspo : '', part: S.move, add: S.add, undo: S.undo, save: S.save }[k];
-  return [...(x ? [['a', x] as [Press, string]] : []), ['b', S.back], ...(k === 'part' ? [['x', S.remove] as [Press, string]] : [])];
+  const x = { start: nextCreation() ? S.inspo : '', part: S.move, undo: S.undo, save: S.save }[k];
+  return [...(x ? [['a', x] as [Press, string]] : []), ['b', S.back], ...(k === 'part' ? [['x', S.options] as [Press, string]] : []), ...(addable().length ? [['y', S.addPart] as [Press, string]] : [])];
 }
 
 /** the keyboard keys behind a bar button, shown on hover where the key is not the button's own letter; keydown below binds them */
@@ -931,8 +934,10 @@ const partRows = () => {
   const on = setRows();
   return [...on.filter((r) => r.op === 'union'), ...on.filter((r) => r.op === 'difference')];
 };
+/** the theme's plain names for part files a visitor cannot read */
+const PARTS: Record<string, string> = theme.parts;
 /** a part file's name as a label: clipper-seat reads Clipper seat; a saved part by the name it was saved under */
-const partName = (n: string) => (n.startsWith(MY) ? (loadMy()[n]?.name ?? n.slice(MY.length)) : n.charAt(0).toUpperCase() + n.slice(1).replace(/-/g, ' '));
+const partName = (n: string) => (n.startsWith(MY) ? (loadMy()[n]?.name ?? n.slice(MY.length)) : PARTS[n] ?? n.charAt(0).toUpperCase() + n.slice(1).replace(/-/g, ' '));
 /** what a part is for, from the theme's groups by part name; a part in none of them is Other */
 const GROUPS: Record<string, string[]> = theme.groups;
 const groupOf = (name: string) =>
@@ -946,16 +951,69 @@ const addable = () =>
 const addGroups = () => [...Object.keys(GROUPS), S.featured, S.myParts, S.other].filter((g) => addable().some((r) => groupOf(r.name) === g));
 /** Y's list one group deep: that group's parts left to add */
 const addRows = () => addable().filter((r) => groupOf(r.name) === agroup);
-/** edit's rows: the start, the parts, then what A can do: add a part, undo, save */
-type Kind = 'start' | 'part' | 'add' | 'undo' | 'save';
+/** edit's rows: the start, the picked part, then what A can do: undo, save */
+type Kind = 'start' | 'part' | 'undo' | 'save';
 /** the creation A on the start row steps to, undefined when there is none other than the draft */
 const nextCreation = () => {
   const next = creations[(creations.findIndex((c) => sameLook(c.look, draft!)) + 1) % creations.length];
   return next && !sameLook(next.look, draft!) ? next : undefined;
 };
-const tail = (): Kind[] => [...(addable().length ? ['add' as const] : []), ...(past.length ? ['undo' as const] : []), 'save'];
+const tail = (): Kind[] => [...(past.length ? ['undo' as const] : []), 'save'];
 const rowKind = (i = psel): Kind => (i === 0 ? 'start' : i <= partRows().length ? 'part' : (tail()[i - partRows().length - 1] ?? 'save'));
-const rowCount = () => 1 + partRows().length + tail().length;
+/** psel dy rows on; the parts are one row, entered at the first */
+function rowStep(dy: number) {
+  const n = partRows().length, one = n ? 1 : 0;
+  const at = !psel ? 0 : psel <= n ? 1 : psel - n + one;
+  const to = clamp(at + dy, 0, one + tail().length);
+  return to === at ? psel : to <= one ? to : to - one + n;
+}
+/** X's list: what else can be done with the part in hand or picked, and doing it; false when it cannot */
+function options(): [string, () => boolean][] {
+  const m = moving;
+  if (m)
+    return [
+      [`${S.grid}  ${m.snap ? S.snap : S.free}`, () => ((m.snap = !m.snap), m.snap && shift(m.at), true)],
+      [`${S.view}  ${side ? S.side : S.flat}`, () => ((side = !side), grid(), true)],
+      [S.reset, () => shift([0, 0, 0, 0])],
+    ];
+  const r = partRows()[psel - 1];
+  if (!r) return [];
+  const put = (op: Op) => {
+    setOp(r.name, r.def, op);
+    // the row changes group or goes; the pick goes with it
+    const i = partRows().findIndex((x) => x.name === r.name);
+    psel = i < 0 ? Math.min(psel, partRows().length) : i + 1;
+    return true;
+  };
+  return [
+    [r.op === 'union' ? S.difference : S.union, () => put(r.op === 'union' ? 'difference' : 'union')],
+    ...(moveOf(r.name).some(Boolean) ? [[S.reset, () => (mark(), setMove(r.name, [0, 0, 0, 0]), wear(draft!), true)] as [string, () => boolean]] : []),
+    [S.remove, () => put('off')],
+  ];
+}
+/** the part on the case at a window point: the one whose surface the drawn case shows there, the smallest where two share it */
+async function partAt(x: number, y: number) {
+  const style = draft!.style;
+  const ray = new THREE.Raycaster();
+  ray.layers.enable(1); // the case is drawn on layer 1
+  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
+  caseMesh.updateWorldMatrix(true, false);
+  const at = ray.intersectObject(caseMesh, false)[0]?.distance;
+  if (at === undefined) return -1;
+  const near = caseMesh.getWorldScale(new THREE.Vector3()).x * 0.5; // mm, over the solver's rounding
+  const geos = await Promise.all(partRows().map(async (r) => ({ r, g: await partGeo(style, r.name) })));
+  if (view !== 'edit' || draft?.style !== style) return -1;
+  let best = '', size = Infinity;
+  for (const { r, g } of geos) {
+    const m = new THREE.Mesh(g, bothSides);
+    m.matrixWorld.multiplyMatrices(caseMesh.matrixWorld, placing(g.boundingBox!.getCenter(new THREE.Vector3()).setZ(0), moveOf(r.name)));
+    const d = g.boundingBox!.getSize(new THREE.Vector3());
+    const v = d.x * d.y * d.z;
+    if (v < size && ray.intersectObject(m, false).some((h) => Math.abs(h.distance - at) < near)) (best = r.name), (size = v);
+  }
+  return partRows().findIndex((r) => r.name === best);
+}
+const bothSides = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 /** remembers the draft as it is, before a change */
 function mark() {
   past.push(copyLook(draft!));
@@ -1246,6 +1304,8 @@ function paint() {
     if (from + fits < els.length) cut[fits - 1] = li(ink$('p', '▼', 'more'));
     return cut;
   };
+  // X's list; a tap on a row does it
+  const optRows = () => options().map(([s], i) => button(s, i === osel, () => ((osel = i), press('a'))));
   if (view === 'edit' && draft && adding) {
     // Y's list: the groups, then one group's parts; a tap picks a row, a part shows on the case, a second tap is A
     const list = agroup === null ? addGroups().map((g) => `${g}  ${addable().filter((r) => groupOf(r.name) === g).length}`) : addRows().map((r) => `${partName(r.name)}  ${opName[addOp(r)]}`);
@@ -1259,43 +1319,20 @@ function paint() {
         }),
       ),
     );
+  } else if (view === 'edit' && draft && !moving && osel >= 0) {
+    const p = partRows()[psel - 1];
+    parts.replaceChildren(li(ink$('p', `${partName(p.name)}  ${opName[p.op]}`, 'title')), ...optRows());
   } else if (view === 'edit' && draft && moving) {
     // a move: where the part is, then its controls, each with the button that also works it
     const at = moving.at;
     const pos: [string, number][] = side ? [['y', at[1]], ['z', at[3] ?? 0]] : [['x', at[0]], ['y', at[1]], ...(at[3] ? [['z', at[3]] as [string, number]] : [])];
-    const hint = (b: HTMLElement, k: Press) => {
-      const img = document.createElement('img');
-      img.className = 'px';
-      img.src = glyph[k];
-      img.alt = '';
-      b.prepend(img);
-    };
-    const act = (k: Press | null, name: string, value: string, click: () => void) => {
-      const l = document.createElement('li');
-      const a = ink$('button', name, 'name');
-      const b = ink$('button', value, 'value');
-      a.onclick = b.onclick = click;
-      if (k) hint(a, k);
-      l.append(a, b);
-      return l;
-    };
     const turn = document.createElement('li');
-    const step = (s: string, k: Press) => {
-      const b = ink$('button', s, 'step');
-      b.onclick = () => press(k);
-      return b;
-    };
-    const turnL = step('‹', 'l'), turnR = step('›', 'r');
-    hint(turnL, 'l');
-    turnR.append(Object.assign(document.createElement('img'), { className: 'px', src: glyph.r, alt: '' }));
-    turn.append(ink$('p', S.turn, 'name'), turnL, ink$('p', `${at[2]}°`, 'value'), turnR);
+    turn.append(ink$('p', S.turn, 'name'), shoulder('l', S.turn, press), ink$('p', `${at[2]}°`, 'value'), shoulder('r', S.turn, press));
     parts.replaceChildren(
       li(ink$('p', partName(moving.name), 'title')),
       li(ink$('p', `${pos.map(([a, v]) => `${a} ${mm(v)}`).join('   ')} mm`, 'read')),
       ...(side ? [] : [turn]),
-      act('y', S.grid, moving.snap ? S.snap : S.free, () => press('y')),
-      act('x', S.view, side ? S.side : S.flat, () => press('x')),
-      act(null, S.reset, '', resetMove),
+      ...optRows(),
     );
   } else if (view === 'edit' && draft) {
     const editRow = (i: number, name: string, value: string, cls = '', steps = true) => {
@@ -1326,17 +1363,13 @@ function paint() {
     };
     // a part off its parts.json op or out of its own place shows in the title colour
     const changed = (r: { name: string; op: Op; def: Op }) => r.op !== r.def || moveOf(r.name).some(Boolean);
-    // each op's rows under a heading; the headings are not rows, ↑/↓ step over them
-    const heading = { union: S.joined, difference: S.cutOut } as Record<Op, string>;
     const P = partRows();
-    const names: Record<string, string> = { add: S.addPart, undo: S.undo, save: S.save };
+    const names: Record<string, string> = { undo: S.undo, save: S.save };
     parts.replaceChildren(
       ...windowed([
         [editRow(0, S.start, lookName(draft), '', starts.length > 1), !psel],
-        ...P.flatMap((r, i, all): [HTMLElement, boolean][] => [
-          ...(all[i - 1]?.op !== r.op ? [[li(ink$('p', heading[r.op], 'group')), false] as [HTMLElement, boolean]] : []),
-          [editRow(i + 1, partName(r.name), opName[r.op], changed(r) ? 'moved' : ''), i + 1 === psel],
-        ]),
+        // the parts are one row that names the picked one; ← → step them, a tap on the case picks one
+        ...(P.length ? [[editRow(psel - 1 in P ? psel : 1, S.part, partName((P[psel - 1] ?? P[0]).name), changed(P[psel - 1] ?? P[0]) ? 'moved' : '', P.length > 1), psel - 1 in P] as [HTMLElement, boolean]] : []),
         ...tail().map((k, i): [HTMLElement, boolean] => {
           const n = P.length + 1 + i;
           const b = ink$('button', names[k], n === psel ? 'on' : '');
@@ -1635,6 +1668,7 @@ function startEdit(look: Look, at: number) {
   orbit.yaw = orbit.tilt = 0;
   psel = 0;
   adding = false;
+  osel = -1;
   moving = null;
   placeGhost();
   menu = 0;
@@ -1888,7 +1922,7 @@ function press(k: Press) {
         sfx.tick();
         return paint();
       }
-    } else if (k === 'b' && !adding && !moving && origin && !sameLook(draft, origin)) {
+    } else if (k === 'b' && !adding && !moving && osel < 0 && origin && !sameLook(draft, origin)) {
       sfx.cancel();
       leaving = true;
       return paint();
@@ -1924,7 +1958,23 @@ function press(k: Press) {
       adding = false;
       return paint();
     }
-    // moving: A places the part and solves, Y swaps grid and free, B puts it back, X sends it home
+    // X's list: A does the picked row, B or X shuts it
+    if (osel >= 0) {
+      const o = options()[osel];
+      if (k !== 'a' && k !== 'b' && k !== 'x') return;
+      osel = -1;
+      if (k !== 'a' || !o?.[1]()) sfx.cancel();
+      else sfx.confirm();
+      placeGhost();
+      return paint();
+    }
+    if (k === 'x') {
+      if (!options().length) return sfx.cancel();
+      sfx.confirm();
+      osel = 0;
+      return paint();
+    }
+    // moving: A places the part and solves, B puts it back, L R turn it, ZL ZR sink and raise it
     if (moving) {
       const m = moving;
       if (k === 'a') {
@@ -1935,20 +1985,16 @@ function press(k: Press) {
           setMove(m.name, m.at);
           wear(draft);
         }
-      } else if (k === 'y') {
-        sfx.tick();
-        m.snap = !m.snap;
-        if (m.snap) shift(m.at);
       } else if (k === 'b') {
         sfx.cancel();
         moving = null;
-      } else if (k === 'x') {
-        sfx.tick();
-        side = !side;
-        grid();
       } else if (k === 'l' || k === 'r') {
         if (side) return sfx.cancel();
         if (!turnBy(k === 'l' ? 1 : -1)) return sfx.cancel();
+        sfx.tick();
+      } else if (k === 'zl' || k === 'zr') {
+        const [x, y, a, z = 0] = m.at;
+        if (!shift([x, y, a, z + (k === 'zr' ? 1 : -1) * OUT * (m.snap ? GRID : FINE)])) return sfx.cancel();
         sfx.tick();
       }
       placeGhost();
@@ -1963,16 +2009,7 @@ function press(k: Press) {
       agroup = addGroups().length > 1 ? null : addGroups()[0];
       return paint();
     }
-    // X takes the picked part off
-    if (k === 'x') {
-      const r = partRows()[psel - 1];
-      if (!r) return sfx.cancel();
-      sfx.cancel();
-      setOp(r.name, r.def, 'off');
-      psel = Math.min(psel, partRows().length);
-      return paint();
-    }
-    // A works the picked row: a part moves, Add part opens the list, Undo steps back, Save saves; the start row steps the creations
+    // A works the picked row: a part moves, Undo steps back, Save saves; the start row steps the creations
     if (k === 'a') {
       const kind = rowKind();
       if (kind === 'start') {
@@ -1984,7 +2021,6 @@ function press(k: Press) {
         wear(draft);
         return paint();
       }
-      if (kind === 'add') return press('y');
       if (kind === 'part') {
         sfx.confirm();
         return void startMove(partRows()[psel - 1].name);
@@ -2043,12 +2079,16 @@ function move(dx: number, dy: number) {
     if (!dx || n < 0 || n >= models.length) return;
     msel = n;
   } else if (view === 'edit') {
-    // ↑/↓ pick a row; ← → on the start row change the start, on a part step its op; in Y's list ↑/↓ pick a part
+    // ↑/↓ pick a row; ← → on the start row change the start, on the part row step the parts; in Y's and X's lists ↑/↓ pick a row
     // moving, the arrows step the part one grid line, or a fine step when free, the way they point on screen
     if (!draft) return;
     leaving = false;
     const parts = partRows();
-    if (moving) {
+    if (osel >= 0) {
+      const n = clamp(osel + dy, 0, options().length - 1);
+      if (n === osel) return;
+      osel = n;
+    } else if (moving) {
       const v = toCase(dx, dy);
       const big = Math.max(...v.map(Math.abs));
       const step = moving.snap ? GRID : FINE;
@@ -2060,7 +2100,7 @@ function move(dx: number, dy: number) {
       if (!dy || n === asel) return;
       asel = n;
     } else if (dy) {
-      const n = clamp(psel + dy, 0, rowCount() - 1);
+      const n = rowStep(dy);
       if (n === psel) return;
       psel = n;
     } else if (!psel) {
@@ -2071,11 +2111,8 @@ function move(dx: number, dy: number) {
       draft = copyLook(starts[(at + dx + starts.length) % starts.length].look);
       wear(draft);
     } else {
-      const r = parts[psel - 1];
-      if (!r) return;
-      setOp(r.name, r.def, STEPS[(STEPS.indexOf(r.op) + dx + STEPS.length) % STEPS.length]);
-      // the row changes group; the pick goes with it
-      psel = partRows().findIndex((x) => x.name === r.name) + 1;
+      if (parts.length < 2 || !parts[psel - 1]) return;
+      psel = ((psel - 1 + dx + parts.length) % parts.length) + 1;
     }
   } else if (view === 'info' || menu === 4) return;
   else if (menu === 3) yes = !yes;
@@ -2354,6 +2391,18 @@ canvas.addEventListener('pointerup', (e) => {
   }
   if (Math.hypot(dx, e.clientY - d.y) > 8) return;
   if (inTool()) return play.tap((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  if (view === 'edit' && draft && !moving && !adding && osel < 0) {
+    // a tap picks the part there, on the picked one it is A
+    void partAt(e.clientX, e.clientY).then((i) => {
+      if (i < 0 || moving || adding || osel >= 0) return;
+      leaving = false;
+      if (i + 1 === psel) return press('a');
+      psel = i + 1;
+      sfx.tick();
+      paint();
+    });
+    return;
+  }
   const list = view === 'boot' ? fronts().map((i) => front[i]) : view === 'models' ? models : view === 'cases' && !menu ? shown() : [];
   if (!list.length) return;
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
