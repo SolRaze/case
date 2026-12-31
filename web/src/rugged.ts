@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import theme, { still } from './theme';
+import { concrete, pour, stone } from './concrete';
 import numbers from '../rugged.json';
 import { download, dropImport, IMPORT, keepImport, loadMy, partSolid, stlOf } from './cases';
 import { buildPhone, label, rough, type Finish, type PhoneSpec } from './phone';
@@ -136,6 +137,7 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
   world.scale.setScalar(MM);
   pivot.add(world);
   const shellMat = new THREE.MeshStandardMaterial({ color: theme.case.color, roughness: 0.55, side: THREE.DoubleSide });
+  if (concrete) pour(shellMat);
   const base = new THREE.Mesh(new THREE.BufferGeometry(), shellMat);
   const lid = new THREE.Mesh(new THREE.BufferGeometry(), shellMat);
   const device = new THREE.Group();
@@ -232,6 +234,7 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
     }
     if (id !== loadId) return;
     obj.traverse((o) => o.layers.set(1));
+    if (concrete) stone(obj);
     obj.updateMatrixWorld(true);
     devBox.setFromObject(obj);
     device.clear();

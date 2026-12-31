@@ -1,10 +1,13 @@
 // the front page's arrange panel: every thing, the table, the doorframe, the corner and the camera moved by hand. Drag on the page or use the sliders.
 // What is changed stays in this browser, localStorage case.stage.wide and case.stage.tall; Copy gives both layouts as text, to become stage.ts's own
 import { TALL, WIDE, type Plan, type Spot } from './stage';
+import theme from './theme';
 import type * as THREE from 'three';
 
 type Name = 'wide' | 'tall';
 const OWN: Record<Name, Plan> = { wide: WIDE, tall: TALL };
+/** Concrete's layouts are kept apart from the room's */
+const slot = (n: Name) => `case.stage.${theme.name === 'concrete' ? 'concrete.' : ''}${n}`;
 const KEYS = Object.keys(WIDE) as (keyof Plan)[];
 const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 /** the plan alone, without what the page hangs on it, in tenths and hundredths */
@@ -15,7 +18,7 @@ const numbers = (v: unknown, n: number) => Array.isArray(v) && v.length === n &&
 export function kept(name: Name, own: Plan): Plan {
   const p = copy(own);
   try {
-    const s = JSON.parse(localStorage.getItem(`case.stage.${name}`) ?? 'null') as Partial<Plan> | null;
+    const s = JSON.parse(localStorage.getItem(slot(name)) ?? 'null') as Partial<Plan> | null;
     if (!s) return p;
     for (const k of ['mid', 'size', 'table', 'door', 'wall'] as const) if (numbers(s[k], own[k].length)) Object.assign(p, { [k]: s[k] });
     if (Number.isFinite(s.zoom) && s.zoom! > 0) p.zoom = s.zoom!;
@@ -46,6 +49,7 @@ type Host = {
 };
 const THINGS: Record<string, string> = { ak: 'Rifle', violin: 'Violin', shirt: 'Jacket', flux: 'Flux', solder: 'Solder', play: 'Playground', logo: 'Apple', rugged: 'Hard case', phone: 'Phone' };
 const FRAMES: Record<string, string> = { table: 'Table', door: 'Doorframe', wall: 'Corner wall', camera: 'Camera' };
+if (theme.name === 'concrete') delete FRAMES.table, delete FRAMES.door, delete FRAMES.wall; // it draws none
 const DRAG = { move: 'Move', lift: 'Lift', turn: 'Turn', size: 'Size' } as const;
 type Slider = [label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void];
 
@@ -59,7 +63,7 @@ export function arranger(canvas: HTMLElement, host: Host) {
   document.body.append(box);
 
   const plan = () => host.plan(host.now());
-  const keep = () => localStorage.setItem(`case.stage.${host.now()}`, JSON.stringify(plain(plan())));
+  const keep = () => localStorage.setItem(slot(host.now()), JSON.stringify(plain(plan())));
   /** called before a change, so Undo has the layout as it was */
   const mark = () => {
     const was = JSON.stringify(plain(plan())), last = before.at(-1);
@@ -176,8 +180,8 @@ export function arranger(canvas: HTMLElement, host: Host) {
   function put(name: Name, p: Plan) {
     Object.assign(host.plan(name), copy(p));
     host.changed(name);
-    if (JSON.stringify(plain(host.plan(name))) === JSON.stringify(plain(OWN[name]))) localStorage.removeItem(`case.stage.${name}`);
-    else localStorage.setItem(`case.stage.${name}`, JSON.stringify(plain(p)));
+    if (JSON.stringify(plain(host.plan(name))) === JSON.stringify(plain(OWN[name]))) localStorage.removeItem(slot(name));
+    else localStorage.setItem(slot(name), JSON.stringify(plain(p)));
     draw();
   }
   function undo() {

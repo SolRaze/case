@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import theme, { still } from './theme';
+import { concrete, pour } from './concrete';
 import { dropImport, exportStl, FEATURED, IMPORT, keepImport, loadMy, MY, partSolid, pieceMatrix, saveMy, type MyPart, type Piece, type Shape } from './cases';
 import * as sfx from './sound';
 import { fromHour } from './sky';
@@ -138,6 +139,7 @@ export function playground(d: Deps) {
   const volume = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BED, BED, HEIGHT)), grid.material);
   volume.position.z = HEIGHT / 2;
   const body = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: theme.case.color, roughness: 0.45 }));
+  if (concrete) pour(body.material); // the plate stays dark, or its grid is lost
   world.add(plate, grid, volume, body);
   const ghosts: THREE.Mesh[] = [];
   const ghostMat = () =>
@@ -292,6 +294,7 @@ export function playground(d: Deps) {
     icons = stock.map(({ key, shape }, i) => {
       const face = FEATURED.find((f) => MY + f.slug === key)?.face;
       const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: d.finish.body, roughness: rough(d.finish, 0.35), metalness: 0.05, transparent: true, opacity: 0 }));
+      if (concrete) pour(mesh.material, (mesh.userData.lit = { value: 0 }));
       mesh.layers.set(1);
       const orient = new THREE.Group().add(mesh);
       const tip = new THREE.Group().add(orient);
@@ -388,9 +391,10 @@ export function playground(d: Deps) {
       const m = it.mesh.material as THREE.MeshStandardMaterial;
       const shown = card > 0 ? (on ? 1 : 0) : clamp(Math.min(v + 0.5, inView - 0.5 - v) * 2, 0, 1);
       m.opacity += (shown - m.opacity) * k;
+      if (concrete) it.mesh.userData.lit.value = on && card === 0 && mode === 'shelf' ? 1 : 0; // the pick is lit, no glow
     });
     const lit = icons[row];
-    halo.visible = dot.visible = !!lit && mode === 'shelf' && card === 0 && lit.holder.visible;
+    halo.visible = dot.visible = !concrete && !!lit && mode === 'shelf' && card === 0 && lit.holder.visible;
     if (!halo.visible) halo.userData.on = false;
     if (halo.visible) {
       // both belong to the cell, not the part: one size and place on every cell, sliding cell to cell as the pick moves

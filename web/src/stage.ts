@@ -2,6 +2,7 @@
 // a table at desk height, one printer on it and one before it, both facing in. Door, table and corner are outlines. arrange.ts moves all of it by hand
 // Stage frame in mm: x right, y away from the viewer, z up from the floor; the whole of it leans toward the camera by the plan's lean
 import * as THREE from 'three';
+import theme from './theme';
 
 /**
  * where a thing goes: at is the middle of its foot. Things are built lying on their backs, z up; stand lifts one onto its lower end, face to the viewer.
@@ -19,7 +20,7 @@ export type Plan = {
   hide: string[]; spots: Record<string, Spot>;
 };
 const TABLE = 700; // mm, the desk's top
-export const WIDE: Plan = {
+const ROOM_WIDE: Plan = {
   mid: [-340, 590],
   size: [2700, 1770],
   zoom: 1,
@@ -40,7 +41,7 @@ export const WIDE: Plan = {
     solder: { at: [470, -190, 0], yaw: -75 },
   },
 };
-export const TALL: Plan = {
+const ROOM_TALL: Plan = {
   mid: [0, 890],
   size: [1500, 2560],
   zoom: 1,
@@ -61,6 +62,40 @@ export const TALL: Plan = {
     solder: { at: [270, -500, 0], yaw: -75 },
   },
 };
+
+/** the Concrete look's layouts: things laid face up in even gaps on one plane, seen from above; the thick ones sit lower, so the caps come out level */
+const LAID_WIDE: Plan = {
+  zoom: 1, table: [0, 0, 0, 0, 0], door: [0, 0, 0, 0], wall: [0, 0, 0, 0], hide: ['table', 'door', 'wall'],
+  mid: [15, -75], size: [2980, 1560], lean: -24,
+  spots: {
+    violin: { at: [-1190, 240, 60], k: 1.4 },
+    shirt: { at: [-519, 235, 0] },
+    ak: { at: [-829, -495, 90], roll: -90, k: 1.15 },
+    flux: { at: [278, 302, -300], tilt: 58, roll: -55, k: 1.2 },
+    solder: { at: [982, 340, -450], tilt: 62, roll: -90, k: 1.2 },
+    play: { at: [182, -455, -60], tilt: 20, k: 1.33 },
+    logo: { at: [566, -500, 120], k: 1.55 },
+    rugged: { at: [1065, -470, -80], k: 1.5 },
+    phone: { at: [-173, -495, 90], k: 2 },
+  },
+};
+const LAID_TALL: Plan = {
+  zoom: 1, table: [0, 0, 0, 0, 0], door: [0, 0, 0, 0], wall: [0, 0, 0, 0], hide: ['table', 'door', 'wall'],
+  mid: [0, -110], size: [1580, 2560], lean: -24,
+  spots: {
+    shirt: { at: [-250, 780, 0], k: 1 },
+    violin: { at: [440, 760, 60], k: 1.4 },
+    ak: { at: [-130, 130, 90], roll: -90, k: 1.2 },
+    flux: { at: [-400, -420, -300], tilt: 58, roll: -55, k: 1.1 },
+    solder: { at: [300, -400, -450], tilt: 62, roll: -90, k: 1.1 },
+    play: { at: [-480, -1130, -60], tilt: 20, k: 1.2 },
+    logo: { at: [-120, -1160, 120], k: 1.45 },
+    rugged: { at: [380, -1150, -80], k: 1.45 },
+    phone: { at: [540, 130, 90], k: 1.8 },
+  },
+};
+/** the look's own layouts, wide window and tall */
+export const [WIDE, TALL] = theme.name === 'concrete' ? [LAID_WIDE, LAID_TALL] : [ROOM_WIDE, ROOM_TALL];
 
 const rad = THREE.MathUtils.degToRad;
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);

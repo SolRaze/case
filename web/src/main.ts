@@ -6,6 +6,7 @@ import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT,
 import { buildJacket, buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
 import { arranger, kept } from './arrange';
 import { buildFrames, leaned, room, shade, TALL, turned, unleaned, WIDE, type Plan } from './stage';
+import { concrete, shadow, stone, studio, type Foot, type Tower } from './concrete';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -89,6 +90,10 @@ const finish = theme.sky ? { ...theme.finish, satin: 0.6 } : theme.finish;
 let glowNight = 1; // the selection glow's scale: dimmed by night, or it outshines the field
 let pin: number | null = null; // the playground's Light pins the hour; null follows the clock
 let relight = () => {};
+const studioIn = concrete ? studio(scene) : null;
+const shadows: { id: string; g: THREE.BufferGeometry }[] = []; // by thing, built again when it is turned
+let openAt = 0; // when the first thing was up
+const lits = new Map<THREE.Group, { value: number }>();
 if (theme.sky) {
   const at = Number(new URLSearchParams(location.search).get('t') ?? NaN);
   // the key at 3x: on the near-black finish it is the only light that shows which side the sun or moon is on
@@ -183,6 +188,7 @@ function item(object: THREE.Object3D, materials: THREE.Material[], h: number): I
   holder.visible = false;
   materials = [...materials, sheetLook(object)];
   scene.add(holder);
+  if (concrete) lits.set(holder, stone(holder));
   return { holder, materials, h: h * MM, pos: new THREE.Vector3(), scale: 1, opacity: 0, spin: REST.y, tilt: REST.x, born: 0, ready: true };
 }
 
@@ -190,6 +196,7 @@ function item(object: THREE.Object3D, materials: THREE.Material[], h: number): I
 // a theme with a sheet draws every model's creases
 look(theme.sheet ? 1 : 0, theme.sheet);
 const bodies = phones.map((p) => (READY.has(p.id) ? buildPhone(p, finish, 8) : buildLocked(p, 8)));
+bodies.forEach((b) => (b.object.userData.phone = true));
 const models = bodies.map((b, i) => item(b.object, b.materials, phones[i].L));
 let fit = models[phones.indexOf(card)]; // the open phone's model
 
@@ -199,6 +206,7 @@ const caseMat = new THREE.MeshStandardMaterial({
 });
 const caseMesh = new THREE.Mesh(new THREE.BufferGeometry(), caseMat);
 const caseLine = sheetLook(caseMesh);
+if (concrete) stone(caseMesh);
 const centre = new THREE.Vector3();
 // pushed back a hair: the case's inner skin lies on the phone and would otherwise z-fight it
 const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 });
@@ -670,6 +678,39 @@ function pose(it: Item, t: Target, dt: number, grow = 1) {
 }
 
 const timer = new THREE.Timer();
+/** the Concrete look: the cloud, a shaft under every front thing and a footprint under every model */
+function studioStep(set: ReturnType<typeof studio>, dt: number, now: number, lit: Item | null | undefined) {
+  for (const p of plans) p.g.visible = false; // no outlines, no shade
+  const g = set.root, plan = planNow(), E = view === 'edit' ? EDIT : 1, K = stageK() * E; // edit's phone stands EDIT times as far: the set goes with it, same picture
+  g.position.copy(staged(0, 0, 0)).sub(camAt()).multiplyScalar(E).add(inTool() ? camera.position : camAt());
+  g.scale.setScalar(K);
+  g.rotation.x = THREE.MathUtils.degToRad(view === 'boot' ? plan.lean : -61); // the inner pages look along the cloud
+  g.updateMatrixWorld();
+  const towers: Tower[] = [], on: Foot[] = [], back = new THREE.Quaternion().setFromAxisAngle(ACROSS, THREE.MathUtils.degToRad(-plan.lean));
+  if (view === 'boot') for (const i of fronts()) {
+    const it = front[i], s = spotOf(i), k = s.k ?? 1, id = JSON.stringify([s.stand, s.roll, s.tilt, s.yaw, k]);
+    if (it.opacity < 0.01) continue;
+    if (shadows[i]?.id !== id) shadows[i]?.g.dispose(), (shadows[i] = { id, g: shadow(it.holder, back.clone().multiply(turned(plan, s)), k / MM) });
+    const scale = (it.scale * MM) / (stageK() * k), at = new THREE.Vector3(s.at[0], s.at[1], s.at[2] + ((room(s, bulk[i]).z * k) / 2) * scale);
+    towers[i] = { at, pick: it === lit, rise: it.opacity, shape: shadows[i].g, scale };
+  }
+  set.drop(towers, view === 'boot', dt, still.matches);
+  const box = new THREE.Box3(), foot = new THREE.Vector3(), size = new THREE.Vector3();
+  let n = 0;
+  for (const it of [...models, ...items.values()]) {
+    if (!it.holder.visible || it.opacity < 0.05 || n >= 40) continue;
+    box.setFromObject(it.holder).getSize(size);
+    g.worldToLocal(box.getCenter(foot).setY(box.min.y));
+    on[n++] = { x: foot.x, y: foot.y, z: foot.z, w: size.x / K, d: (size.x / K) * 0.6, pick: it === lit || view === 'detail' || view === 'edit', rise: it.opacity };
+  }
+  for (const it of [...models, ...front, ...items.values()]) {
+    const u = lits.get(it.holder);
+    if (u) u.value += ((it === lit ? 1 : 0) - u.value) * ease(7, dt);
+  }
+  if (!openAt && front.some((it) => it.opacity > 0.2)) openAt = now;
+  set.step(on, dt, still.matches, now, view === 'boot', openAt ? clamp((now - openAt) / 1.8, 0, 1) : 0, view === 'edit' || inTool() ? 0.5 : 1);
+}
+
 let hiDrawn = false;
 low.setAnimationLoop((t) => {
   timer.update(t);
@@ -771,6 +812,7 @@ low.setAnimationLoop((t) => {
   const c = camAt();
   if (!inTool()) camera.position.set(damp(camera.position.x, c.x, 8, dt), damp(camera.position.y, c.y, 8, dt), damp(camera.position.z, c.z, 8, dt));
   camera.layers.set(0);
+  if (studioIn) studioStep(studioIn, dt, now, lit);
   low.render(scene, camera);
   if (caseMesh.visible || bed.shown || rug.shown || hiDrawn) {
     camera.layers.set(1);
@@ -876,6 +918,7 @@ function paint() {
   document.body.dataset.view = view;
   syncUrl();
   if (menu.at) document.body.dataset.menu = '';
+  if (concrete) canvas.style.filter = view === 'boot' && menu.at ? 'brightness(.35)' : ''; // the menu lies over pale blocks
   else delete document.body.dataset.menu;
   if (inspoOpen()) document.body.dataset.inspo = '';
   else delete document.body.dataset.inspo;
