@@ -8,6 +8,7 @@ import * as sfx from './sound';
 import { fromHour } from './sky';
 import { rough, type Finish } from './phone';
 import { cutter, plain } from './cut';
+import { glyph } from './glyph';
 import type { Recipe } from './engrave';
 
 export type Key = 'a' | 'b' | 'y' | 'x' | 'l' | 'r' | 'zl' | 'zr' | 'plus' | 'r3';
@@ -686,18 +687,25 @@ export function playground(d: Deps) {
   }
 
   // the menu: what acts on the whole bench; Light only where the theme lights by the hour
-  type Act = 'engrave' | 'import' | 'save' | 'export' | 'light' | 'copy' | 'mirror' | 'flip' | 'remove';
+  type Act = 'engrave' | 'import' | 'save' | 'export' | 'light' | 'copy' | 'mirror' | 'flip' | 'remove' | 'menu' | 'stick';
   const ACTS: Act[] = ['engrave', 'import', 'save', 'export', ...(theme.sky ? (['light'] as const) : [])];
-  /** X on a piece: what else can be done with it */
-  const OPTIONS: Act[] = ['copy', 'mirror', 'flip', 'remove'];
-  const acts = () => (mine ? OPTIONS : ACTS);
+  /** a controller is connected: only then does a row show what R3 does */
+  const padOn = () => !!navigator.getGamepads?.().some((g) => g?.connected);
+  /** X on a piece: what else can be done with it, then the bench's own menu, which the bar has no room for */
+  const OPTIONS: Act[] = ['copy', 'mirror', 'flip', 'remove', 'menu'];
+  const acts = (): Act[] => (mine ? OPTIONS : padOn() ? [...ACTS, 'stick'] : ACTS);
   const actName = (a: Act) =>
     a === 'flip' ? (bench.pieces[sel]?.op === 'join' ? S.difference : S.union)
-    : { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light, copy: S.dup, mirror: S.mirror, remove: S.remove }[a];
+    : { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light, copy: S.dup, mirror: S.mirror, remove: S.remove, menu: S.menu, stick: stickRises ? S.turn : S.raise }[a];
   const needs = (a: Act) => a === 'engrave' || a === 'save' || a === 'export';
   /** what a menu row does; false when there is nothing for it to act on */
   function act(a: Act) {
     if (needs(a) && !bench.pieces.length) return false;
+    if (a === 'menu') {
+      mine = false;
+      item = 0;
+      return true;
+    }
     if (mine) {
       const p = bench.pieces[sel];
       // across the bed's middle line a piece on it, unturned, is its own mirror
@@ -726,7 +734,8 @@ export function playground(d: Deps) {
       return true;
     }
     mode = a === 'engrave' ? 'browse' : from;
-    if (a === 'import') file.click();
+    if (a === 'stick') stickRises = !stickRises;
+    else if (a === 'import') file.click();
     else if (a === 'engrave') void engraveBench().catch(() => sfx.cancel());
     else if (a === 'light') {
       const t = new Date();
@@ -1093,6 +1102,14 @@ export function playground(d: Deps) {
       b.onclick = click;
       return b;
     };
+    const mark = (k: Key) => Object.assign(document.createElement('img'), { className: 'px', src: glyph[k], alt: '' });
+    /** L or R beside what it steps, a button like the bar's */
+    const side = (k: 'l' | 'r', name: string) => {
+      const b = button('', false, () => press(k));
+      b.append(mark(k));
+      b.ariaLabel = `${name} ${k === 'l' ? S.left : S.right}`;
+      return b;
+    };
     // a tap picks a row, a tap on the picked row is A
     const pick = (on: boolean, set: () => void) => () => (on ? press('a') : (sfx.tick(), set(), d.paint()));
     const title = (s: string): [HTMLElement, boolean] => [li(d.ink('p', s, 'title')), false];
@@ -1117,6 +1134,7 @@ export function playground(d: Deps) {
         title(mine && bench.pieces[sel] ? pieceName(bench.pieces[sel], sel) : S.menu),
         // Engrave, Save and Export dim with nothing on the bench
         ...list(acts().map(actName), item, (i) => (item = i)).map(([l, on], i): [HTMLElement, boolean] => {
+          if (acts()[i] === 'stick') l.firstElementChild!.prepend(mark('r3'));
           if (needs(acts()[i]) && !bench.pieces.length) l.classList.add('off');
           return [l, on];
         }),
@@ -1130,6 +1148,7 @@ export function playground(d: Deps) {
         return b;
       }),
     );
+    if (mode === 'shelf' && !card) tabs.prepend(side('l', S.category)), tabs.append(side('r', S.category));
     const kinds: [HTMLElement, boolean] = [li(tabs, 'kinds'), false];
     if (mode === 'shelf') {
       const m = stock[row];
@@ -1163,6 +1182,7 @@ export function playground(d: Deps) {
         ...TOOLS.map((t, i): [HTMLElement, boolean] => {
           const l = document.createElement('li');
           l.append(button(S[t], i === h.tool, () => ((h.tool = i), sfx.tick(), d.paint()), 'name'), d.ink('p', value[t], 'value'));
+          if (i === h.tool) l.append(side('l', S[t]), side('r', S[t]));
           return [l, i === h.tool];
         }),
       ];
@@ -1183,14 +1203,13 @@ export function playground(d: Deps) {
     return tall ? P : [...P, kinds];
   }
 
-  // every key the mode takes has a button: the bar is the touch and mouse way to each; a third word names a group of marks for a screen reader in place of its label
+  // four at most; every other key the mode takes has a button in its rows, so touch and mouse reach each; a third word names a group of marks for a screen reader in place of its label
   function bar(): [Key | Dir, string, string?][] {
     if (mode === 'held')
       return [
         // a finger has no arrows, so it gets them here
         ...(matchMedia('(pointer: coarse)').matches ? ([['left', ''], ['up', ''], ['down', ''], ['right', '']] as [Dir, string][]) : []),
         ['a', S.drop], ['b', S.cancel], ['x', bench.pieces[held!.i].op === 'join' ? S.difference : S.union],
-        ['l', ''], ['r', S[TOOLS[held!.tool]]],
         ['zl', ''], ['zr', { move: S.lift, turn: S.spin, size: S.size, blend: S.lift }[TOOLS[held!.tool]]],
       ];
     if (mode === 'engrave') return cut.finished ? [['a', S.keepCut], ['b', S.back]] : [['left', ''], ['right', S.change], ['a', S.ok], ['b', S.back], ['x', S.mark], ['y', cut.onArt ? S.remove : S.clear]];
@@ -1203,17 +1222,16 @@ export function playground(d: Deps) {
         ...(s ? [['a', S.add] as [Key, string]] : []),
         ['b', bench.pieces.length ? S.bench : S.back],
         ...(s?.my ? [['x', S.options] as [Key, string]] : []),
-        ['l', ''], ['r', S.category], ['plus', S.menu],
+        ['plus', S.menu],
       ];
     }
     if (mode === 'name') return [['a', S.type], ['b', S.cancel], ['x', S.del], ['y', S.space]];
     const p = bench.pieces[sel];
-    const stick: [Key, string][] = navigator.getGamepads?.().some((g) => g?.connected) ? [['r3', stickRises ? S.raise : S.turn]] : [];
     return [
       ...(p ? ([['a', S.grab]] as [Key, string][]) : []),
       ['b', S.back],
       ...(p ? ([['x', S.options]] as [Key, string][]) : []),
-      ['y', S.add], ['plus', S.menu], ...stick,
+      ['y', S.add], ...(p ? [] : ([['plus', S.menu]] as [Key, string][])),
     ];
   }
   /** A let go: a short press on the shelf adds as usual */
