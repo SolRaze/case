@@ -5,9 +5,11 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import theme, { still } from './theme';
 import numbers from '../rugged.json';
-import { dropImport, exportStl, IMPORT, keepImport, loadMy, partSolid } from './cases';
+import { download, dropImport, IMPORT, keepImport, loadMy, partSolid, stlOf } from './cases';
 import { buildPhone, label, rough, type Finish, type PhoneSpec } from './phone';
 import * as sfx from './sound';
+import { zipSync } from 'three/addons/libs/fflate.module.js';
+import { shoulder } from './glyph';
 import { openFile } from './pad';
 import type { Dir, Key, playground } from './play';
 import type { Built, Job, Mech, Mesh, Shell } from './rugged.worker';
@@ -56,9 +58,17 @@ const PARTS: Part[] = [
   { key: 'INSERT', name: S.insert, max: 1, needs: 'VENT' },
 ];
 const partOf = (key: keyof Mech) => PARTS.find((m) => m.key === key)!;
-type Act = 'import' | 'base' | 'lid' | 'insert' | 'latch' | 'gasket';
-const ACTS: Act[] = ['import', 'base', 'lid', 'insert', 'latch', 'gasket'];
-const actName: Record<Act, string> = { import: S.importStl, base: S.exportBase, lid: S.exportLid, insert: S.exportInsert, latch: S.exportLatch, gasket: S.exportGasket };
+type Row = 'model' | 'import' | 'export' | Knob | Part;
+const FILES = ['base', 'lid', 'insert', 'latch', 'gasket'] as const;
+const knob = (key: Size) => KNOBS.find((k) => k.key === key)!;
+// L R step the tabs; each ends on Export, all the case's files in one zip
+const TABS = ['fit', 'shell', 'hardware'] as const;
+const TAB: Record<(typeof TABS)[number], Row[]> = {
+  fit: ['model', 'import', knob('CLEAR'), 'export'],
+  shell: [knob('WALL'), knob('BUMPER'), knob('RIB_PITCH'), knob('TONGUE_H'), 'export'],
+  hardware: [...PARTS, 'export'],
+};
+const isPart = (r: Knob | Part): r is Part => !('step' in r);
 
 type Src = { kind: 'phone' | 'my' | 'stl'; id: string; name: string };
 type Saved = { src?: Src; stl?: Src; knobs: Partial<Record<Size | keyof Mech, number>> };
@@ -105,9 +115,8 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
   ];
   const srcIndex = () => Math.max(0, sources().findIndex((s) => s.kind === saved.src?.kind && s.id === saved.src?.id));
 
-  let sel = 0; // the rows: the model, the knobs, the mechanisms, the actions
-  const ROWS = 1 + KNOBS.length + PARTS.length + ACTS.length;
-  const actAt = (i: number) => ACTS[i - 1 - KNOBS.length - PARTS.length];
+  let tab: (typeof TABS)[number] = 'fit';
+  let sel = 0; // the picked row of the tab
   let open = true; // the lid lies flipped beside the base, inside up as it prints, the model shows in the base
   let lift = 0; // 0 closed to 1 open, eased
   let shown = false;
@@ -263,17 +272,21 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
   };
 
   const name = () => slug(sources()[srcIndex()]?.name ?? 'case');
-  const ready = (a: Act) => a === 'import' || !!built?.[a];
-  /** a menu action; false when there is nothing for it to act on */
-  function act(a: Act) {
-    if (a === 'import') return openFile(file) || (oops = S.needTap), true;
-    if (!built || !ready(a)) return false;
-    const g = (a === 'latch' ? latchGeo : { base, lid, insert, gasket }[a].geometry).clone();
-    // the lid prints top down, as rugged.py hands it out
-    if (a === 'lid') g.rotateX(Math.PI).translate(0, 0, built.top);
-    // the latch prints on its side, as its mesh stands
-    if (a === 'latch') g.computeBoundingBox(), g.translate(0, 0, -g.boundingBox!.min.z);
-    exportStl(g, `${name()}-rugged-${a}.stl`);
+  /** every file the case has, as it prints, in one zip; false before the first solve */
+  function exportAll() {
+    if (!built) return false;
+    const files: Record<string, Uint8Array> = {};
+    for (const a of FILES) {
+      if (!built[a]) continue;
+      const g = (a === 'latch' ? latchGeo : { base, lid, insert, gasket }[a].geometry).clone();
+      // the lid prints top down, as rugged.py hands it out
+      if (a === 'lid') g.rotateX(Math.PI).translate(0, 0, built.top);
+      // the latch prints on its side, as its mesh stands
+      if (a === 'latch') g.computeBoundingBox(), g.translate(0, 0, -g.boundingBox!.min.z);
+      const v = stlOf(g);
+      files[`${name()}-rugged-${a}.stl`] = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+    }
+    download(zipSync(files, { level: 6 }), `${name()}-rugged.zip`, 'application/zip');
     return true;
   }
 
@@ -287,18 +300,16 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
       open = !open;
       sfx.tick();
     } else if (k === 'a') {
-      const a = actAt(sel);
-      if (sel === 0) return move(1, 0);
-      if (!a) return;
-      if (!act(a)) return sfx.cancel();
+      const r = TAB[tab][sel];
+      if (r === 'model') return move(1, 0);
+      if (r === 'import') openFile(file) || (oops = S.needTap);
+      else if (r !== 'export') return;
+      else if (!exportAll()) return sfx.cancel();
       sfx.confirm();
     } else if (k === 'l' || k === 'r') {
-      // L and R step the model from any row
-      const was = sel;
+      tab = TABS[(TABS.indexOf(tab) + (k === 'r' ? 1 : TABS.length - 1)) % TABS.length];
       sel = 0;
-      move(k === 'r' ? 1 : -1, 0);
-      sel = was;
-      return;
+      sfx.tick();
     } else return;
     d.paint();
   }
@@ -320,27 +331,29 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
 
   function move(dx: number, dy: number) {
     oops = '';
+    const r = TAB[tab][sel];
     if (dy) {
-      const n = clamp(sel + dy, 0, ROWS - 1);
+      const n = clamp(sel + dy, 0, TAB[tab].length - 1);
       if (n === sel) return;
       sel = n;
-    } else if (sel === 0) {
+    } else if (r === 'model') {
       const n = sources().length;
       if (n < 2) return sfx.cancel();
       saved.src = sources()[(srcIndex() + dx + n) % n];
       void loadDevice();
-    } else if (sel <= KNOBS.length) {
-      const k = KNOBS[sel - 1];
+    } else if (typeof r === 'string') return sfx.cancel();
+    else if (isPart(r)) {
+      if (!stepPart(r, dx)) return sfx.cancel();
+      rebuild();
+    } else {
+      const k = r;
       // the tongue steps from where rugged.worker.ts stopped it
       const max = k.key === 'TONGUE_H' && built ? Math.min(k.max, built.tongueMax) : k.max;
       const v = clamp(Math.round((Math.min(value(k), max) + dx * k.step) * 100) / 100, least(k), max);
       if (v === value(k)) return sfx.cancel();
       saved.knobs[k.key] = v;
       rebuild();
-    } else if (sel <= KNOBS.length + PARTS.length) {
-      if (!stepPart(PARTS[sel - 1 - KNOBS.length], dx)) return sfx.cancel();
-      rebuild();
-    } else return sfx.cancel();
+    }
     sfx.tick();
     d.paint();
   }
@@ -408,24 +421,37 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
       if (!v) return S.off;
       return key === 'SEAL' ? [S.cord, 'TPU'][v - 1] : key === 'LATCH' ? (has('HINGE') ? `${v}` : `${v} ${S.perSide}`) : S.on;
     };
+    const tabs = document.createElement('div');
+    tabs.append(
+      shoulder('l', S.settings, press),
+      ...TABS.map((t) => {
+        const b = button(S[t], t === tab, () => t !== tab && ((oops = ''), (tab = t), (sel = 0), sfx.tick(), d.paint()), 'kind');
+        b.setAttribute('aria-pressed', `${t === tab}`);
+        return b;
+      }),
+      shoulder('r', S.settings, press),
+    );
+    const head = document.createElement('li');
+    head.className = 'kinds';
+    head.append(tabs);
     return [
-      row(0, S.model, sources()[srcIndex()]?.name ?? ''),
-      ...KNOBS.map((k, i) => row(i + 1, k.name, mm(k))),
-      ...PARTS.map((m, i) => row(1 + KNOBS.length + i, m.name, state(m))),
-      ...ACTS.map((a, i) => row(1 + KNOBS.length + PARTS.length + i, a === 'import' && oops === S.needTap ? oops : actName[a], undefined, !ready(a))),
+      [head, false],
+      ...TAB[tab].map((r, i) =>
+        r === 'model' ? row(i, S.model, sources()[srcIndex()]?.name ?? '')
+        : r === 'import' ? row(i, oops === S.needTap ? oops : S.importStl)
+        : r === 'export' ? row(i, S.exportStl, undefined, !built)
+        : isPart(r) ? row(i, r.name, state(r))
+        : row(i, r.name, mm(r))),
     ];
   }
 
-  // every key has a button in the bar
+  // four at most; the arrows that step a row and L R are buttons in the rows
   function bar(): [Key | Dir, string, string?][] {
-    const a = actAt(sel);
-    const adjusts = sel <= KNOBS.length + PARTS.length;
+    const r = TAB[tab][sel];
     return [
-      ...(adjusts ? [['left', ''], ['right', S.adjust]] as [Dir, string][] : []),
-      ...(a ? [['a', a === 'import' ? S.open : S.export] as [Key, string]] : []),
+      ...(r === 'model' ? [['a', S.change]] : r === 'import' ? [['a', S.open]] : r === 'export' ? [['a', S.export]] : []) as [Key, string][],
       ['b', S.back],
       ['x', open ? S.close : S.open],
-      ['l', ''], ['r', S.model],
       ['zl', ''], ['zr', S.zoom],
     ];
   }

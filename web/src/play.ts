@@ -8,7 +8,7 @@ import * as sfx from './sound';
 import { fromHour } from './sky';
 import { rough, type Finish } from './phone';
 import { cutter, plain } from './cut';
-import { glyph } from './glyph';
+import { mark, shoulder } from './glyph';
 import { openFile } from './pad';
 import type { Recipe } from './engrave';
 
@@ -1103,14 +1103,7 @@ export function playground(d: Deps) {
       b.onclick = click;
       return b;
     };
-    const mark = (k: Key) => Object.assign(document.createElement('img'), { className: 'px', src: glyph[k], alt: '' });
-    /** L or R beside what it steps, a button like the bar's */
-    const side = (k: 'l' | 'r', name: string) => {
-      const b = button('', false, () => press(k));
-      b.append(mark(k));
-      b.ariaLabel = `${name} ${k === 'l' ? S.left : S.right}`;
-      return b;
-    };
+    const side = (k: 'l' | 'r', name: string) => shoulder(k, name, press);
     // a tap picks a row, a tap on the picked row is A
     const pick = (on: boolean, set: () => void) => () => (on ? press('a') : (sfx.tick(), set(), d.paint()));
     const title = (s: string): [HTMLElement, boolean] => [li(d.ink('p', s, 'title')), false];

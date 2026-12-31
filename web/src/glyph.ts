@@ -37,3 +37,12 @@ export const arrow = (d: string, base: 0 | 1) =>
       `<stop offset="0" stop-color="${C.more}" stop-opacity="0"/><stop offset=".4" stop-color="${C.more}"/>` +
       `<stop offset="1" stop-color="#${new THREE.Color(C.more).multiplyScalar(0.45).getHexString()}"/></linearGradient><path d="${d}" fill="url(#g)"/></svg>`,
   );
+export const mark = (k: keyof typeof glyph) => Object.assign(document.createElement('img'), { className: 'px', src: glyph[k], alt: '' });
+/** L or R beside what it steps, a button like the bar's */
+export function shoulder(k: 'l' | 'r', name: string, press: (k: 'l' | 'r') => void) {
+  const b = document.createElement('button');
+  b.append(mark(k));
+  b.ariaLabel = `${name} ${k === 'l' ? theme.strings.left : theme.strings.right}`;
+  b.onclick = () => press(k);
+  return b;
+}

@@ -211,10 +211,11 @@ export function loadTemplates(): Templates {
 export const saveTemplates = (t: Templates) => localStorage.setItem(KEY, JSON.stringify(t));
 
 /** downloads the geometry as binary STL, mm, as case.py exports it */
-export function exportStl(geo: THREE.BufferGeometry, name: string) {
-  const data = new STLExporter().parse(new THREE.Mesh(geo), { binary: true });
+export const stlOf = (geo: THREE.BufferGeometry) => new STLExporter().parse(new THREE.Mesh(geo), { binary: true });
+export const exportStl = (geo: THREE.BufferGeometry, name: string) => download(stlOf(geo), name, 'model/stl');
+export function download(data: BlobPart, name: string, type: string) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([data], { type: 'model/stl' }));
+  a.href = URL.createObjectURL(new Blob([data], { type }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
