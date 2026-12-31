@@ -3,8 +3,8 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
-import { LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
+import { buildJacket, buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
+import { buildTable, LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -253,7 +253,7 @@ const thing = (icon: string, seg: number) =>
   : icon === 'solder' ? box
   : icon === 'flux' ? buildReal(finish, 16, real.flux, '#5c5f64')
   : icon === 'ak' || icon === 'violin' ? buildReal(finish, 16, real[icon])
-  : icon === 'shirt' ? buildReal(finish, 16, real.jacket)
+  : icon === 'shirt' ? buildJacket(finish, 16, real.jacket)
   : buildPhone(spec(icon), finish, seg);
 const DOT = 330; // mm: the pick's glow is one size, whatever it sits on
 const front = theme.front.map((f) => {
@@ -263,14 +263,17 @@ const front = theme.front.map((f) => {
 /** each one's size, mm, as built: lying down */
 const bulk = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).divideScalar(MM));
 // the things' own shade on the floor, for the wide window and the tall one
+const edge = new THREE.LineBasicMaterial({ color: '#8b8f96', transparent: true });
+const top = new THREE.MeshBasicMaterial({ color: '#8b8f96', transparent: true, depthWrite: false, side: THREE.DoubleSide });
 const plans = [WIDE, TALL].map((plan) => {
   const g = new THREE.Group();
+  g.add(buildTable(plan, edge, top));
   const under = front.map((_, i) => {
     const spot = plan.spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'], b = bulk[i], k = spot.k ?? 1, on = turnedBulk(spot, b);
     const m = shade(on.x * k, on.y * k);
     m.position.set(spot.at[0], spot.at[1], spot.at[2] + 2);
     m.rotation.z = THREE.MathUtils.degToRad((spot.yaw ?? 0) + (spot.stand ? 0 : (spot.roll ?? 0)));
-    g.add(m);
+    if (!spot.hung) g.add(m);
     return m;
   });
   g.visible = false;
@@ -656,6 +659,8 @@ function dressStage(dt: number) {
     p.g.position.copy(staged(0, 0, 0));
     p.under.forEach((m, i) => ((m.visible = here.includes(i)), (m.material.opacity = shown0 * 0.8)));
   }
+  edge.opacity = shown0 * 0.55;
+  top.opacity = shown0 * 0.07;
   lamp.position.copy(staged(now.mid[0], -500, 1500));
   lamp.intensity = shown0 * (glowNight < 1 ? 60 : 24);
   // up before the way in, down on the way back; the clock drives it, so a slow screen still sees the printer

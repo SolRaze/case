@@ -140,6 +140,16 @@ export function buildReal(finish: Finish, seg: number, real: Real[Name], frame?:
 
 const boxed = (w: number, l: number, c: number, x = 0, y = 0) =>
   poly([[-w / 2 + c, -l / 2], [w / 2 - c, -l / 2], [w / 2, -l / 2 + c], [w / 2, l / 2 - c], [w / 2 - c, l / 2], [-w / 2 + c, l / 2], [-w / 2, l / 2 - c], [-w / 2, -l / 2 + c]].map(([a, b]) => [a + x, b + y]));
+/** the jacket on its hanger: the hook and the shoulders' ends show, the rest is under the cloth */
+export function buildJacket(finish: Finish, seg: number, real: Real['jacket']) {
+  const { object, materials } = buildReal(finish, seg, real);
+  const wire = new THREE.MeshStandardMaterial({ color: '#8d9096', roughness: 0.4, metalness: 0.6, transparent: true });
+  const b = new THREE.Box3().setFromObject(object), top = b.max.y;
+  const hook = new THREE.CatmullRomCurve3([[0, -60], [0, 34], [14, 52], [26, 70], [10, 92], [-14, 90], [-22, 74]].map(([x, y]) => new THREE.Vector3(x, top + y, 10)));
+  object.add(new THREE.Mesh(new THREE.TubeGeometry(hook, 40, 5, 8), wire));
+  return { object, materials: [...materials, wire] };
+}
+
 /** The printer in its enclosure, as designed. open(0..1) slides the front bay's door apart, a half to each side */
 export function buildSolder(finish: Finish, seg: number, real: Real[Name]) {
   const o = kit(118, finish, seg);
