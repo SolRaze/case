@@ -26,7 +26,7 @@
     { "icon": "play", "pose": [-0.95, 0, 0], "seg": 6, "size": 0.7 },
     { "icon": "rugged", "pose": [-0.95, 0, 0], "seg": 16, "size": 0.75 },
     { "icon": "solder", "pose": [-0.95, 0, 0], "seg": 16, "size": 0.75 },
-    { "icon": "ak", "pose": [-0.95, 0, 0], "seg": 16, "size": 0.85 },
+    { "icon": "ak", "pose": [-0.95, 0, 0], "seg": 16, "size": 1.6 },
     { "icon": "violin", "pose": [-0.95, 0, 0], "seg": 16, "size": 1.15 },
     { "icon": "shirt", "pose": [-0.95, 0, 0], "seg": 16, "size": 0.8 }
   ],

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rough, type Finish } from './phone';
 
 // The front page's icons, all drawn for this site and laid on their backs like the playground's bed: top of the thing at +y,
@@ -102,11 +104,11 @@ function kit(h: number, finish: Finish, seg: number) {
       g.computeVertexNormals();
       add(g, mat, 0, 0, z);
     },
-    /** upright turns a thing drawn along x to stand along y, a third longer: the pose leans that length away */
+    /** upright turns the rifle, drawn along x, to stand along y at 118 long, the real one's length */
     done(upright = false) {
       const k = h / 118, all = new THREE.Box3(), object = new THREE.Group();
       for (const p of parts) {
-        if (upright) p.geometry.rotateZ(Math.PI / 2).scale(1, 1.35, 1);
+        if (upright) p.geometry.rotateZ(Math.PI / 2).scale(0.73, 0.73, 0.73);
         p.geometry.computeBoundingBox();
         all.union(p.geometry.boundingBox!);
       }
@@ -118,6 +120,37 @@ function kit(h: number, finish: Finish, seg: number) {
       return { object, materials: [body, frame] };
     },
   };
+}
+
+/**
+ * The real rifle and violin, packed by Assets/draw/pin/icons.py, 118 long in this file's frame, their meshes named body and frame.
+ * Third-party models: they sit in the ignored public/glb and never enter the repo; without the files the drawn icons below stand in.
+ */
+export type Real = Partial<Record<'ak' | 'violin', { body: THREE.BufferGeometry; frame: THREE.BufferGeometry }>>;
+export async function realIcons(): Promise<Real> {
+  const out: Real = {};
+  await Promise.all(
+    (['ak', 'violin'] as const).map(async (name) => {
+      try {
+        const { scene } = await new GLTFLoader().loadAsync(`glb/icons/${name}.glb`);
+        const geo = (part: string) => {
+          let g: THREE.BufferGeometry | undefined;
+          scene.getObjectByName(part)!.traverse((o) => (g ??= (o as THREE.Mesh).geometry));
+          return toCreasedNormals(g!, 0.6);
+        };
+        out[name] = { body: geo('body'), frame: geo('frame') };
+      } catch {
+        // no file on this server: the drawn icon stands in
+      }
+    }),
+  );
+  return out;
+}
+export function buildReal(h: number, finish: Finish, seg: number, real: NonNullable<Real['ak']>) {
+  const o = kit(h, finish, seg);
+  o.add(real.body, o.body);
+  o.add(real.frame, o.frame);
+  return o.done();
 }
 
 /** the printer page's icon: a nozzle lying down, thread, hexagon, cone and bore, tip toward the viewer */
