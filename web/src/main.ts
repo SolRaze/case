@@ -3,7 +3,8 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildRugged, buildNozzle, buildRifle, buildViolin, buildApparel, buildReal, realIcons } from './logo';
+import { buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
+import { buildShelf, LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -243,11 +244,47 @@ mount();
 const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'violin/', shirt: 'apparel/' };
 const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'rugged' || icon in PAGES;
 const real = await realIcons();
+/** each thing on the front page at its real size, mm, and the printer's box, which opens */
+const box = buildSolder(finish, 16, real.solder);
+const thing = (icon: string, seg: number) =>
+  icon === 'logo' ? buildLogo(190, 20, finish, seg)
+  : icon === 'play' ? buildPlay(330, finish, seg)
+  : icon === 'rugged' ? buildRugged(330, finish, 16)
+  : icon === 'solder' ? box
+  : icon === 'ak' || icon === 'violin' ? buildReal(finish, 16, real[icon])
+  : icon === 'shirt' ? buildReal(finish, 16, real.jacket)
+  : buildPhone(spec(icon), finish, seg);
+const DOT = 330; // mm: the pick's glow is one size, whatever it sits on
 const front = theme.front.map((f) => {
-  const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildApparel(LOGO_H, finish, f.seg) : f.icon === 'solder' ? buildNozzle(LOGO_H, finish, f.seg) : f.icon === 'ak' && real.ak ? buildReal(LOGO_H, finish, f.seg, real.ak) : f.icon === 'violin' && real.violin ? buildReal(LOGO_H, finish, f.seg, real.violin) : f.icon === 'ak' ? buildRifle(LOGO_H, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
-  return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
+  const { object, materials } = thing(f.icon, f.seg);
+  return item(object, materials, DOT);
 });
+/** each one's size, mm, as built: lying down */
+const bulk = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).divideScalar(MM));
+// the shelf and the things' own shade on it, for the wide window and the tall one
+const wood = new THREE.MeshStandardMaterial({ color: '#2b2c2f', roughness: 0.62, metalness: 0.1, transparent: true });
+const legs = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.7, metalness: 0.1, transparent: true });
+const plans = [WIDE, TALL].map((plan) => {
+  const g = new THREE.Group();
+  g.add(buildShelf(plan, wood, legs));
+  const under = front.map((_, i) => {
+    const spot = plan.spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'], b = bulk[i], k = spot.k ?? 1, on = turnedBulk(spot, b);
+    const m = shade(on.x * k, on.y * k);
+    m.position.set(spot.at[0], spot.at[1], spot.at[2] + 2);
+    m.rotation.z = THREE.MathUtils.degToRad((spot.yaw ?? 0) + (spot.stand ? 0 : (spot.roll ?? 0)));
+    g.add(m);
+    return m;
+  });
+  g.visible = false;
+  g.rotation.x = LEAN;
+  scene.add(g);
+  return { ...plan, g, under };
+});
+/** the lamp over the shelf: full by night, when the sky leaves the things black on black */
+const lamp = new THREE.PointLight('#dfe8ff', 0, 0, 1.4);
+scene.add(lamp);
+let shown0 = 0; // the shelf's own fade
+const ROLL = 1.1; // s from the press to the way in while the printer's shutter rolls up
 
 // the built styles and part sets; the parts of each set, read once; the starts edit offers in its first row
 let styles: string[] = [];
@@ -570,37 +607,35 @@ function infoTarget(it: Item): Target {
   const y = 0.5 - (row.top + row.bottom) / 2 / innerHeight;
   return { pos: ahead(x, y, D), scale: fill(0.3, D, it.h), opacity: 1, spin: false, sway: sway(true) };
 }
-/** the front page's rows, as places in fronts(): the cases, then the projects; a portrait window wraps each to two across */
-function frontRows() {
-  const shown = fronts(), rows: number[][] = [];
-  const at = (project: boolean) => shown.flatMap((i, k) => (theme.front[i].icon in PAGES === project ? [k] : []));
-  for (const list of [at(false), at(true)]) for (let k = 0, n = portrait() ? 2 : list.length; k < list.length; k += n) rows.push(list.slice(k, k + n));
-  return rows;
+const PICKED = 1.05; // the picked thing's size against the rest
+const planNow = () => plans[portrait() ? 1 : 0];
+const spotOf = (i: number) => planNow().spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'];
+/** scene units a mm of the stage: the window shows the plan's whole size, clear of the title above and the prompts below */
+const stageK = () => Math.min((0.8 * 2 * D * T) / planNow().size[1], (0.96 * 2 * D * T * camera.aspect) / planNow().size[0]);
+/** a stage point in the scene */
+function staged(x: number, y: number, z: number) {
+  const k = stageK(), p = leaned(x, y, z), [mx, my] = planNow().mid;
+  return ahead(0, 0.01, D).add(new THREE.Vector3((p.x - mx) * k, (p.y - my) * k, p.z * k));
 }
-/** a row's height on the page, from the middle; the projects stand a little lower, under their name */
-const rowY = (row: number, rows: number[][]) => {
-  const step = portrait() ? 0.165 : 0.33;
-  return (portrait() ? 0.05 : 0.0) + ((rows.length - 1) / 2 - row) * step;
-};
-const PICKED = 1.12; // the picked front icon's size against the rest
-/** each front icon's own width at scale 1, in scene units; read before it is posed */
-const frontW = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).x);
 function frontTarget(i: number): Target {
-  const shown = fronts();
-  const k = Math.max(shown.indexOf(i), 0);
-  const rows = frontRows();
-  const row = Math.max(rows.findIndex((r) => r.includes(k)), 0), here = rows[row];
-  const cols = Math.max(...rows.map((r) => r.length));
-  const step = Math.min(portrait() ? 0.48 : 0.24, 0.92 / cols);
-  const size = (j: number) => fill((portrait() ? 0.2 : 0.3) * (theme.front[j].size ?? 1), D, front[j].h);
-  // 0.85 of a cell: the near edge of a leaning icon draws wider than its middle
-  const fits = Math.min(1, (0.85 * step * 2 * D * T * camera.aspect) / Math.max(...shown.map((j) => frontW[j] * size(j) * PICKED)));
+  const shown = fronts(), spot = spotOf(i), k = spot.k ?? 1, picked = i === shown[fsel] ? PICKED : 1;
   return {
-    pos: ahead((here.indexOf(k) - (here.length - 1) / 2) * step, rowY(row, rows), D),
-    scale: size(i) * fits * (k === fsel ? PICKED : 1),
+    // grown from its foot, so a picked thing stays on its shelf
+    pos: staged(spot.at[0], spot.at[1], spot.at[2] + rise(spot, bulk[i]) * k * picked),
+    scale: (stageK() / MM) * k * picked,
     opacity: view === 'boot' && shown.includes(i) ? 1 : 0,
     spin: false,
   };
+}
+/** the next thing over in a direction, by where the things stand on the page; off to the side counts double */
+function frontStep(dx: number, dy: number) {
+  const shown = fronts(), at = shown.map((i) => frontTarget(i).pos), me = at[fsel];
+  let best = fsel, least = Infinity;
+  at.forEach((p, k) => {
+    const x = p.x - me.x, y = me.y - p.y, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx);
+    if (k !== fsel && along > 0.05 && along + 2 * off < least) (best = k), (least = along + 2 * off);
+  });
+  return best;
 }
 
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * ease(k, dt);
@@ -611,6 +646,26 @@ const pop = (it: Item, now: number) => {
   if (still.matches) return 1 - (1 - k) ** 3;
   return k && 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 };
+
+/** the shelf, the shades, the lamp and the printer's shutter follow the page */
+function dressStage(dt: number) {
+  shown0 = damp(shown0, view === 'boot' ? 1 : 0, 6, dt);
+  const now = planNow(), k = stageK(), here = fronts();
+  for (const p of plans) {
+    p.g.visible = p === now && shown0 > 0.01;
+    if (!p.g.visible) continue;
+    p.g.scale.setScalar(k);
+    p.g.position.copy(staged(0, 0, 0));
+    p.under.forEach((m, i) => ((m.visible = here.includes(i)), (m.material.opacity = shown0 * 0.8)));
+  }
+  for (const m of [wood, legs]) (m.opacity = shown0), (m.depthWrite = shown0 > 0.98);
+  lamp.position.copy(staged(now.mid[0], -500, 1500));
+  lamp.intensity = shown0 * (glowNight < 1 ? 60 : 24);
+  // up before the way in, down on the way back; the clock drives it, so a slow screen still sees the printer
+  const t = flip && opens(flip.i) === 'solder' ? (flip.dir > 0 ? (clock() - flip.t0 + ROLL) / 0.65 : 1 - (clock() - flip.t0) / 0.35) : 0;
+  const v = still.matches ? 0 : clamp(t, 0, 1);
+  box.open(v * v * (3 - 2 * v));
+}
 
 function pose(it: Item, t: Target, dt: number, grow = 1) {
   it.pos.x = damp(it.pos.x, t.pos.x, 7, dt);
@@ -665,17 +720,19 @@ low.setAnimationLoop((t) => {
     pose(it, j < 0 ? gone(0) : ringTarget(it, j), dt, view === 'cases' ? pop(it, now) : 1);
   }
 
+  dressStage(dt);
   // the front icons hold their own pose; the entered one flips toward the camera and blows up
   let k = 0;
   if (flip && !still.matches) {
-    const s = clamp((now - flip.t0) / 0.35, 0, 1);
+    const s = clamp((now - flip.t0) / 0.35, 0, 1); // t0 lies ahead while the shutter rolls
     k = flip.dir > 0 ? s * s : (1 - s) ** 2;
     if (flip.dir < 0 && s >= 1) flip = null;
   } else if (flip?.dir === -1) flip = null;
   front.forEach((it, i) => {
     pose(it, frontTarget(i), dt);
     const f = flip && flip.i === i ? k : 0;
-    it.holder.rotation.set(theme.front[i].pose[0] + f * FLIP, theme.front[i].pose[1], theme.front[i].pose[2]);
+    const [rx, ry, rz] = turned(spotOf(i));
+    it.holder.rotation.set(rx + f * FLIP, ry, rz);
     it.holder.scale.setScalar(it.scale * (1 + 8 * f));
   });
 
@@ -1098,10 +1155,6 @@ function paint() {
     n1 = leaving ? S.discardAsk : editing >= 0 ? designName(store.list[editing]) : S.new;
     n2 = solving ? S.loading : label(card.id);
   } else if (inTool()) [n1, n2] = play.title();
-  // the projects' name, over their first row
-  const fr = frontRows(), first = fr.findIndex((r) => theme.front[fronts()[r[0]]].icon in PAGES);
-  text('projects', view === 'boot' ? S.projects : '');
-  $('projects').style.top = `${(0.5 - rowY(first, fr) - (portrait() ? 0.1 : 0.17)) * 100}%`;
   text('n1', n1);
   text('n2', n2);
 
@@ -1348,7 +1401,8 @@ function enterFront() {
   sfx.card();
   busy = true;
   const i = (entered = fronts()[fsel]);
-  flip = { i, t0: clock(), dir: 1 };
+  const wait = opens(i) === 'solder' && !still.matches ? ROLL : 0;
+  flip = { i, t0: clock() + wait, dir: 1 };
   document.body.dataset.busy = '';
   setTimeout(() => {
     // a project's page is its own build; it lifts the black this leaves on
@@ -1385,7 +1439,7 @@ function enterFront() {
     busy = false;
     lift(500);
     paint();
-  }, 350);
+  }, 350 + wait * 1000);
 }
 
 /** back to the front page: a quick black, then the icon un-flips into place */
@@ -1945,8 +1999,7 @@ function move(dx: number, dy: number) {
   if (busy || flip) return;
   if (inTool()) return play.move(dx, dy);
   if (view === 'boot' && !menu) {
-    const rows = frontRows(), row = rows.findIndex((r) => r.includes(fsel)), to = rows[row + dy];
-    const n = dy ? to?.[Math.min(rows[row].indexOf(fsel), to.length - 1)] ?? fsel : clamp(fsel + dx, 0, fronts().length - 1);
+    const n = frontStep(dx, dy);
     if (n === fsel) return;
     fsel = n;
   } else if (view === 'models') {

@@ -4,7 +4,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rough, type Finish } from './phone';
 
 // The front page's icons, all drawn for this site and laid on their backs like the playground's bed: top of the thing at +y,
-// its height toward +z. Flat slabs with a sharp chamfered edge like the apple; a curve only where the real thing has one.
+// its height toward +z. Flat slabs with a sharp chamfered edge like the apple; a curve only where the real thing has one. stage.ts says where each stands.
 
 /** an apple with a bite and a leaf, drawn for this site; outline units, y up, 118 tall */
 function outline() {
@@ -59,7 +59,7 @@ function slab(shapes: THREE.Shape[], h: number, depth: number, finish: Finish, s
  */
 export const buildLogo = (h: number, depth: number, finish: Finish, seg: number) => slab(outline(), h, depth, finish, seg);
 
-/** the two materials and a group in outline units, 118 to the icon's height; done() scales it to h mm and centres it */
+/** the two materials and a group in outline units; done() scales it by h over 118 to mm and centres it, leaving scale and centre in userData */
 function kit(h: number, finish: Finish, seg: number) {
   const m = (color: string, o: Partial<THREE.MeshStandardMaterialParameters>) =>
     new THREE.MeshStandardMaterial({ color, transparent: true, flatShading: seg <= 8, ...o });
@@ -83,32 +83,9 @@ function kit(h: number, finish: Finish, seg: number) {
       const g = new THREE.CylinderGeometry(r2, r1, len, sides);
       add(axis === 'x' ? g.rotateZ(-Math.PI / 2) : axis === 'z' ? g.rotateX(Math.PI / 2) : g, mat, x, y, z);
     },
-    /** a folded plate, mirrored about its ridge: each row is [edge x, y, z], [fold x, y, z], [ridge y, z], top row first; walls drop to z 0 */
-    fold(rows: [number[], number[], number[]][], mat: THREE.Material, z = 0) {
-      const line = ([e, f, c]: number[][]) => [[-e[0], e[1], e[2]], [-f[0], f[1], f[2]], [0, c[0], c[1]], [f[0], f[1], f[2]], [e[0], e[1], e[2]]];
-      const grid = rows.map((r) => {
-        const l = line(r);
-        return [[l[0][0], l[0][1], 0], ...l, [l[4][0], l[4][1], 0]];
-      });
-      const flat = (l: number[][]) => l.map(([x, y]) => [x, y, 0]);
-      const all = [flat(grid[0]), ...grid, flat(grid[grid.length - 1])];
-      const pos: number[] = [];
-      for (let r = 0; r + 1 < all.length; r++)
-        for (let c = 0; c < 6; c++) {
-          const [a, b, d, e] = [all[r][c], all[r + 1][c], all[r + 1][c + 1], all[r][c + 1]];
-          // the diagonal mirrors with the side
-          pos.push(...(c < 3 ? [a, b, d, a, d, e] : [a, b, e, b, d, e]).flat());
-        }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.computeVertexNormals();
-      add(g, mat, 0, 0, z);
-    },
-    /** upright turns the rifle, drawn along x, to stand along y at 118 long, the real one's length */
-    done(upright = false) {
+    done() {
       const k = h / 118, all = new THREE.Box3(), object = new THREE.Group();
       for (const p of parts) {
-        if (upright) p.geometry.rotateZ(Math.PI / 2).scale(0.73, 0.73, 0.73);
         p.geometry.computeBoundingBox();
         all.union(p.geometry.boundingBox!);
       }
@@ -117,53 +94,102 @@ function kit(h: number, finish: Finish, seg: number) {
         p.geometry.translate(-c.x, -c.y, -c.z).scale(k, k, k);
         object.add(p);
       }
+      object.userData = { k, c };
       return { object, materials: [body, frame] };
     },
   };
 }
 
 /**
- * The real rifle and violin, packed by Assets/draw/pin/icons.py, 118 long in this file's frame, their meshes named body and frame.
- * Third-party models: they sit in the ignored public/glb and never enter the repo; without the files the drawn icons below stand in.
+ * The real things, packed by Assets/draw/pin/icons.py: rifle, violin, jacket laid flat, printer, in mm on their foot, meshes named body and frame.
+ * Third-party models among them: they sit in the ignored public/glb and never enter the repo; where a file is missing a plain block stands in
  */
-export type Real = Partial<Record<'ak' | 'violin', { body: THREE.BufferGeometry; frame: THREE.BufferGeometry }>>;
+const REAL = { ak: [187, 878, 60], violin: [206, 606, 93], jacket: [1000, 760, 70], solder: [415, 549, 660] } as const;
+type Name = keyof typeof REAL;
+type Mesh = { geo: THREE.BufferGeometry; map: THREE.Texture | null };
+export type Real = Record<Name, Partial<Record<'body' | 'frame', Mesh>>>;
 export async function realIcons(): Promise<Real> {
-  const out: Real = {};
-  await Promise.all(
-    (['ak', 'violin'] as const).map(async (name) => {
-      try {
-        const { scene } = await new GLTFLoader().loadAsync(`glb/icons/${name}.glb`);
-        const geo = (part: string) => {
-          let g: THREE.BufferGeometry | undefined;
-          scene.getObjectByName(part)!.traverse((o) => (g ??= (o as THREE.Mesh).geometry));
-          return toCreasedNormals(g!, 0.6);
-        };
-        out[name] = { body: geo('body'), frame: geo('frame') };
-      } catch {
-        // no file on this server: the drawn icon stands in
-      }
-    }),
-  );
-  return out;
+  const load = async (name: Name): Promise<[Name, Real[Name]]> => {
+    try {
+      const { scene } = await new GLTFLoader().loadAsync(`glb/icons/${name}.glb`);
+      const out: Real[Name] = {};
+      for (const part of ['body', 'frame'] as const)
+        scene.getObjectByName(part)?.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const map = (o.material as THREE.MeshStandardMaterial).map;
+          out[part] ??= { geo: map ? (o.geometry.computeVertexNormals(), o.geometry) : toCreasedNormals(o.geometry, 0.6), map };
+        });
+      return [name, out];
+    } catch {
+      const [x, y, z] = REAL[name];
+      return [name, { body: { geo: new THREE.BoxGeometry(x, y, z).translate(0, 0, z / 2), map: null } }];
+    }
+  };
+  return Object.fromEntries(await Promise.all((Object.keys(REAL) as Name[]).map(load))) as Real;
 }
-export function buildReal(h: number, finish: Finish, seg: number, real: NonNullable<Real['ak']>) {
-  const o = kit(h, finish, seg);
-  o.add(real.body, o.body);
-  o.add(real.frame, o.frame);
-  return o.done();
+/** one real thing in the finish; a mesh with its own picture, the jacket's cloth, keeps it */
+export function buildReal(finish: Finish, seg: number, real: Real[Name]) {
+  const o = kit(118, finish, seg);
+  const cloth = real.body?.map && new THREE.MeshStandardMaterial({ map: real.body.map, color: '#d4d4d4', transparent: true, alphaTest: 0.5, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  if (real.body) o.add(real.body.geo, cloth || o.body);
+  if (real.frame) o.add(real.frame.geo, o.frame);
+  const { object, materials } = o.done();
+  return { object, materials: cloth ? [cloth] : materials };
 }
 
-/** the printer page's icon: a nozzle lying down, thread, hexagon, cone and bore, tip toward the viewer */
-export function buildNozzle(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg), sides = Math.max(24, seg * 2);
-  o.rod('y', 17, 17, 50, o.body, 0, 34, 0, sides);
-  for (let y = 16; y < 56; y += 6.5) o.rod('y', 20, 20, 3.2, o.body, 0, y, 0, sides);
-  o.rod('y', 33, 33, 24, o.frame, 0, -2, 0, 6);
-  o.rod('y', 24, 24, 5, o.body, 0, -16, 0, sides);
-  o.rod('y', 8, 24, 27, o.frame, 0, -32, 0, sides);
-  o.rod('y', 8, 8, 5, o.frame, 0, -48, 0, sides);
-  o.rod('y', 3.4, 3.4, 1, o.body, 0, -50.6, 0, sides);
-  return o.done();
+const boxed = (w: number, l: number, c: number, x = 0, y = 0) =>
+  poly([[-w / 2 + c, -l / 2], [w / 2 - c, -l / 2], [w / 2, -l / 2 + c], [w / 2, l / 2 - c], [w / 2 - c, l / 2], [-w / 2 + c, l / 2], [-w / 2, l / 2 - c], [-w / 2, -l / 2 + c]].map(([a, b]) => [a + x, b + y]));
+/**
+ * The printer in its enclosure, a placeholder box round it until the real one is drawn: deck, posts, panels, and a shutter in front.
+ * open(0..1) rolls the shutter up under the roof
+ */
+export function buildSolder(finish: Finish, seg: number, real: Real[Name]) {
+  const o = kit(118, finish, seg);
+  const W = 470, D = 600, H = 830, FOOT = 120, POST = 26;
+  const inside = o.body.clone();
+  inside.color.multiplyScalar(0.55);
+  const lamp = new THREE.MeshBasicMaterial({ color: '#dfe6ee', transparent: true });
+  const metal = o.frame.clone();
+  metal.color.set('#74777c');
+  const dark = o.body.clone();
+  dark.color.set('#3a3c40');
+  const box = (w: number, d: number, h: number, m: THREE.Material, x: number, y: number, z: number) => o.add(new THREE.BoxGeometry(w, d, h), m, x, y, z + h / 2);
+  box(W, D, FOOT, o.body, 0, 0, 0);
+  box(W, 14, H - FOOT, inside, 0, D / 2 - 7, FOOT);
+  for (const m of [1, -1]) {
+    box(12, D - 20, H - FOOT, o.body, m * (W / 2 - 6), 0, FOOT);
+    for (const y of [-D / 2 + POST / 2, D / 2 - POST / 2]) box(POST, POST, H + 6, o.frame, m * (W / 2 - POST / 2 + 4), y + Math.sign(y) * 4, 0);
+  }
+  box(W + 8, D + 8, 34, o.frame, 0, 0, H);
+  box(W - 60, 10, 5, lamp, 0, -D / 2 + 60, H - 8);
+  // the foot: a drawer line and two vents, the spool bay behind them
+  box(W - 90, 6, 6, o.frame, 0, -D / 2 - 1, FOOT - 18);
+  for (let i = -4; i <= 4; i++) box(22, 5, 34, inside, i * 36, -D / 2 - 1, 38);
+  const printer = real.body?.geo ? [real.body, real.frame].flatMap((p, i) => (p ? [new THREE.Mesh(p.geo, i ? metal : dark)] : [])) : [];
+  const { object, materials } = o.done();
+  const k = object.userData.k as number, c = object.userData.c as THREE.Vector3;
+  const inner = new THREE.Group();
+  for (const p of printer) inner.add(p);
+  inner.position.set(0, 14, FOOT);
+  // the shutter: slats hung from under the roof
+  const shutter = new THREE.Group(), tall = H - FOOT, n = 13;
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * POST + 6, i % 2 ? 10 : 14, tall / n), i % 2 ? o.body : o.frame);
+    s.position.z = -(i + 0.5) * (tall / n);
+    shutter.add(s);
+  }
+  shutter.position.set(0, -D / 2 + 12, H);
+  const hung = new THREE.Group();
+  hung.add(inner, shutter);
+  hung.scale.setScalar(k);
+  hung.position.copy(c).multiplyScalar(-k);
+  object.add(hung);
+  const open = (v: number) => {
+    shutter.scale.z = 1 - 0.93 * v;
+    inner.visible = v > 0.01;
+  };
+  open(0);
+  return { object, materials: [...materials, inside, lamp, metal, dark], open };
 }
 
 /** a closed outline through straight runs and curves: [x, y] a corner, [cx, cy, x, y] a curve to x, y */
@@ -173,153 +199,60 @@ function path(pts: number[][]) {
   return s;
 }
 
-/** the prop's icon, a rifle standing muzzle up, its side to the viewer; drawn along x, muzzle right, 6 mm a unit */
-export function buildRifle(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg), Z = 6;
-  // stock with its butt plate
-  o.cut(path([[-73, 4], [-73, -17], [-36, -5], [-36, 8], [-44, 7]]), 1, 11, o.frame);
-  o.cut(poly([[-76, 4.5], [-76, -18], [-72.6, -17], [-72.6, 4.2]]), 0.5, 11.5, o.body);
-  // receiver, ribbed dust cover, ejection port, bolt handle, selector, rivets
-  o.cut(poly([[-37, -6], [9, -6], [9, 8], [-37, 8]]), 0.5, 11.5, o.body);
-  o.cut(path([[-36, 7], [4, 7], [4, 13], [1, 16, -3, 16], [-30, 16], [-36, 15, -36, 9]]), 1.5, 10.5, o.body);
-  for (const x of [-27, -22, -17]) o.cut(poly([[x, 8.5], [x + 1.6, 8.5], [x + 1.6, 15], [x, 15]]), 9.5, 11.6, o.body);
-  o.cut(poly([[-11, 7], [3, 7], [3, 12], [-11, 12]]), 9, 11.8, o.frame);
-  o.rod('z', 1.5, 1.5, 7, o.frame, 0, 9.5, 14);
-  o.cut(poly([[-26, 1], [-6, 4.5], [-6, 6.5], [-26, 4.5]]), 10.5, 12.8, o.frame);
-  for (const [x, y] of [[-33, 2], [-33, -3], [-14, -3], [5, 3], [5, -3]]) o.rod('z', 1.1, 1.1, 2, o.frame, x, y, 11.6);
-  // grip, trigger and its guard
-  o.cut(path([[-29, -5], [-35, -17, -37, -29], [-28, -31], [-24, -17, -19, -5]]), 1.5, 10.5, o.frame);
-  const guard = poly([[-20, -5], [-20, -13.5], [-5, -13.5], [-5, -5]]);
-  guard.holes.push(new THREE.Path([[-17.8, -6], [-7, -6], [-7, -11.4], [-17.8, -11.4]].map(([x, y]) => new THREE.Vector2(x, y))));
-  o.cut(guard, 4, 8, o.body);
-  o.cut(path([[-14, -5], [-14, -9, -11.5, -11], [-10.5, -10], [-12, -8, -11.5, -5]]), 4.6, 7.4, o.frame);
-  // magazine, bent, with its pressed ribs
-  o.cut(path([[-4, -5], [-2, -27, 12, -44], [24, -36], [12, -22, 10, -5]]), 2, 10, o.body);
-  for (const [a, b] of [[-1, 0.8], [3.4, 5.2], [7.4, 9]]) o.cut(path([[a, -8], [a + 2.2, -25, a * 0.75 + 14.6, -39.5], [b * 0.75 + 14.6, -38.4], [b + 2.2, -24, b, -8]]), 9, 11.2, o.body);
-  // rear sight, handguards with their slots, gas tube, barrel, cleaning rod, gas block, front sight, slant brake
-  o.cut(poly([[8, -4], [15, -4], [15, 15], [11, 17], [4, 15], [8, 12]]), 1.5, 10.5, o.body);
-  o.cut(path([[14.5, -5], [22, -7, 30, -6], [38, -4], [38, 4], [14.5, 4]]), 0.5, 11.5, o.frame);
-  o.cut(poly([[14.5, 6], [34, 6], [34, 13], [14.5, 14]]), 1.5, 10.5, o.frame);
-  o.cut(poly([[18, -2.4], [34, -1.6], [34, 0], [18, 0]]), 11, 12.6, o.body);
-  o.cut(poly([[37, -5], [40.5, -5], [40.5, 14], [37, 14]]), 1.5, 10.5, o.body);
-  o.rod('x', 2.5, 2.5, 44, o.body, 57, 2, Z);
-  o.rod('x', 2.7, 2.7, 16, o.body, 42, 10, Z);
-  o.rod('x', 0.9, 0.9, 34, o.frame, 56, -2.6, Z);
-  o.cut(poly([[47, -1], [53, -1], [53, 5], [50, 13], [46, 13], [46, 5]]), 2.5, 9.5, o.body);
-  o.cut(poly([[66, -4], [71, -4], [71, 8], [70, 17], [67, 17], [66, 8]]), 2.5, 9.5, o.body);
-  o.cut(poly([[77, -1.6], [85, -1.6], [82, 5.6], [77, 5.6]]), 2.4, 9.6, o.body);
-  return o.done(true);
-}
-
-/** the violin page's icon at a real one's proportions, 5 mm a unit: plates over the ribs, f-holes, fingerboard, strings, bridge, tailpiece, chin rest, pegs, scroll */
-export function buildViolin(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg);
-  /** the outline, k wider or slimmer all round */
-  const body = (k: number) => {
-    const right = [[13, -59, 20.6, -54, 20.6, -43], [20.6, -36, 17, -33.5, 18.5, -29], [11.5, -28, 9.5, -14, 15.5, -11], [13.8, -8, 16.7, -4, 16.7, 1], [16.7, 9, 10, 11.4, 0, 11.4]];
-    const s = new THREE.Shape(), cy = -23.8, f = (x: number, y: number) => [x * (1 + k / 18), cy + (y - cy) * (1 + k / 35)] as const;
-    s.moveTo(...f(0, -59));
-    for (const c of right) s.bezierCurveTo(...f(c[0], c[1]), ...f(c[2], c[3]), ...f(c[4], c[5]));
-    for (let i = right.length - 1; i >= 0; i--) {
-      const c = right[i], [x, y] = i ? right[i - 1].slice(4) : [0, -59];
-      s.bezierCurveTo(...f(-c[2], c[3]), ...f(-c[0], c[1]), ...f(-x, y));
-    }
-    return s;
-  };
-  const top = body(0);
-  for (const m of [1, -1]) {
-    // an f: two round ends on a slanted slit
-    const f = [[5.6, -17], [6.6, -15.6], [8.2, -16.4], [8, -18.4], [7.4, -19.6], [11.2, -28.5], [12, -30.6], [10.8, -32], [9.2, -31.2], [9.4, -29.4], [10, -28.6], [6.2, -19.6]];
-    top.holes.push(new THREE.Path(f.map(([x, y]) => new THREE.Vector2(m * x, y))));
-  }
-  o.cut(body(0), 0, 2.4, o.body);
-  o.cut(body(-0.9), 1.5, 9, o.frame);
-  o.cut(top, 8, 10.6, o.body);
-  // neck, fingerboard, nut
-  o.cut(poly([[-2.6, 10], [2.6, 10], [2.3, 42], [-2.3, 42]]), 5, 11.5, o.body);
-  o.cut(poly([[-4.2, -12], [4.2, -12], [2.5, 41], [-2.5, 41]]), 11.6, 14, o.frame);
-  // peg box, two cheeks with the strings' slot between, then the scroll
-  for (const m of [1, -1]) o.cut(poly([[m * 1.2, 41], [m * 3, 41], [m * 2.6, 55], [m * 1.2, 55]]), 4, 12, o.body);
-  o.cut(poly([[-2, 41], [2, 41], [2, 55], [-2, 55]]), 4, 7, o.body);
-  o.rod('x', 4.4, 4.4, 5, o.body, 0, 57, 7);
-  o.rod('x', 2.6, 2.6, 8, o.body, 0, 57, 7);
-  o.rod('x', 1, 1, 10, o.frame, 0, 57, 7);
-  for (const [y, m] of [[44, 1], [51, 1], [47.5, -1], [54, -1]]) {
-    o.rod('x', 0.9, 0.9, 12, o.frame, m * 5, y - 0.5, 9);
-    o.cut(poly([[m * 9, y - 2], [m * 13, y - 2.8], [m * 13, y + 1.8], [m * 9, y + 1]]), 8, 10, o.frame);
-  }
-  // bridge, tailpiece, end button, chin rest, four strings down to the tailpiece
-  o.cut(poly([[-5, -25.2], [5, -25.2], [5, -23.8], [-5, -23.8]]), 10, 18, o.frame);
-  o.cut(poly([[-4.4, -36], [4.4, -36], [2.4, -57], [-2.4, -57]]), 12, 15, o.frame);
-  o.rod('y', 1.5, 1.5, 3, o.frame, 0, -60, 5);
-  o.cut(path([[-5.5, -47], [-8, -43, -14, -44], [-20, -46, -19, -53], [-15, -58, -6, -57.5]]), 11, 14, o.frame);
-  const wire = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
-    const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), d = b.clone().sub(a);
-    const g = new THREE.CylinderGeometry(0.28, 0.28, d.length(), 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
-    const c = a.add(b).multiplyScalar(0.5);
-    o.add(g, o.frame, c.x, c.y, c.z);
-  };
-  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
-    wire(i * 1.7, -36, 15, i * 2.4, -24.5, 18.2);
-    wire(i * 2.4, -24.5, 18.2, i * 1.1, 41, 14.6);
-  }
-  return o.done();
-}
-
-type Row = [number[], number[], number[]];
-const BREAST: Row[] = [
-  [[27, 56, 5], [14, 58, 7], [40, 9]],
-  [[25, 36, 6], [13, 34, 13], [30, 17]],
-  [[39, 18, 6], [20, 14, 17], [10, 23]],
-  [[36, -4, 6], [18, -8, 17], [-12, 24]],
-  [[28, -26, 6], [14, -29, 12], [-33, 17]],
-];
-const SKIRT: Row[] = [
-  [[30, -29, 5], [15, -32, 9], [-36, 13]],
-  [[39, -50, 5], [19, -55, 10], [-61, 14]],
-];
-/** the apparel icon: a t-shirt wearing a knight's breastplate, its flat folds about a ridge, its skirt below, a plate on each shoulder */
-export function buildApparel(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg);
-  const right = [[30, 62], [47, 53], [72, 18], [52, 6], [43, 18], [43, -74]];
-  const tee = new THREE.Shape();
-  tee.moveTo(-15, 66);
-  tee.quadraticCurveTo(0, 48, 15, 66);
-  for (const [x, y] of right) tee.lineTo(x, y);
-  for (const [x, y] of [...right].reverse()) tee.lineTo(-x, y);
-  o.cut(tee, 0, 12, o.body);
-  o.fold(BREAST, o.frame, 11);
-  o.fold(SKIRT, o.frame, 11);
-  for (const m of [1, -1]) {
-    o.cut(poly([[31, 59], [46, 51], [58, 34], [45, 25], [31, 40]].map(([x, y]) => [m * x, y])), 11, 19, o.frame);
-    o.cut(poly([[33, 56], [44, 50], [51, 40], [43, 34], [34, 43]].map(([x, y]) => [m * x, y])), 18, 24, o.frame);
-  }
-  return o.done();
-}
-
-const boxed = (w: number, l: number, c: number, x = 0, y = 0) =>
-  poly([[-w / 2 + c, -l / 2], [w / 2 - c, -l / 2], [w / 2, -l / 2 + c], [w / 2, l / 2 - c], [w / 2 - c, l / 2], [-w / 2 + c, l / 2], [-w / 2, l / 2 - c], [-w / 2, -l / 2 + c]].map(([a, b]) => [a + x, b + y]));
-/** the rugged case builder's icon, what it builds: a deep two-shell box lying shut, a bumper on every corner, ribbed walls and lid, two latches toward the viewer */
+/**
+ * The rugged case builder's icon: a sealed hard case lying shut. Ribs run down both shells, a guard on every corner, lipped seam with its
+ * gasket, two double latches with a grip, a lock plate beside each, pressure valve, hinge barrels, feet that fit the lid's stacking pads
+ */
 export function buildRugged(h: number, finish: Finish, seg: number) {
   const o = kit(h, finish, seg);
-  const W = 112, L = 84, X = W / 2, Y = L / 2;
-  o.cut(boxed(W, L, 10), 0, 30, o.body);
-  o.cut(boxed(W - 5, L - 5, 9), 29, 34, o.frame);
-  o.cut(boxed(W, L, 10), 33, 56, o.body);
-  // bumpers: the corner's own chamfer standing 5 proud, one on each shell
+  const round = (w: number, l: number, r: number, x = 0, y = 0) => {
+    const s = new THREE.Shape();
+    for (const [cx, cy, q] of [[w / 2 - r, r - l / 2, -0.5], [w / 2 - r, l / 2 - r, 0], [r - w / 2, l / 2 - r, 0.5], [r - w / 2, r - l / 2, 1]]) s.absarc(x + cx, y + cy, r, q * Math.PI, (q + 0.5) * Math.PI, false);
+    return s;
+  };
+  const W = 124, L = 92, X = W / 2, Y = L / 2;
+  o.cut(round(W - 6, L - 6, 12), 0, 27, o.body);
+  o.cut(round(W + 2, L + 2, 15), 24, 30.5, o.body);
+  o.cut(round(W - 1, L - 1, 14), 30, 32.4, o.frame);
+  o.cut(round(W + 2, L + 2, 15), 32, 38.5, o.body);
+  o.cut(round(W - 6, L - 6, 12), 37, 55, o.body);
+  // corner guards, bolted on, one a shell
   for (const m of [1, -1]) for (const n of [1, -1]) {
-    const c = [[X - 24, Y + 5], [X - 7, Y + 5], [X + 5, Y - 7], [X + 5, Y - 24], [X - 6, Y - 24], [X - 24, Y - 6]].map(([x, y]) => [m * x, n * y]);
-    o.cut(poly(c), -3, 26, o.frame);
-    o.cut(poly(c), 37, 60, o.frame);
+    const c = path([[X - 27, Y + 2], [X - 12, Y + 2], [X + 2, Y + 2, X + 2, Y - 12], [X + 2, Y - 27], [X - 7, Y - 27], [X - 7, Y - 14], [X - 14, Y - 7], [X - 27, Y - 7]].map((q) => q.map((v, i) => (i % 2 ? n : m) * v)));
+    o.cut(c, 2, 22, o.frame);
+    o.cut(c, 41, 58, o.frame);
+    o.rod('z', 2, 2, 1.6, o.body, m * (X - 9), n * (Y - 9) + n * 4, 58.4);
   }
-  // ribs down the front wall and along the lid
-  for (const x of [-7, 7]) for (const [a, b] of [[2, 27], [36, 54]]) o.cut(boxed(6, 7, 1, x, -Y - 1), a, b, o.body);
-  for (const x of [-20, 0, 20]) o.cut(boxed(9, L - 12, 2, x), 55, 60, o.body);
-  // latches: plate across the seam, lever on it
-  for (const x of [-23, 23]) {
-    o.cut(boxed(16, 9, 1, x, -Y - 3), 14, 48, o.frame);
-    o.cut(boxed(10, 6, 1, x, -Y - 9), 17, 36, o.body);
+  // ribs: down the front and back walls, down the ends, along the lid
+  for (const n of [1, -1]) for (const x of [-13, 0, 13]) {
+    if (n < 0 && !x) continue;
+    o.cut(boxed(5.5, 5, 1, x, n * (Y - 2.4)), 3, 24, o.body);
+    o.cut(boxed(5.5, 5, 1, x, n * (Y - 2.4)), 39, 53, o.body);
   }
+  for (const m of [1, -1]) for (const y of [-9, 9]) {
+    o.cut(boxed(5, 7, 1, m * (X - 2.4), y), 3, 24, o.body);
+    o.cut(boxed(5, 7, 1, m * (X - 2.4), y), 39, 53, o.body);
+  }
+  for (const x of [-34, -17, 17, 34]) o.cut(boxed(8, L - 24, 2, x), 54, 59, o.body);
+  o.cut(boxed(22, 44, 3), 54, 56.6, o.frame);
+  o.cut(boxed(17, 38, 2), 56, 57.4, o.body);
+  // double latches: base plate, throw, grip lines; lock plates beside them
+  for (const x of [-33, 33]) {
+    o.cut(boxed(25, 7, 1.2, x, -Y - 2), 8, 50, o.frame);
+    o.cut(boxed(19, 6, 1.2, x, -Y - 6.5), 11, 33, o.body);
+    o.cut(boxed(19, 4, 1.2, x, -Y - 6), 36, 47, o.body);
+    for (const z of [14, 18, 22]) o.cut(boxed(14, 3, 0.6, x, -Y - 9.4), z, z + 2.2, o.frame);
+  }
+  for (const x of [-52, 52]) {
+    const lug = round(9, 12, 2, x, -Y - 3);
+    lug.holes.push(new THREE.Path().absarc(x, -Y - 4.5, 2.3, 0, Math.PI * 2, true));
+    o.cut(lug, 25, 30.5, o.frame);
+    o.cut(lug, 32, 38, o.frame);
+  }
+  o.rod('y', 5.4, 5.4, 5, o.frame, 0, -Y - 1, 13);
+  o.rod('y', 3, 3, 2, o.body, 0, -Y - 4, 13);
+  for (const x of [-36, 0, 36]) o.rod('x', 4.2, 4.2, 22, o.frame, x, Y + 3, 31);
+  for (const x of [-25, 25]) o.cut(boxed(14, L - 30, 2, x), -3, 1, o.frame);
   return o.done();
 }
 
