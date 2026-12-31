@@ -76,10 +76,10 @@ function kit(h: number, finish: Finish, seg: number) {
       const b = 0.95;
       add(new THREE.ExtrudeGeometry(shape, { depth: z1 - z0 - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1, curveSegments: seg }), mat, 0, 0, z0 + b);
     },
-    /** a cylinder, cone or prism between two radii, along x or z */
-    rod(axis: 'x' | 'z', r1: number, r2: number, len: number, mat: THREE.Material, x: number, y: number, z: number, sides = Math.max(12, seg * 2)) {
+    /** a cylinder, cone or prism between two radii, r1 at the low end, along x, y or z */
+    rod(axis: 'x' | 'y' | 'z', r1: number, r2: number, len: number, mat: THREE.Material, x: number, y: number, z: number, sides = Math.max(12, seg * 2)) {
       const g = new THREE.CylinderGeometry(r2, r1, len, sides);
-      add(axis === 'x' ? g.rotateZ(-Math.PI / 2) : g.rotateX(Math.PI / 2), mat, x, y, z);
+      add(axis === 'x' ? g.rotateZ(-Math.PI / 2) : axis === 'z' ? g.rotateX(Math.PI / 2) : g, mat, x, y, z);
     },
     /** a folded plate, mirrored about its ridge: each row is [edge x, y, z], [fold x, y, z], [ridge y, z], top row first; walls drop to z 0 */
     fold(rows: [number[], number[], number[]][], mat: THREE.Material, z = 0) {
@@ -102,9 +102,11 @@ function kit(h: number, finish: Finish, seg: number) {
       g.computeVertexNormals();
       add(g, mat, 0, 0, z);
     },
-    done() {
+    /** upright turns a thing drawn along x to stand along y, a third longer: the pose leans that length away */
+    done(upright = false) {
       const k = h / 118, all = new THREE.Box3(), object = new THREE.Group();
       for (const p of parts) {
+        if (upright) p.geometry.rotateZ(Math.PI / 2).scale(1, 1.35, 1);
         p.geometry.computeBoundingBox();
         all.union(p.geometry.boundingBox!);
       }
@@ -118,57 +120,116 @@ function kit(h: number, finish: Finish, seg: number) {
   };
 }
 
-/** the printer page's icon: a nozzle, tip down, thread, hexagon and cone */
+/** the printer page's icon: a nozzle lying down, thread, hexagon, cone and bore, tip toward the viewer */
 export function buildNozzle(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg), sides = Math.max(16, seg * 2);
-  o.rod('z', 19, 19, 32, o.body, 0, 0, 54, sides);
-  for (const z of [44, 53, 62]) o.rod('z', 22, 22, 4, o.body, 0, 0, z, sides);
-  o.rod('z', 33, 33, 24, o.frame, 0, 0, 26, 6);
-  o.rod('z', 7, 26, 36, o.body, 0, 0, -4, sides);
-  o.rod('z', 7, 7, 7, o.frame, 0, 0, -25, sides);
+  const o = kit(h, finish, seg), sides = Math.max(24, seg * 2);
+  o.rod('y', 17, 17, 50, o.body, 0, 34, 0, sides);
+  for (let y = 16; y < 56; y += 6.5) o.rod('y', 20, 20, 3.2, o.body, 0, y, 0, sides);
+  o.rod('y', 33, 33, 24, o.frame, 0, -2, 0, 6);
+  o.rod('y', 24, 24, 5, o.body, 0, -16, 0, sides);
+  o.rod('y', 8, 24, 27, o.frame, 0, -32, 0, sides);
+  o.rod('y', 8, 8, 5, o.frame, 0, -48, 0, sides);
+  o.rod('y', 3.4, 3.4, 1, o.body, 0, -50.6, 0, sides);
   return o.done();
 }
 
-/** the prop's icon, a rifle on its side, muzzle right: flat plates, only the barrel, gas tube and magazine keep their curve */
+/** a closed outline through straight runs and curves: [x, y] a corner, [cx, cy, x, y] a curve to x, y */
+function path(pts: number[][]) {
+  const s = new THREE.Shape();
+  pts.forEach((q, i) => (i ? (q.length > 2 ? s.quadraticCurveTo(q[0], q[1], q[2], q[3]) : s.lineTo(q[0], q[1])) : s.moveTo(q[0], q[1])));
+  return s;
+}
+
+/** the prop's icon, a rifle standing muzzle up, its side to the viewer; drawn along x, muzzle right, 6 mm a unit */
 export function buildRifle(h: number, finish: Finish, seg: number) {
-  const o = kit(h, finish, seg);
-  o.cut(poly([[-75, 11], [-75, -15], [-70, -16], [-35, -4], [-35, 9], [-42, 7]]), 1, 10, o.frame);
-  o.cut(poly([[-28, -4], [-37, -28], [-26, -31], [-17, -4]]), 2, 9, o.frame);
-  const mag = new THREE.Shape();
-  mag.moveTo(-5, -4);
-  mag.quadraticCurveTo(-1, -26, 13, -41);
-  mag.lineTo(26, -32);
-  mag.quadraticCurveTo(13, -20, 11, -4);
-  o.cut(mag, 2, 9, o.frame);
-  o.cut(poly([[-36, -6], [14, -6], [14, 14], [10, 17], [-29, 17], [-36, 9]]), 0, 11, o.body);
-  o.cut(poly([[13, -5], [42, -4], [42, 6], [13, 7]]), 1, 10, o.frame);
-  o.rod('x', 2.6, 2.6, 38, o.body, 59, 1, 5.5);
-  o.rod('x', 2.6, 2.6, 52, o.body, 38, 11, 5.5);
-  o.cut(poly([[62, -1], [67, -1], [67, 19], [64, 19]]), 3, 8, o.body);
-  o.cut(poly([[5, 16], [14, 13], [14, 21], [11, 21]]), 3, 8, o.body);
-  return o.done();
+  const o = kit(h, finish, seg), Z = 6;
+  // stock with its butt plate
+  o.cut(path([[-73, 4], [-73, -17], [-36, -5], [-36, 8], [-44, 7]]), 1, 11, o.frame);
+  o.cut(poly([[-76, 4.5], [-76, -18], [-72.6, -17], [-72.6, 4.2]]), 0.5, 11.5, o.body);
+  // receiver, ribbed dust cover, ejection port, bolt handle, selector, rivets
+  o.cut(poly([[-37, -6], [9, -6], [9, 8], [-37, 8]]), 0.5, 11.5, o.body);
+  o.cut(path([[-36, 7], [4, 7], [4, 13], [1, 16, -3, 16], [-30, 16], [-36, 15, -36, 9]]), 1.5, 10.5, o.body);
+  for (const x of [-27, -22, -17]) o.cut(poly([[x, 8.5], [x + 1.6, 8.5], [x + 1.6, 15], [x, 15]]), 9.5, 11.6, o.body);
+  o.cut(poly([[-11, 7], [3, 7], [3, 12], [-11, 12]]), 9, 11.8, o.frame);
+  o.rod('z', 1.5, 1.5, 7, o.frame, 0, 9.5, 14);
+  o.cut(poly([[-26, 1], [-6, 4.5], [-6, 6.5], [-26, 4.5]]), 10.5, 12.8, o.frame);
+  for (const [x, y] of [[-33, 2], [-33, -3], [-14, -3], [5, 3], [5, -3]]) o.rod('z', 1.1, 1.1, 2, o.frame, x, y, 11.6);
+  // grip, trigger and its guard
+  o.cut(path([[-29, -5], [-35, -17, -37, -29], [-28, -31], [-24, -17, -19, -5]]), 1.5, 10.5, o.frame);
+  const guard = poly([[-20, -5], [-20, -13.5], [-5, -13.5], [-5, -5]]);
+  guard.holes.push(new THREE.Path([[-17.8, -6], [-7, -6], [-7, -11.4], [-17.8, -11.4]].map(([x, y]) => new THREE.Vector2(x, y))));
+  o.cut(guard, 4, 8, o.body);
+  o.cut(path([[-14, -5], [-14, -9, -11.5, -11], [-10.5, -10], [-12, -8, -11.5, -5]]), 4.6, 7.4, o.frame);
+  // magazine, bent, with its pressed ribs
+  o.cut(path([[-4, -5], [-2, -27, 12, -44], [24, -36], [12, -22, 10, -5]]), 2, 10, o.body);
+  for (const [a, b] of [[-1, 0.8], [3.4, 5.2], [7.4, 9]]) o.cut(path([[a, -8], [a + 2.2, -25, a * 0.75 + 14.6, -39.5], [b * 0.75 + 14.6, -38.4], [b + 2.2, -24, b, -8]]), 9, 11.2, o.body);
+  // rear sight, handguards with their slots, gas tube, barrel, cleaning rod, gas block, front sight, slant brake
+  o.cut(poly([[8, -4], [15, -4], [15, 15], [11, 17], [4, 15], [8, 12]]), 1.5, 10.5, o.body);
+  o.cut(path([[14.5, -5], [22, -7, 30, -6], [38, -4], [38, 4], [14.5, 4]]), 0.5, 11.5, o.frame);
+  o.cut(poly([[14.5, 6], [34, 6], [34, 13], [14.5, 14]]), 1.5, 10.5, o.frame);
+  o.cut(poly([[18, -2.4], [34, -1.6], [34, 0], [18, 0]]), 11, 12.6, o.body);
+  o.cut(poly([[37, -5], [40.5, -5], [40.5, 14], [37, 14]]), 1.5, 10.5, o.body);
+  o.rod('x', 2.5, 2.5, 44, o.body, 57, 2, Z);
+  o.rod('x', 2.7, 2.7, 16, o.body, 42, 10, Z);
+  o.rod('x', 0.9, 0.9, 34, o.frame, 56, -2.6, Z);
+  o.cut(poly([[47, -1], [53, -1], [53, 5], [50, 13], [46, 13], [46, 5]]), 2.5, 9.5, o.body);
+  o.cut(poly([[66, -4], [71, -4], [71, 8], [70, 17], [67, 17], [66, 8]]), 2.5, 9.5, o.body);
+  o.cut(poly([[77, -1.6], [85, -1.6], [82, 5.6], [77, 5.6]]), 2.4, 9.6, o.body);
+  return o.done(true);
 }
 
-/** the violin page's icon: flat body with its real outline, fingerboard, bridge, tailpiece, f-holes, pegs */
+/** the violin page's icon at a real one's proportions, 5 mm a unit: plates over the ribs, f-holes, fingerboard, strings, bridge, tailpiece, chin rest, pegs, scroll */
 export function buildViolin(h: number, finish: Finish, seg: number) {
   const o = kit(h, finish, seg);
-  const s = new THREE.Shape();
-  s.moveTo(0, -59);
-  s.bezierCurveTo(18, -59, 27, -52, 27, -41);
-  s.bezierCurveTo(27, -34, 21, -31, 23, -26);
-  s.bezierCurveTo(14, -24, 14, -9, 21, -7);
-  s.bezierCurveTo(24, 4, 17, 13, 0, 13);
-  s.bezierCurveTo(-17, 13, -24, 4, -21, -7);
-  s.bezierCurveTo(-14, -9, -14, -24, -23, -26);
-  s.bezierCurveTo(-21, -31, -27, -34, -27, -41);
-  s.bezierCurveTo(-27, -52, -18, -59, 0, -59);
-  for (const m of [1, -1]) s.holes.push(new THREE.Path([[9, -11], [11.5, -11], [14.5, -31], [12, -31]].map(([x, y]) => new THREE.Vector2(m * x, y))));
-  o.cut(s, 0, 11, o.body);
-  o.cut(poly([[-4, 10], [4, 10], [3.5, 60], [-3.5, 60]]), 3, 11, o.body);
-  o.cut(poly([[-4.5, -12], [4.5, -12], [3.5, 45], [-3.5, 45]]), 10, 14, o.frame);
-  o.cut(poly([[-8, -23], [8, -23], [8, -20], [-8, -20]]), 10, 18, o.frame);
-  o.cut(poly([[-5.5, -32], [5.5, -32], [3, -54], [-3, -54]]), 10, 14, o.frame);
-  for (const [y, m] of [[47, 1], [55, 1], [51, -1], [59, -1]]) o.cut(poly([[m * 3, y], [m * 13, y], [m * 13, y - 3.5], [m * 3, y - 3.5]]), 5, 9, o.frame);
+  /** the outline, k wider or slimmer all round */
+  const body = (k: number) => {
+    const right = [[13, -59, 20.6, -54, 20.6, -43], [20.6, -36, 17, -33.5, 18.5, -29], [11.5, -28, 9.5, -14, 15.5, -11], [13.8, -8, 16.7, -4, 16.7, 1], [16.7, 9, 10, 11.4, 0, 11.4]];
+    const s = new THREE.Shape(), cy = -23.8, f = (x: number, y: number) => [x * (1 + k / 18), cy + (y - cy) * (1 + k / 35)] as const;
+    s.moveTo(...f(0, -59));
+    for (const c of right) s.bezierCurveTo(...f(c[0], c[1]), ...f(c[2], c[3]), ...f(c[4], c[5]));
+    for (let i = right.length - 1; i >= 0; i--) {
+      const c = right[i], [x, y] = i ? right[i - 1].slice(4) : [0, -59];
+      s.bezierCurveTo(...f(-c[2], c[3]), ...f(-c[0], c[1]), ...f(-x, y));
+    }
+    return s;
+  };
+  const top = body(0);
+  for (const m of [1, -1]) {
+    // an f: two round ends on a slanted slit
+    const f = [[5.6, -17], [6.6, -15.6], [8.2, -16.4], [8, -18.4], [7.4, -19.6], [11.2, -28.5], [12, -30.6], [10.8, -32], [9.2, -31.2], [9.4, -29.4], [10, -28.6], [6.2, -19.6]];
+    top.holes.push(new THREE.Path(f.map(([x, y]) => new THREE.Vector2(m * x, y))));
+  }
+  o.cut(body(0), 0, 2.4, o.body);
+  o.cut(body(-0.9), 1.5, 9, o.frame);
+  o.cut(top, 8, 10.6, o.body);
+  // neck, fingerboard, nut
+  o.cut(poly([[-2.6, 10], [2.6, 10], [2.3, 42], [-2.3, 42]]), 5, 11.5, o.body);
+  o.cut(poly([[-4.2, -12], [4.2, -12], [2.5, 41], [-2.5, 41]]), 11.6, 14, o.frame);
+  // peg box, two cheeks with the strings' slot between, then the scroll
+  for (const m of [1, -1]) o.cut(poly([[m * 1.2, 41], [m * 3, 41], [m * 2.6, 55], [m * 1.2, 55]]), 4, 12, o.body);
+  o.cut(poly([[-2, 41], [2, 41], [2, 55], [-2, 55]]), 4, 7, o.body);
+  o.rod('x', 4.4, 4.4, 5, o.body, 0, 57, 7);
+  o.rod('x', 2.6, 2.6, 8, o.body, 0, 57, 7);
+  o.rod('x', 1, 1, 10, o.frame, 0, 57, 7);
+  for (const [y, m] of [[44, 1], [51, 1], [47.5, -1], [54, -1]]) {
+    o.rod('x', 0.9, 0.9, 12, o.frame, m * 5, y - 0.5, 9);
+    o.cut(poly([[m * 9, y - 2], [m * 13, y - 2.8], [m * 13, y + 1.8], [m * 9, y + 1]]), 8, 10, o.frame);
+  }
+  // bridge, tailpiece, end button, chin rest, four strings down to the tailpiece
+  o.cut(poly([[-5, -25.2], [5, -25.2], [5, -23.8], [-5, -23.8]]), 10, 18, o.frame);
+  o.cut(poly([[-4.4, -36], [4.4, -36], [2.4, -57], [-2.4, -57]]), 12, 15, o.frame);
+  o.rod('y', 1.5, 1.5, 3, o.frame, 0, -60, 5);
+  o.cut(path([[-5.5, -47], [-8, -43, -14, -44], [-20, -46, -19, -53], [-15, -58, -6, -57.5]]), 11, 14, o.frame);
+  const wire = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+    const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), d = b.clone().sub(a);
+    const g = new THREE.CylinderGeometry(0.28, 0.28, d.length(), 5).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+    const c = a.add(b).multiplyScalar(0.5);
+    o.add(g, o.frame, c.x, c.y, c.z);
+  };
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+    wire(i * 1.7, -36, 15, i * 2.4, -24.5, 18.2);
+    wire(i * 2.4, -24.5, 18.2, i * 1.1, 41, 14.6);
+  }
   return o.done();
 }
 
@@ -184,27 +245,48 @@ const SKIRT: Row[] = [
   [[30, -29, 5], [15, -32, 9], [-36, 13]],
   [[39, -50, 5], [19, -55, 10], [-61, 14]],
 ];
-/** the apparel icon: a knight's breastplate in flat folds about a ridge, its skirt below */
+/** the apparel icon: a t-shirt wearing a knight's breastplate, its flat folds about a ridge, its skirt below, a plate on each shoulder */
 export function buildApparel(h: number, finish: Finish, seg: number) {
   const o = kit(h, finish, seg);
-  o.fold(BREAST, o.body);
-  o.fold(SKIRT, o.frame);
+  const right = [[30, 62], [47, 53], [72, 18], [52, 6], [43, 18], [43, -74]];
+  const tee = new THREE.Shape();
+  tee.moveTo(-15, 66);
+  tee.quadraticCurveTo(0, 48, 15, 66);
+  for (const [x, y] of right) tee.lineTo(x, y);
+  for (const [x, y] of [...right].reverse()) tee.lineTo(-x, y);
+  o.cut(tee, 0, 12, o.body);
+  o.fold(BREAST, o.frame, 11);
+  o.fold(SKIRT, o.frame, 11);
+  for (const m of [1, -1]) {
+    o.cut(poly([[31, 59], [46, 51], [58, 34], [45, 25], [31, 40]].map(([x, y]) => [m * x, y])), 11, 19, o.frame);
+    o.cut(poly([[33, 56], [44, 50], [51, 40], [43, 34], [34, 43]].map(([x, y]) => [m * x, y])), 18, 24, o.frame);
+  }
   return o.done();
 }
 
 const boxed = (w: number, l: number, c: number, x = 0, y = 0) =>
   poly([[-w / 2 + c, -l / 2], [w / 2 - c, -l / 2], [w / 2, -l / 2 + c], [w / 2, l / 2 - c], [w / 2 - c, l / 2], [-w / 2 + c, l / 2], [-w / 2, l / 2 - c], [-w / 2, -l / 2 + c]].map(([a, b]) => [a + x, b + y]));
-/** the rugged case builder's icon: a hard case lying shut, latches and handle on the side toward the viewer */
+/** the rugged case builder's icon, what it builds: a deep two-shell box lying shut, a bumper on every corner, ribbed walls and lid, two latches toward the viewer */
 export function buildRugged(h: number, finish: Finish, seg: number) {
   const o = kit(h, finish, seg);
-  const W = 124, L = 84;
-  o.cut(boxed(W, L, 8), 0, 20, o.body);
-  o.cut(boxed(W, L, 8), 22, 36, o.body);
-  o.cut(boxed(W - 5, L - 5, 7), 19, 23, o.frame);
-  o.cut(boxed(W - 34, L - 30, 4), 35, 39, o.frame);
-  for (const x of [-38, 38]) o.cut(boxed(16, 6, 1, x, -L / 2 - 2), 11, 31, o.frame);
-  o.cut(boxed(42, 6, 1, 0, -L / 2 - 14), 7, 13, o.frame);
-  for (const x of [-18, 18]) o.cut(boxed(6, 14, 1, x, -L / 2 - 6), 7, 13, o.frame);
+  const W = 112, L = 84, X = W / 2, Y = L / 2;
+  o.cut(boxed(W, L, 10), 0, 30, o.body);
+  o.cut(boxed(W - 5, L - 5, 9), 29, 34, o.frame);
+  o.cut(boxed(W, L, 10), 33, 56, o.body);
+  // bumpers: the corner's own chamfer standing 5 proud, one on each shell
+  for (const m of [1, -1]) for (const n of [1, -1]) {
+    const c = [[X - 24, Y + 5], [X - 7, Y + 5], [X + 5, Y - 7], [X + 5, Y - 24], [X - 6, Y - 24], [X - 24, Y - 6]].map(([x, y]) => [m * x, n * y]);
+    o.cut(poly(c), -3, 26, o.frame);
+    o.cut(poly(c), 37, 60, o.frame);
+  }
+  // ribs down the front wall and along the lid
+  for (const x of [-7, 7]) for (const [a, b] of [[2, 27], [36, 54]]) o.cut(boxed(6, 7, 1, x, -Y - 1), a, b, o.body);
+  for (const x of [-20, 0, 20]) o.cut(boxed(9, L - 12, 2, x), 55, 60, o.body);
+  // latches: plate across the seam, lever on it
+  for (const x of [-23, 23]) {
+    o.cut(boxed(16, 9, 1, x, -Y - 3), 14, 48, o.frame);
+    o.cut(boxed(10, 6, 1, x, -Y - 9), 17, 36, o.body);
+  }
   return o.done();
 }
 
