@@ -101,24 +101,24 @@ function kit(h: number, finish: Finish, seg: number) {
 }
 
 /**
- * The real things, packed by Assets/draw/pin/icons.py: rifle, violin, jacket laid flat, printer, in mm on their foot, meshes named body and frame.
+ * The real things, packed by Assets/draw/pin/icons.py and flux.blend.py: rifle, violin, jacket laid flat, both printers, in mm on their foot.
  * Third-party models among them: they sit in the ignored public/glb and never enter the repo; where a file is missing a plain block stands in
  */
-const REAL = { ak: [187, 878, 60], violin: [206, 606, 93], jacket: [1000, 760, 70], solder: [415, 549, 660] } as const;
+const REAL = { ak: [187, 878, 60], violin: [206, 606, 93], jacket: [1000, 760, 70], solder: [468, 576, 558], flux: [407, 420, 621] } as const;
 type Name = keyof typeof REAL;
 type Mesh = { geo: THREE.BufferGeometry; map: THREE.Texture | null };
-export type Real = Record<Name, Partial<Record<'body' | 'frame', Mesh>>>;
+/** the meshes of a thing by name: body and frame, and the solder box's doors, inside and panel outlines */
+export type Real = Record<Name, Partial<Record<string, Mesh>>>;
 export async function realIcons(): Promise<Real> {
   const load = async (name: Name): Promise<[Name, Real[Name]]> => {
     try {
       const { scene } = await new GLTFLoader().loadAsync(`glb/icons/${name}.glb`);
       const out: Real[Name] = {};
-      for (const part of ['body', 'frame'] as const)
-        scene.getObjectByName(part)?.traverse((o) => {
-          if (!(o instanceof THREE.Mesh)) return;
-          const map = (o.material as THREE.MeshStandardMaterial).map;
-          out[part] ??= { geo: map ? (o.geometry.computeVertexNormals(), o.geometry) : toCreasedNormals(o.geometry, 0.6), map };
-        });
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const map = (o.material as THREE.MeshStandardMaterial).map;
+        out[o.name] = { geo: map ? (o.geometry.computeVertexNormals(), o.geometry) : toCreasedNormals(o.geometry, 0.6), map };
+      });
       return [name, out];
     } catch {
       const [x, y, z] = REAL[name];
@@ -127,9 +127,10 @@ export async function realIcons(): Promise<Real> {
   };
   return Object.fromEntries(await Promise.all((Object.keys(REAL) as Name[]).map(load))) as Real;
 }
-/** one real thing in the finish; a mesh with its own picture, the jacket's cloth, keeps it */
-export function buildReal(finish: Finish, seg: number, real: Real[Name]) {
+/** one real thing in the finish; a mesh with its own picture, the jacket's cloth, keeps it; frame is that mesh's own colour */
+export function buildReal(finish: Finish, seg: number, real: Real[Name], frame?: string) {
   const o = kit(118, finish, seg);
+  if (frame) o.frame.color.set(frame);
   const cloth = real.body?.map && new THREE.MeshStandardMaterial({ map: real.body.map, color: '#d4d4d4', transparent: true, alphaTest: 0.5, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
   if (real.body) o.add(real.body.geo, cloth || o.body);
   if (real.frame) o.add(real.frame.geo, o.frame);
@@ -139,57 +140,44 @@ export function buildReal(finish: Finish, seg: number, real: Real[Name]) {
 
 const boxed = (w: number, l: number, c: number, x = 0, y = 0) =>
   poly([[-w / 2 + c, -l / 2], [w / 2 - c, -l / 2], [w / 2, -l / 2 + c], [w / 2, l / 2 - c], [w / 2 - c, l / 2], [-w / 2 + c, l / 2], [-w / 2, l / 2 - c], [-w / 2, -l / 2 + c]].map(([a, b]) => [a + x, b + y]));
-/**
- * The printer in its enclosure, a placeholder box round it until the real one is drawn: deck, posts, panels, and a shutter in front.
- * open(0..1) rolls the shutter up under the roof
- */
+/** The printer in its enclosure, as designed. open(0..1) slides the front bay's door apart, a half to each side */
 export function buildSolder(finish: Finish, seg: number, real: Real[Name]) {
   const o = kit(118, finish, seg);
-  const W = 470, D = 600, H = 830, FOOT = 120, POST = 26;
-  const inside = o.body.clone();
-  inside.color.multiplyScalar(0.55);
-  const lamp = new THREE.MeshBasicMaterial({ color: '#dfe6ee', transparent: true });
-  const metal = o.frame.clone();
-  metal.color.set('#74777c');
-  const dark = o.body.clone();
-  dark.color.set('#3a3c40');
-  const box = (w: number, d: number, h: number, m: THREE.Material, x: number, y: number, z: number) => o.add(new THREE.BoxGeometry(w, d, h), m, x, y, z + h / 2);
-  box(W, D, FOOT, o.body, 0, 0, 0);
-  box(W, 14, H - FOOT, inside, 0, D / 2 - 7, FOOT);
-  for (const m of [1, -1]) {
-    box(12, D - 20, H - FOOT, o.body, m * (W / 2 - 6), 0, FOOT);
-    for (const y of [-D / 2 + POST / 2, D / 2 - POST / 2]) box(POST, POST, H + 6, o.frame, m * (W / 2 - POST / 2 + 4), y + Math.sign(y) * 4, 0);
-  }
-  box(W + 8, D + 8, 34, o.frame, 0, 0, H);
-  box(W - 60, 10, 5, lamp, 0, -D / 2 + 60, H - 8);
-  // the foot: a drawer line and two vents, the spool bay behind them
-  box(W - 90, 6, 6, o.frame, 0, -D / 2 - 1, FOOT - 18);
-  for (let i = -4; i <= 4; i++) box(22, 5, 34, inside, i * 36, -D / 2 - 1, 38);
-  const printer = real.body?.geo ? [real.body, real.frame].flatMap((p, i) => (p ? [new THREE.Mesh(p.geo, i ? metal : dark)] : [])) : [];
+  if (real.body) o.add(real.body.geo.clone(), o.body);
+  if (real.frame) o.add(real.frame.geo.clone(), o.frame);
   const { object, materials } = o.done();
   const k = object.userData.k as number, c = object.userData.c as THREE.Vector3;
-  const inner = new THREE.Group();
-  for (const p of printer) inner.add(p);
-  inner.position.set(0, 14, FOOT);
-  // the shutter: slats hung from under the roof
-  const shutter = new THREE.Group(), tall = H - FOOT, n = 13;
-  for (let i = 0; i < n; i++) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * POST + 6, i % 2 ? 10 : 14, tall / n), i % 2 ? o.body : o.frame);
-    s.position.z = -(i + 0.5) * (tall / n);
-    shutter.add(s);
+  const own = (color: string, metalness: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness, transparent: true });
+  const door = own(finish.frame, 0.2), dark = own('#4a4c50', 0.2), metal = own('#85888d', 0.4), light = new THREE.MeshBasicMaterial({ color: '#e6edf5', transparent: true });
+  // done() moves the meshes it is given, so it got copies and these sit in the file's own frame
+  // the panel seams as lines: the grooves themselves are thinner than a pixel here
+  const seam = new THREE.LineBasicMaterial({ color: '#54575d', transparent: true });
+  const seams = (g: THREE.BufferGeometry) => new THREE.LineSegments(new THREE.EdgesGeometry(g, 40), seam);
+  for (const m of [door, ...materials]) (m.polygonOffset = true), (m.polygonOffsetFactor = m.polygonOffsetUnits = 1);
+  const hung = new THREE.Group(), inner = new THREE.Group(), half: THREE.Object3D[] = [];
+  if (real.seams) hung.add(seams(real.seams.geo));
+  for (const [name, m] of [['inside', dark], ['inside-frame', metal]] as const) if (real[name]) inner.add(new THREE.Mesh(real[name].geo, m));
+  // a light strip under the bay's roof, behind the door
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(200, 8, 6), light);
+  strip.position.set(0, -245, 372);
+  inner.add(strip);
+  for (const side of ['l', 'r']) {
+    const g = new THREE.Group(), panel = real[`door-${side}`], line = real[`seams-${side}`];
+    if (panel) g.add(new THREE.Mesh(panel.geo, door));
+    if (line) g.add(seams(line.geo));
+    half.push(g);
   }
-  shutter.position.set(0, -D / 2 + 12, H);
-  const hung = new THREE.Group();
-  hung.add(inner, shutter);
+  hung.add(inner, ...half);
   hung.scale.setScalar(k);
   hung.position.copy(c).multiplyScalar(-k);
   object.add(hung);
   const open = (v: number) => {
-    shutter.scale.z = 1 - 0.93 * v;
+    // off its face first, then along it, so it clears the bay's own edge
+    half.forEach((d, i) => d.position.set((i ? 1 : -1) * 134 * v, -14 * Math.min(1, v * 6), 0));
     inner.visible = v > 0.01;
   };
   open(0);
-  return { object, materials: [...materials, inside, lamp, metal, dark], open };
+  return { object, materials: [...materials, door, dark, metal, light, seam], open };
 }
 
 /** a closed outline through straight runs and curves: [x, y] a corner, [cx, cy, x, y] a curve to x, y */

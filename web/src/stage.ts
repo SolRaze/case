@@ -1,5 +1,5 @@
-// the front page's scene: a shelf at the back with things standing on it, the ground before it with things lying down, all at their real size.
-// Stage frame in mm: x right, y away from the viewer, z up from the ground; the whole of it leans toward the camera by LEAN
+// the front page's scene: an open floor, tall things standing at its sides, the printers between them, the rest lying in front, all at their real size.
+// Stage frame in mm: x right, y away from the viewer, z up from the floor; the whole of it leans toward the camera by LEAN
 import * as THREE from 'three';
 
 export const LEAN = -0.95;
@@ -8,36 +8,37 @@ export const LEAN = -0.95;
  * roll turns it in its own plane, yaw about the vertical, degrees; k is its size against the real one, for what is lost at true scale
  */
 export type Spot = { at: [number, number, number]; stand?: boolean; roll?: number; yaw?: number; k?: number };
-type Plan = { shelf: { x: [number, number]; y: [number, number]; z: number }; mid: [number, number]; size: [number, number]; spots: Record<string, Spot> };
+type Plan = { mid: [number, number]; size: [number, number]; spots: Record<string, Spot> };
 /** mid and size: the part of the leaned scene, in mm across and up, that the window has to show */
+// roll and yaw at the sides take back what the camera's perspective tips over
 export const WIDE: Plan = {
-  shelf: { x: [-560, 1180], y: [330, 640], z: 330 },
-  mid: [15, 295],
-  size: [2560, 1700],
+  mid: [0, 150],
+  size: [2620, 1600],
   spots: {
-    solder: { at: [-900, 330, 0] },
-    violin: { at: [-345, 490, 330], stand: true },
-    ak: { at: [305, 490, 330], stand: true, roll: -90 },
-    logo: { at: [935, 490, 330], stand: true, k: 1.25 },
-    phone: { at: [1100, 420, 330], stand: true, k: 1.4 },
-    shirt: { at: [-330, -330, 0], roll: 4 },
-    rugged: { at: [450, -90, 0], yaw: -12, k: 1.35 },
-    play: { at: [960, -350, 0], yaw: 14 },
+    violin: { at: [-1060, 380, 0], stand: true, roll: -9, k: 1.15 },
+    solder: { at: [-460, 470, 0] },
+    flux: { at: [300, 480, 0] },
+    ak: { at: [1030, 380, 0], stand: true, roll: 10 },
+    shirt: { at: [-560, -470, 0], roll: 2 },
+    logo: { at: [130, -700, 0], k: 1.4 },
+    rugged: { at: [440, -230, 0], yaw: -4, k: 1.25 },
+    play: { at: [940, -330, 0], yaw: -9, k: 1.05 },
+    phone: { at: [560, -720, 0], k: 1.5 },
   },
 };
 export const TALL: Plan = {
-  shelf: { x: [-590, 590], y: [640, 930], z: 760 },
-  mid: [0, 330],
-  size: [1330, 2720],
+  mid: [0, 40],
+  size: [1400, 2560],
   spots: {
-    solder: { at: [-330, 250, 0] },
-    violin: { at: [-420, 790, 760], stand: true },
-    ak: { at: [130, 830, 760], stand: true, roll: -90 },
-    logo: { at: [470, 700, 760], stand: true },
-    phone: { at: [250, 690, 760], stand: true, k: 1.3 },
-    rugged: { at: [270, 310, 0], yaw: -10, k: 1.3 },
-    play: { at: [300, -250, 0], yaw: 12, k: 0.95 },
-    shirt: { at: [0, -880, 0], roll: 3 },
+    violin: { at: [-500, 940, 0], stand: true, roll: -4, k: 1.15 },
+    solder: { at: [0, 1060, 0], k: 0.95 },
+    ak: { at: [490, 900, 0], stand: true, roll: 4 },
+    flux: { at: [-350, -60, 0] },
+    rugged: { at: [320, 200, 0], yaw: -4, k: 1.3 },
+    play: { at: [320, -370, 0], yaw: -4 },
+    phone: { at: [60, -330, 0], k: 1.4 },
+    shirt: { at: [0, -950, 0], roll: 2 },
+    logo: { at: [0, -1490, 0], k: 1.15 },
   },
 };
 
@@ -52,21 +53,6 @@ export function rise(s: Spot, size: THREE.Vector3) {
   if (!s.stand) return size.z / 2;
   const a = rad(s.roll ?? 0);
   return (Math.abs(Math.cos(a)) * size.y + Math.abs(Math.sin(a)) * size.x) / 2;
-}
-
-/** the shelf: a board on two slab legs, a rail along its back foot */
-export function buildShelf(p: Plan, board: THREE.Material, leg: THREE.Material) {
-  const g = new THREE.Group(), { x, y, z } = p.shelf, t = 26, l = 30;
-  const box = (w: number, d: number, h: number, m: THREE.Material, cx: number, cy: number, cz: number) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), m);
-    b.position.set(cx, cy, cz);
-    g.add(b);
-  };
-  const cx = (x[0] + x[1]) / 2, cy = (y[0] + y[1]) / 2;
-  box(x[1] - x[0], y[1] - y[0], t, board, cx, cy, z - t / 2);
-  for (const e of [x[0] + 90, x[1] - 90]) box(l, y[1] - y[0] - 50, z - t, leg, e, cy, (z - t) / 2);
-  box(x[1] - x[0] - 180, 18, 70, leg, cx, y[1] - 60, z - t - 60);
-  return g;
 }
 
 /** a soft dark patch for under a thing, w by d mm */

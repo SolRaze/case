@@ -80,6 +80,10 @@
       "seg": 16
     },
     {
+      "icon": "flux",
+      "seg": 16
+    },
+    {
       "icon": "ak",
       "seg": 16
     },
@@ -248,6 +252,7 @@
     "view": "View",
     "rugged": "Rugged",
     "solder": "Solder",
+    "flux": "Flux",
     "ak": "AKM",
     "violin": "Violin",
     "model": "Model",

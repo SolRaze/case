@@ -26,6 +26,7 @@
     { "icon": "play", "seg": 6 },
     { "icon": "rugged", "seg": 16 },
     { "icon": "solder", "seg": 16 },
+    { "icon": "flux", "seg": 16 },
     { "icon": "ak", "seg": 16 },
     { "icon": "violin", "seg": 16 },
     { "icon": "shirt", "seg": 16 }
@@ -186,6 +187,7 @@
     "view": "View",
     "rugged": "Rugged",
     "solder": "Solder",
+    "flux": "Flux",
     "ak": "AKM",
     "violin": "Violin",
     "model": "Model",

@@ -4,7 +4,7 @@ import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
 import { buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
-import { buildShelf, LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
+import { LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -241,7 +241,7 @@ mount();
 
 // the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the PAGES icons leave for a page of their own
 /** the projects: pages built apart and put beside this one, draw/pin/deploy*.sh */
-const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'violin/', shirt: 'apparel/' };
+const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'violin/', shirt: 'apparel/', flux: 'https://flux.knave/' };
 const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'rugged' || icon in PAGES;
 const real = await realIcons();
 /** each thing on the front page at its real size, mm, and the printer's box, which opens */
@@ -251,6 +251,7 @@ const thing = (icon: string, seg: number) =>
   : icon === 'play' ? buildPlay(330, finish, seg)
   : icon === 'rugged' ? buildRugged(330, finish, 16)
   : icon === 'solder' ? box
+  : icon === 'flux' ? buildReal(finish, 16, real.flux, '#5c5f64')
   : icon === 'ak' || icon === 'violin' ? buildReal(finish, 16, real[icon])
   : icon === 'shirt' ? buildReal(finish, 16, real.jacket)
   : buildPhone(spec(icon), finish, seg);
@@ -261,12 +262,9 @@ const front = theme.front.map((f) => {
 });
 /** each one's size, mm, as built: lying down */
 const bulk = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).divideScalar(MM));
-// the shelf and the things' own shade on it, for the wide window and the tall one
-const wood = new THREE.MeshStandardMaterial({ color: '#2b2c2f', roughness: 0.62, metalness: 0.1, transparent: true });
-const legs = new THREE.MeshStandardMaterial({ color: '#17181a', roughness: 0.7, metalness: 0.1, transparent: true });
+// the things' own shade on the floor, for the wide window and the tall one
 const plans = [WIDE, TALL].map((plan) => {
   const g = new THREE.Group();
-  g.add(buildShelf(plan, wood, legs));
   const under = front.map((_, i) => {
     const spot = plan.spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'], b = bulk[i], k = spot.k ?? 1, on = turnedBulk(spot, b);
     const m = shade(on.x * k, on.y * k);
@@ -280,11 +278,11 @@ const plans = [WIDE, TALL].map((plan) => {
   scene.add(g);
   return { ...plan, g, under };
 });
-/** the lamp over the shelf: full by night, when the sky leaves the things black on black */
+/** the lamp over the floor: full by night, when the sky leaves the things black on black */
 const lamp = new THREE.PointLight('#dfe8ff', 0, 0, 1.4);
 scene.add(lamp);
-let shown0 = 0; // the shelf's own fade
-const ROLL = 1.1; // s from the press to the way in while the printer's shutter rolls up
+let shown0 = 0; // the shades' and the lamp's own fade
+const ROLL = 1.1; // s from the press to the way in while the printer's door slides open
 
 // the built styles and part sets; the parts of each set, read once; the starts edit offers in its first row
 let styles: string[] = [];
@@ -620,7 +618,7 @@ function staged(x: number, y: number, z: number) {
 function frontTarget(i: number): Target {
   const shown = fronts(), spot = spotOf(i), k = spot.k ?? 1, picked = i === shown[fsel] ? PICKED : 1;
   return {
-    // grown from its foot, so a picked thing stays on its shelf
+    // grown from its foot, so a picked thing stays on the floor
     pos: staged(spot.at[0], spot.at[1], spot.at[2] + rise(spot, bulk[i]) * k * picked),
     scale: (stageK() / MM) * k * picked,
     opacity: view === 'boot' && shown.includes(i) ? 1 : 0,
@@ -647,7 +645,7 @@ const pop = (it: Item, now: number) => {
   return k && 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 };
 
-/** the shelf, the shades, the lamp and the printer's shutter follow the page */
+/** the shades, the lamp and the printer's door follow the page */
 function dressStage(dt: number) {
   shown0 = damp(shown0, view === 'boot' ? 1 : 0, 6, dt);
   const now = planNow(), k = stageK(), here = fronts();
@@ -658,7 +656,6 @@ function dressStage(dt: number) {
     p.g.position.copy(staged(0, 0, 0));
     p.under.forEach((m, i) => ((m.visible = here.includes(i)), (m.material.opacity = shown0 * 0.8)));
   }
-  for (const m of [wood, legs]) (m.opacity = shown0), (m.depthWrite = shown0 > 0.98);
   lamp.position.copy(staged(now.mid[0], -500, 1500));
   lamp.intensity = shown0 * (glowNight < 1 ? 60 : 24);
   // up before the way in, down on the way back; the clock drives it, so a slow screen still sees the printer
@@ -724,7 +721,7 @@ low.setAnimationLoop((t) => {
   // the front icons hold their own pose; the entered one flips toward the camera and blows up
   let k = 0;
   if (flip && !still.matches) {
-    const s = clamp((now - flip.t0) / 0.35, 0, 1); // t0 lies ahead while the shutter rolls
+    const s = clamp((now - flip.t0) / 0.35, 0, 1); // t0 lies ahead while the door slides
     k = flip.dir > 0 ? s * s : (1 - s) ** 2;
     if (flip.dir < 0 && s >= 1) flip = null;
   } else if (flip?.dir === -1) flip = null;
@@ -1143,7 +1140,7 @@ function paint() {
   let n2 = '';
   if (view === 'boot') {
     const f = theme.front[fronts()[fsel]].icon;
-    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f in PAGES ? S[f as 'shirt' | 'solder' | 'ak' | 'violin'] : label(f);
+    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f in PAGES ? S[f as 'shirt' | 'solder' | 'ak' | 'violin' | 'flux'] : label(f);
     n2 = f === 'logo' ? many(models.length, S.models) : isGlyph(f) ? '' : many(list.length, S.cases);
   } else if (view === 'models') {
     n1 = label(p.id);
