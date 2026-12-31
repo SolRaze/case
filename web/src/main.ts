@@ -3,7 +3,7 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildRugged, buildDrop, buildShirt } from './logo';
+import { buildLogo, buildPlay, buildRugged, buildHotend, buildRifle, buildViolin, buildShirt } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -238,11 +238,13 @@ function mount() {
 }
 mount();
 
-// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the drop leaves for the printer's page at solder/, the shirt opens nothing yet
-const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'shirt' || icon === 'rugged' || icon === 'solder';
+// the front page: a phone opens its cases page, the apple opens the models, the bed opens the playground, the hard case opens the rugged builder, the PAGES icons leave for a page of their own
+/** the projects: pages built apart and put beside this one, draw/pin/deploy*.sh */
+const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'violin/', shirt: 'apparel/' };
+const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'rugged' || icon in PAGES;
 const front = theme.front.map((f) => {
   const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'solder' ? buildDrop(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
+    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildShirt(LOGO_H, card.T, finish, f.seg) : f.icon === 'solder' ? buildHotend(LOGO_H, card.T, finish, f.seg) : f.icon === 'ak' ? buildRifle(LOGO_H, card.T, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, card.T, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, card.T, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
   return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
 });
 
@@ -469,7 +471,7 @@ function designName(t: Look) {
 }
 /** the front page's icons, as theme.front indices: the phones with a design, the apple and the playground */
 const fronts = () => theme.front.flatMap((f, i) => (isGlyph(f.icon) || (f.icon === card.id && edited().length) ? [i] : []));
-const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : theme.front[i].icon === 'solder' ? 'solder' : 'cases');
+const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : theme.front[i].icon in PAGES ? theme.front[i].icon : 'cases');
 const portrait = () => camera.aspect < 1;
 
 const rowOf = (i: number) => Math.floor(i / COLS);
@@ -567,23 +569,33 @@ function infoTarget(it: Item): Target {
   const y = 0.5 - (row.top + row.bottom) / 2 / innerHeight;
   return { pos: ahead(x, y, D), scale: fill(0.3, D, it.h), opacity: 1, spin: false, sway: sway(true) };
 }
-/** the front page's grid: a portrait window wraps to two across, a landscape one keeps one row; cells and icons shrink to the window, so none is cut at its edge */
-const frontCols = () => (portrait() ? Math.min(2, fronts().length) : fronts().length);
+/** the front page's rows, as places in fronts(): the cases, then the projects; a portrait window wraps each to two across */
+function frontRows() {
+  const shown = fronts(), rows: number[][] = [];
+  const at = (project: boolean) => shown.flatMap((i, k) => (theme.front[i].icon in PAGES === project ? [k] : []));
+  for (const list of [at(false), at(true)]) for (let k = 0, n = portrait() ? 2 : list.length; k < list.length; k += n) rows.push(list.slice(k, k + n));
+  return rows;
+}
+/** a row's height on the page, from the middle; the projects stand a little lower, under their name */
+const rowY = (row: number, rows: number[][]) => {
+  const step = portrait() ? 0.165 : 0.33;
+  return (portrait() ? 0.05 : 0.0) + ((rows.length - 1) / 2 - row) * step;
+};
 const PICKED = 1.12; // the picked front icon's size against the rest
 /** each front icon's own width at scale 1, in scene units; read before it is posed */
 const frontW = front.map((it) => new THREE.Box3().setFromObject(it.holder.children[0]).getSize(new THREE.Vector3()).x);
 function frontTarget(i: number): Target {
   const shown = fronts();
   const k = Math.max(shown.indexOf(i), 0);
-  const cols = frontCols(), rows = Math.ceil(shown.length / cols);
-  const row = Math.floor(k / cols);
-  const across = Math.min(cols, shown.length - row * cols); // a short last row stands centred
-  const step = Math.min(portrait() ? 0.48 : 0.3, 0.92 / cols);
-  const size = (j: number) => fill((portrait() ? 0.26 : 0.36) * (theme.front[j].size ?? 1), D, front[j].h);
+  const rows = frontRows();
+  const row = Math.max(rows.findIndex((r) => r.includes(k)), 0), here = rows[row];
+  const cols = Math.max(...rows.map((r) => r.length));
+  const step = Math.min(portrait() ? 0.48 : 0.24, 0.92 / cols);
+  const size = (j: number) => fill((portrait() ? 0.2 : 0.3) * (theme.front[j].size ?? 1), D, front[j].h);
   // 0.85 of a cell: the near edge of a leaning icon draws wider than its middle
   const fits = Math.min(1, (0.85 * step * 2 * D * T * camera.aspect) / Math.max(...shown.map((j) => frontW[j] * size(j) * PICKED)));
   return {
-    pos: ahead(((k % cols) - (across - 1) / 2) * step, 0.02 + ((rows - 1) / 2 - row) * 0.22, D),
+    pos: ahead((here.indexOf(k) - (here.length - 1) / 2) * step, rowY(row, rows), D),
     scale: size(i) * fits * (k === fsel ? PICKED : 1),
     opacity: view === 'boot' && shown.includes(i) ? 1 : 0,
     spin: false,
@@ -1073,7 +1085,7 @@ function paint() {
   let n2 = '';
   if (view === 'boot') {
     const f = theme.front[fronts()[fsel]].icon;
-    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f === 'shirt' ? S.shirt : f === 'solder' ? S.solder : label(f);
+    n1 = f === 'logo' ? S.title : f === 'play' ? S.play : f === 'rugged' ? S.rugged : f in PAGES ? S[f as 'shirt' | 'solder' | 'ak' | 'violin'] : label(f);
     n2 = f === 'logo' ? many(models.length, S.models) : isGlyph(f) ? '' : many(list.length, S.cases);
   } else if (view === 'models') {
     n1 = label(p.id);
@@ -1085,6 +1097,10 @@ function paint() {
     n1 = leaving ? S.discardAsk : editing >= 0 ? designName(store.list[editing]) : S.new;
     n2 = solving ? S.loading : label(card.id);
   } else if (inTool()) [n1, n2] = play.title();
+  // the projects' name, over their first row
+  const fr = frontRows(), first = fr.findIndex((r) => theme.front[fronts()[r[0]]].icon in PAGES);
+  text('projects', view === 'boot' ? S.projects : '');
+  $('projects').style.top = `${(0.5 - rowY(first, fr) - (portrait() ? 0.1 : 0.17)) * 100}%`;
   text('n1', n1);
   text('n2', n2);
 
@@ -1335,11 +1351,11 @@ function enterFront() {
   flip = { i, t0: clock(), dir: 1 };
   document.body.dataset.busy = '';
   setTimeout(() => {
-    // the printer's page is its own build, put beside this one: draw/pin/deploy.sh; it lifts the black this leaves on
-    if (opens(i) === 'solder') {
+    // a project's page is its own build; it lifts the black this leaves on
+    if (opens(i) in PAGES) {
       fade.style.transition = 'none';
       fade.style.opacity = '1';
-      return void (location.href = 'solder/');
+      return void (location.href = PAGES[opens(i)]);
     }
     flip = null;
     for (const it of front) it.opacity = 0;
@@ -1397,12 +1413,12 @@ function leave() {
   }, 180);
 }
 
-/** back from the printer's page, which leaves its name behind: on its icon, un-flipping, as leave does for this build's own pages */
-function fromSolder() {
-  const back = sessionStorage.getItem('case.from') === 'solder';
+/** back from a project's page, which leaves its icon's name behind: on its icon, un-flipping, as leave does for this build's own pages */
+function fromPage() {
+  const back = sessionStorage.getItem('case.from') ?? '';
   sessionStorage.removeItem('case.from');
-  if (!back || start) return;
-  const at = fronts().findIndex((i) => opens(i) === 'solder');
+  if (!(back in PAGES) || start) return;
+  const at = fronts().findIndex((i) => opens(i) === back);
   if (at < 0) return;
   fsel = at;
   flip = { i: fronts()[at], t0: clock(), dir: -1 };
@@ -1412,7 +1428,7 @@ addEventListener('pageshow', (e) => {
   if (!e.persisted || !busy) return;
   busy = false;
   delete document.body.dataset.busy;
-  fromSolder();
+  fromPage();
   lift(300);
   paint();
 });
@@ -1704,7 +1720,7 @@ function press(k: Press) {
       cmd = looks.indexOf(themeLook as (typeof looks)[number]);
       return paint();
     }
-    if (k === 'a') return theme.front[fronts()[fsel]].icon === 'shirt' ? sfx.cancel() : enterFront();
+    if (k === 'a') return enterFront();
     if (k === 'b' && atlas) location.href = atlas;
     return;
   }
@@ -1929,9 +1945,9 @@ function move(dx: number, dy: number) {
   if (busy || flip) return;
   if (inTool()) return play.move(dx, dy);
   if (view === 'boot' && !menu) {
-    const n = clamp(fsel + dx + dy * frontCols(), 0, fronts().length - 1);
-    // ↑ ↓ work between rows only
-    if (n === fsel || (dy && Math.floor(n / frontCols()) === Math.floor(fsel / frontCols()))) return;
+    const rows = frontRows(), row = rows.findIndex((r) => r.includes(fsel)), to = rows[row + dy];
+    const n = dy ? to?.[Math.min(rows[row].indexOf(fsel), to.length - 1)] ?? fsel : clamp(fsel + dx, 0, fronts().length - 1);
+    if (n === fsel) return;
     fsel = n;
   } else if (view === 'models') {
     const n = msel + dx;
@@ -2274,7 +2290,7 @@ front.forEach((it, i) => {
   it.scale = t.scale;
 });
 camera.position.copy(camAt());
-fromSolder();
+fromPage();
 lift(300);
 paint();
 // the phone's cases have to be in, or a link to them finds no icon to go in through

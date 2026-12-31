@@ -79,16 +79,6 @@
       "size": 0.7
     },
     {
-      "icon": "shirt",
-      "pose": [
-        -0.95,
-        0,
-        0
-      ],
-      "seg": 6,
-      "size": 0.7
-    },
-    {
       "icon": "play",
       "pose": [
         -0.95,
@@ -110,6 +100,36 @@
     },
     {
       "icon": "solder",
+      "pose": [
+        -0.95,
+        0,
+        0
+      ],
+      "seg": 6,
+      "size": 0.7
+    },
+    {
+      "icon": "ak",
+      "pose": [
+        -0.95,
+        0,
+        0
+      ],
+      "seg": 6,
+      "size": 0.7
+    },
+    {
+      "icon": "violin",
+      "pose": [
+        -0.95,
+        0,
+        0
+      ],
+      "seg": 6,
+      "size": 0.7
+    },
+    {
+      "icon": "shirt",
       "pose": [
         -0.95,
         0,
@@ -275,6 +295,9 @@
     "view": "View",
     "rugged": "Rugged",
     "solder": "Solder",
+    "ak": "AKM",
+    "violin": "Violin",
+    "projects": "Projects",
     "model": "Model",
     "clearance": "Clearance",
     "wall": "Wall",

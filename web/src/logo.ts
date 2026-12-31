@@ -47,16 +47,54 @@ function shirt() {
   return [s];
 }
 
-/** the printer page's emblem, a drop inside a ring; outline units, y up, 118 tall */
-function drop() {
-  const ring = new THREE.Shape().absarc(0, 0, 59, 0, Math.PI * 2, false);
-  ring.holes.push(new THREE.Path().absarc(0, 0, 46, 0, Math.PI * 2, true));
+/** a closed polygon, drawn for this site; outline units, y up */
+function poly(pts: number[][]) {
+  return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+}
+
+/** the printer page's icon, a hotend: finned heatsink, heat break, heater block with its cartridge hole, nozzle; 118 tall */
+function hotend() {
+  const right: number[][] = [[10, 59]];
+  for (let y = 54; y > 0; y -= 11) right.push([14, y], [38, y], [38, y - 6], [14, y - 6]);
+  right.push([14, -7], [6, -7], [6, -14], [40, -14], [40, -39], [15, -39], [15, -46], [4, -59]);
+  const s = poly([...right, ...right.map(([x, y]) => [-x, y]).reverse()]);
+  s.holes.push(new THREE.Path().absarc(23, -26.5, 6.5, 0, Math.PI * 2, true));
+  return [s];
+}
+
+/** the prop's icon, a rifle from the side, muzzle right; 150 wide */
+function rifle() {
+  const s = poly([[-75, 11], [-75, -15], [-70, -16], [-38, -3], [-29, -3], [-37, -28], [-26, -31], [-17, -7], [-5, -7]]);
+  s.quadraticCurveTo(-1, -26, 13, -40);
+  s.lineTo(25, -32);
+  s.quadraticCurveTo(12, -20, 11, -6);
+  for (const [x, y] of [[40, -4], [40, 0], [75, 0], [75, 5], [67, 5], [67, 17], [62, 17], [60, 6], [40, 7], [40, 13], [13, 14], [11, 19], [5, 19], [3, 15], [-28, 15], [-33, 8], [-42, 6]]) s.lineTo(x, y);
+  return [s];
+}
+
+/** the violin page's icon: body with f-holes, neck, pegs, scroll; 118 tall */
+function violin() {
   const s = new THREE.Shape();
-  s.moveTo(0, 35);
-  s.bezierCurveTo(16, 15, 25, 1, 25, -11);
-  s.absarc(0, -11, 25, 0, Math.PI, true);
-  s.bezierCurveTo(-25, 1, -16, 15, 0, 35);
-  return [ring, s];
+  const side = (m: number) => {
+    // up the right side for m 1, down the left for -1
+    const c: number[][] = [[0, -59], [18, -59, 27, -52, 27, -41], [27, -34, 21, -31, 24, -25], [14, -24, 14, -9, 21, -7], [24, 4, 17, 13, 4, 13]];
+    const head: number[][] = [[4, 13], [3.5, 37], [12, 37], [12, 41], [3.5, 41], [3.5, 45], [12, 45], [12, 49], [6, 50], [7, 59]];
+    if (m > 0) {
+      s.moveTo(0, -59);
+      for (const q of c.slice(1)) s.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]);
+      for (const [x, y] of head.slice(1)) s.lineTo(x, y);
+    } else {
+      for (const [x, y] of [...head].reverse()) s.lineTo(-x, y);
+      for (let i = c.length - 1; i > 0; i--) {
+        const q = c[i], to = c[i - 1].slice(-2);
+        s.bezierCurveTo(-q[2], q[3], -q[0], q[1], -to[0], to[1]);
+      }
+    }
+  };
+  side(1);
+  side(-1);
+  for (const m of [1, -1]) s.holes.push(new THREE.Path([[8, -12], [10.5, -12], [13, -30], [10.5, -30]].map(([x, y]) => new THREE.Vector2(m * x, y))));
+  return [s];
 }
 
 /**
@@ -68,8 +106,10 @@ export const buildLogo = (h: number, depth: number, finish: Finish, seg: number)
 /** the apparel icon, a slab like the apple */
 export const buildShirt = (h: number, depth: number, finish: Finish, seg: number) => slab(shirt(), h, depth, finish, seg);
 
-/** the printer page's icon, a slab like the apple; the ring needs more sides than the rest to read as round */
-export const buildDrop = (h: number, depth: number, finish: Finish, seg: number) => slab(drop(), h, depth, finish, seg * 2);
+/** the icons of the pages beside this build, slabs like the apple */
+export const buildHotend = (h: number, depth: number, finish: Finish, seg: number) => slab(hotend(), h, depth, finish, seg * 2);
+export const buildRifle = (h: number, depth: number, finish: Finish, seg: number) => slab(rifle(), h, depth, finish, seg);
+export const buildViolin = (h: number, depth: number, finish: Finish, seg: number) => slab(violin(), h, depth, finish, seg);
 
 /** a closed hard case, drawn for this site: the base and lid with a seam between them, the handle over the lid; outline units, y up, 118 tall */
 const CASE = { x: 62, y0: -50, seam: 10, gap: 2.5, y1: 40, r: 12, top: 68 };

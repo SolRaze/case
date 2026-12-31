@@ -164,6 +164,7 @@ body:not([data-menu]) #detail button, body:not([data-inspo]) #inspo { pointer-ev
   overflow: hidden;
   clip-path: inset(50%);
 }
+#projects { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; color: var(--title); font-size: .85em; }
 [data-view=boot] #detail > p { display: none; }
 /* boot's Theme menu sits bottom right, on the bar's 4vw margin */
 [data-view=boot] #detail {
