@@ -143,6 +143,8 @@ footer button { display: flex; align-items: center; gap: .3em; min-height: 44px;
 footer img { width: 1.5em; height: 1.5em; }
 footer div { display: flex; gap: .5em; }
 footer .aside { position: absolute; right: max(4vw, env(safe-area-inset-right)); bottom: calc(2.2vh + env(safe-area-inset-bottom)); }
+/* a tall window has no room for the middle and the side apart */
+@media (max-aspect-ratio: 1) { [data-view=boot] footer:has(.aside) { justify-content: space-between; gap: 0; flex-wrap: nowrap; } [data-view=boot] footer .aside { position: static; } }
 
 /* what shows where; hidden also leaves the Tab order and the screen reader, visibility flips once the fade is done */
 header, #name, #inspo, #detail, #parts, #info, footer, #loading, #up, #down { transition: opacity .35s, visibility .35s; }
@@ -171,3 +173,28 @@ body:not([data-menu]) #detail button, body:not([data-inspo]) #inspo { pointer-ev
   padding: 0; text-align: right;
 }
 [data-view=boot] #commands { align-items: flex-end; }
+
+/* the arrange panel over the front page: a column at the right, a sheet at the bottom of a tall window */
+#arrange {
+  position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 296px; max-height: calc(100dvh - 24px); overflow: auto;
+  display: grid; gap: 10px; padding: 12px; font-size: 14px; line-height: 1.3; color: #f2f2f2; background: #1b1c1eee; border: 1px solid #55585d; border-radius: 6px;
+}
+#arrange[hidden] { display: none; }
+#arrange button, #arrange select, #arrange input[type=number] { min-height: 36px; padding: 0 8px; font: inherit; color: inherit; background: #303236; border: 1px solid #55585d; border-radius: 4px; }
+#arrange button[aria-pressed=true] { color: #111; background: #f2f2f2; }
+#arrange :focus-visible { outline: 2px solid #f0e060; outline-offset: 1px; }
+#arrange .head, #arrange .modes, #arrange .foot { display: flex; gap: 6px; }
+#arrange .head select, #arrange .modes button, #arrange .foot button { flex: 1; min-width: 0; }
+#arrange .body { display: grid; gap: 6px; }
+#arrange .slide { display: grid; grid-template-columns: 84px 1fr 66px; gap: 8px; align-items: center; }
+#arrange .slide input { width: 100%; min-width: 0; accent-color: #f2f2f2; }
+#arrange .slide input[type=range] { min-height: 36px; }
+#arrange .flags { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+#arrange .flags label { display: flex; gap: 6px; align-items: center; min-height: 36px; }
+#arrange p { color: #b4b7bb; font-size: 12px; }
+#arrange.folded > :not(.head, .modes) { display: none; }
+[data-arrange] #ui { visibility: hidden; }
+@media (max-aspect-ratio: 1) {
+  #arrange { top: auto; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 46dvh; }
+  #arrange select, #arrange input[type=number] { font-size: 16px; }
+}

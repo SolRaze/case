@@ -4,7 +4,8 @@ import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
 import { buildJacket, buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
-import { buildTable, LEAN, leaned, rise, shade, TALL, turned, turnedBulk, WIDE } from './stage';
+import { arranger, kept } from './arrange';
+import { buildFrames, leaned, room, shade, TALL, turned, unleaned, WIDE, type Plan } from './stage';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -265,21 +266,30 @@ const bulk = front.map((it) => new THREE.Box3().setFromObject(it.holder.children
 // the things' own shade on the floor, for the wide window and the tall one
 const edge = new THREE.LineBasicMaterial({ color: '#8b8f96', transparent: true });
 const top = new THREE.MeshBasicMaterial({ color: '#8b8f96', transparent: true, depthWrite: false, side: THREE.DoubleSide });
-const plans = [WIDE, TALL].map((plan) => {
-  const g = new THREE.Group();
-  g.add(buildTable(plan, edge, top));
-  const under = front.map((_, i) => {
-    const spot = plan.spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'], b = bulk[i], k = spot.k ?? 1, on = turnedBulk(spot, b);
+const named = (i: number) => (isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone');
+type Set = Plan & { g: THREE.Group; under: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] };
+/** a plan's outlines and shades, built again after each change to it */
+function setStage(p: Set) {
+  p.g.traverse((o) => (o instanceof THREE.Mesh || o instanceof THREE.Line) && o.geometry.dispose());
+  p.under.forEach((m) => m.material.dispose());
+  p.g.clear();
+  p.g.rotation.x = THREE.MathUtils.degToRad(p.lean);
+  p.g.add(buildFrames(p, edge, top));
+  p.under = front.map((_, i) => {
+    const spot = p.spots[named(i)], k = spot.k ?? 1, on = room(spot, bulk[i]);
     const m = shade(on.x * k, on.y * k);
     m.position.set(spot.at[0], spot.at[1], spot.at[2] + 2);
-    m.rotation.z = THREE.MathUtils.degToRad((spot.yaw ?? 0) + (spot.stand ? 0 : (spot.roll ?? 0)));
-    if (!spot.hung) g.add(m);
+    m.rotation.z = THREE.MathUtils.degToRad(spot.yaw ?? 0);
+    if (!spot.hung) p.g.add(m);
     return m;
   });
-  g.visible = false;
-  g.rotation.x = LEAN;
-  scene.add(g);
-  return { ...plan, g, under };
+}
+const plans = [kept('wide', WIDE), kept('tall', TALL)].map((plan) => {
+  const p: Set = { ...plan, g: new THREE.Group(), under: [] };
+  p.g.visible = false;
+  scene.add(p.g);
+  setStage(p);
+  return p;
 });
 /** the lamp over the floor: full by night, when the sky leaves the things black on black */
 const lamp = new THREE.PointLight('#dfe8ff', 0, 0, 1.4);
@@ -509,7 +519,7 @@ function designName(t: Look) {
   return same.length > 1 && same.includes(t) ? `${n} ${same.indexOf(t) + 1}` : n;
 }
 /** the front page's icons, as theme.front indices: the phones with a design, the apple and the playground */
-const fronts = () => theme.front.flatMap((f, i) => (isGlyph(f.icon) || (f.icon === card.id && edited().length) ? [i] : []));
+const fronts = () => theme.front.flatMap((f, i) => ((isGlyph(f.icon) || (f.icon === card.id && edited().length)) && !spotOf(i).off ? [i] : []));
 const opens = (i: number) => (theme.front[i].icon === 'logo' ? 'models' : theme.front[i].icon === 'play' ? 'play' : theme.front[i].icon === 'rugged' ? 'rugged' : theme.front[i].icon in PAGES ? theme.front[i].icon : 'cases');
 const portrait = () => camera.aspect < 1;
 
@@ -608,21 +618,30 @@ function infoTarget(it: Item): Target {
   const y = 0.5 - (row.top + row.bottom) / 2 / innerHeight;
   return { pos: ahead(x, y, D), scale: fill(0.3, D, it.h), opacity: 1, spin: false, sway: sway(true) };
 }
+const ACROSS = new THREE.Vector3(1, 0, 0);
 const PICKED = 1.05; // the picked thing's size against the rest
 const planNow = () => plans[portrait() ? 1 : 0];
-const spotOf = (i: number) => planNow().spots[isGlyph(theme.front[i].icon) ? theme.front[i].icon : 'phone'];
+const spotOf = (i: number) => planNow().spots[named(i)];
 /** scene units a mm of the stage: the window shows the plan's whole size, clear of the title above and the prompts below */
-const stageK = () => Math.min((0.8 * 2 * D * T) / planNow().size[1], (0.96 * 2 * D * T * camera.aspect) / planNow().size[0]);
+const stageK = () => planNow().zoom * Math.min((0.8 * 2 * D * T) / planNow().size[1], (0.96 * 2 * D * T * camera.aspect) / planNow().size[0]);
 /** a stage point in the scene */
 function staged(x: number, y: number, z: number) {
-  const k = stageK(), p = leaned(x, y, z), [mx, my] = planNow().mid;
+  const k = stageK(), p = leaned(planNow(), x, y, z), [mx, my] = planNow().mid;
   return ahead(0, 0.01, D).add(new THREE.Vector3((p.x - mx) * k, (p.y - my) * k, p.z * k));
+}
+/** the stage point under a window point, on the plane where the stage's axis (0 x, 1 y, 2 z) is at v */
+function stageAt(x: number, y: number, axis: number, v: number) {
+  const k = stageK(), now = planNow(), [mx, my] = now.mid, o = ahead(0, 0.01, D);
+  const back = (p: THREE.Vector3) => unleaned(now, p.sub(o).divideScalar(k).add(new THREE.Vector3(mx, my, 0)));
+  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
+  const a = back(ray.ray.origin.clone()), b = back(ray.ray.at(1, new THREE.Vector3())), t = (v - a.getComponent(axis)) / (b.getComponent(axis) - a.getComponent(axis));
+  return Number.isFinite(t) ? a.lerp(b, t) : null;
 }
 function frontTarget(i: number): Target {
   const shown = fronts(), spot = spotOf(i), k = spot.k ?? 1, picked = i === shown[fsel] ? PICKED : 1;
   return {
     // grown from its foot, so a picked thing stays on the floor
-    pos: staged(spot.at[0], spot.at[1], spot.at[2] + rise(spot, bulk[i]) * k * picked),
+    pos: staged(spot.at[0], spot.at[1], spot.at[2] + (room(spot, bulk[i]).z / 2) * k * picked),
     scale: (stageK() / MM) * k * picked,
     opacity: view === 'boot' && shown.includes(i) ? 1 : 0,
     spin: false,
@@ -734,8 +753,7 @@ low.setAnimationLoop((t) => {
   front.forEach((it, i) => {
     pose(it, frontTarget(i), dt);
     const f = flip && flip.i === i ? k : 0;
-    const [rx, ry, rz] = turned(spotOf(i));
-    it.holder.rotation.set(rx + f * FLIP, ry, rz);
+    it.holder.quaternion.setFromAxisAngle(ACROSS, f * FLIP).multiply(turned(planNow(), spotOf(i)));
     it.holder.scale.setScalar(it.scale * (1 + 8 * f));
   });
 
@@ -819,7 +837,7 @@ if (/^https:\/\/(atlas|orrery)\.knave\//.test(document.referrer)) sessionStorage
 const atlas = sessionStorage.getItem('case.atlas');
 const home: [Press, string][] = atlas ? [['b', S.back]] : [];
 const bars: Record<View, [Press, string][]> = {
-  boot: [['a', S.enter], ...home, ['x', S.theme]],
+  boot: [['a', S.enter], ...home, ['y', 'Arrange'], ['x', S.theme]],
   models: [['a', S.enter], ['b', S.back], ['x', S.info]],
   cases: [['a', S.wear], ['b', S.back], ['x', S.options]],
   detail: [],
@@ -1766,6 +1784,7 @@ function command(k: Press) {
 
 function press(k: Press) {
   if (busy || flip) return;
+  if (arrange.on) return k === 'b' ? arrange.close() : undefined;
   if (inTool()) return play.press(k);
   // + belongs to the playground alone
   if (k === 'plus') return;
@@ -1776,6 +1795,10 @@ function press(k: Press) {
       menu = 5;
       cmd = looks.indexOf(themeLook as (typeof looks)[number]);
       return paint();
+    }
+    if (k === 'y') {
+      sfx.confirm();
+      return arrange.open(named(fronts()[fsel]));
     }
     if (k === 'a') return enterFront();
     if (k === 'b' && atlas) location.href = atlas;
@@ -2000,6 +2023,7 @@ function press(k: Press) {
 
 function move(dx: number, dy: number) {
   if (busy || flip) return;
+  if (arrange.on) return arrange.nudge(dx, dy);
   if (inTool()) return play.move(dx, dy);
   if (view === 'boot' && !menu) {
     const n = frontStep(dx, dy);
@@ -2079,6 +2103,8 @@ function move(dx: number, dy: number) {
 
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  // the arrange panel's own fields keep their keys, Esc aside
+  if (arrange.on && k !== 'escape' && e.target instanceof HTMLElement && e.target.closest('#arrange')) return;
   const map: Record<string, () => void> = {
     arrowleft: () => move(-1, 0),
     arrowright: () => move(1, 0),
@@ -2181,6 +2207,33 @@ addEventListener('keydown', sfx.unlock, { capture: true });
 // on the cases and detail pages a touch holds the phone and a drag turns and tips it, let go mid-swipe and it flings on
 const ray = new THREE.Raycaster();
 const canvas = $('view');
+/** the front thing under a window point */
+function frontAt(x: number, y: number) {
+  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
+  const shown = fronts(), hit = ray.intersectObjects(shown.map((i) => front[i].holder), true)[0];
+  let o: THREE.Object3D | undefined = hit?.object;
+  while (o?.parent && o.parent !== scene) o = o.parent;
+  return shown.find((i) => front[i].holder === o);
+}
+const arrange = arranger(canvas, {
+  now: () => (portrait() ? 'tall' : 'wide'),
+  plan: (name) => plans[name === 'tall' ? 1 : 0],
+  changed: (name) => {
+    setStage(plans[name === 'tall' ? 1 : 0]);
+    fsel = clamp(fsel, 0, fronts().length - 1);
+  },
+  at: stageAt,
+  mm: () => (2 * D * T) / innerHeight / stageK(),
+  hit: (x, y) => {
+    const i = frontAt(x, y);
+    return i === undefined ? null : named(i);
+  },
+  picked: (name) => {
+    const i = fronts().findIndex((f) => named(f) === name);
+    if (i >= 0) fsel = i;
+    paint();
+  },
+});
 /** radians per pixel dragged across the open phone */
 const TURN = 0.012;
 let down: { x: number; y: number; last: number; lastY: number; t: number; v: number; from?: Move } | null = null;

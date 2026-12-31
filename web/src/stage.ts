@@ -1,75 +1,105 @@
-// the front page's scene, after the real room (Code/room/layout.json): violin and rifle stand in the left corner, the jacket hangs on the doorframe beside
-// them, a table at desk height holds one printer and the playground, the apple is on the wall like a clock, the other printer in front. Door and table are outlines.
-// Stage frame in mm: x right, y away from the viewer, z up from the floor; the whole of it leans toward the camera by LEAN
+// the front page's scene, after the real room (Code/room/layout.json): violin and rifle lean in the left corner, in front of the doorframe the jacket hangs on,
+// a table at desk height, one printer on it and one before it, both facing in. Door, table and corner are outlines. arrange.ts moves all of it by hand
+// Stage frame in mm: x right, y away from the viewer, z up from the floor; the whole of it leans toward the camera by the plan's lean
 import * as THREE from 'three';
 
-export const LEAN = -1.07;
 /**
  * where a thing goes: at is the middle of its foot. Things are built lying on their backs, z up; stand lifts one onto its lower end, face to the viewer.
- * roll turns it in its own plane, yaw about the vertical, degrees; k is its size against the real one, for what is lost at true scale; hung ones cast no shade
+ * roll turns it in its own plane, tilt tips it back, yaw turns it about the vertical, degrees; k is its size against the real one, for what is lost at true scale;
+ * hung ones cast no shade, off ones are left out
  */
-export type Spot = { at: [number, number, number]; stand?: boolean; hung?: boolean; roll?: number; yaw?: number; k?: number };
-type Plan = { mid: [number, number]; size: [number, number]; table: [number, number][]; door: [number, number, number, number]; spots: Record<string, Spot> };
+export type Spot = { at: [number, number, number]; stand?: boolean; hung?: boolean; off?: boolean; roll?: number; tilt?: number; yaw?: number; k?: number };
+/**
+ * mid and size: the part of the leaned scene, in mm across and up, that the window has to show, zoom on top of it; lean in degrees.
+ * table: x from, x to, y front, y back, height; door: x from, x to, y, height; wall, the corner's side: x, y front, y back, height; hide: outlines left out
+ */
+export type Plan = {
+  mid: [number, number]; size: [number, number]; zoom: number; lean: number;
+  table: [number, number, number, number, number]; door: [number, number, number, number]; wall: [number, number, number, number];
+  hide: string[]; spots: Record<string, Spot>;
+};
 const TABLE = 700; // mm, the desk's top
-/** mid and size: the part of the leaned scene, in mm across and up, that the window has to show; table: its outline; door: its frame's x from, x to, y, height */
 export const WIDE: Plan = {
   mid: [-340, 590],
   size: [2700, 1770],
-  table: [[-420, 500], [900, 500], [900, 0], [-420, 0]],
+  zoom: 1,
+  lean: -61,
+  table: [-420, 900, 0, 500, TABLE],
   door: [-1240, -510, 500, 1410],
+  wall: [-1330, -420, 500, 1410],
+  hide: [],
   spots: {
-    ak: { at: [-1585, 400, 0], stand: true, roll: -5 },
-    violin: { at: [-1375, 330, 0], stand: true, roll: -9 },
+    ak: { at: [-1215, 40, 0], stand: true, roll: 5, yaw: 28 },
+    violin: { at: [-960, -170, 0], stand: true, roll: 8, yaw: 28 },
     shirt: { at: [-875, 440, 528], stand: true, hung: true, roll: -3, yaw: 6 },
-    flux: { at: [560, 255, TABLE], yaw: 34 },
-    logo: { at: [215, 520, 1060], stand: true, hung: true, k: 1.6 },
+    flux: { at: [560, 255, TABLE], yaw: -50 },
+    logo: { at: [-120, -230, 0], stand: true, k: 1.3 },
     play: { at: [-150, 245, TABLE], k: 1.5 },
     phone: { at: [820, 120, TABLE], k: 1.4 },
     rugged: { at: [-120, 190, 0], yaw: 4, k: 1.3 },
-    solder: { at: [470, -190, 0] },
+    solder: { at: [470, -190, 0], yaw: -75 },
   },
 };
 export const TALL: Plan = {
   mid: [0, 890],
   size: [1500, 2560],
-  table: [[-660, 500], [660, 500], [660, 0], [-660, 0]],
-  door: [-630, 130, 540, 2135],
+  zoom: 1,
+  lean: -61,
+  table: [-20, 580, -400, 500, TABLE],
+  door: [-600, 0, 540, 2135],
+  wall: [-640, -200, 540, 2135],
+  hide: [],
   spots: {
     shirt: { at: [-250, 500, 1252], stand: true, hung: true, yaw: 4 },
-    logo: { at: [450, 520, 1420], stand: true, hung: true, k: 1.7 },
-    flux: { at: [330, 245, TABLE], yaw: 30 },
-    play: { at: [-370, 240, TABLE], k: 1.4 },
-    phone: { at: [600, 90, TABLE], k: 1.3 },
-    rugged: { at: [-60, 200, 0], yaw: 3, k: 1.15 },
-    solder: { at: [350, -260, 0] },
-    ak: { at: [-580, -150, 0], stand: true, roll: -4, k: 0.8 },
-    violin: { at: [-380, -230, 0], stand: true, roll: -4 },
+    play: { at: [390, 500, 1330], stand: true, hung: true, k: 1.3 },
+    flux: { at: [280, 90, TABLE], yaw: -50 },
+    phone: { at: [470, -280, TABLE], k: 1.3 },
+    ak: { at: [-510, 200, 0], stand: true, roll: 4, yaw: 20 },
+    violin: { at: [-280, 200, 0], stand: true, roll: 5, yaw: 20 },
+    rugged: { at: [-350, -150, 0], yaw: 3, k: 1.15 },
+    logo: { at: [-350, -600, 0], stand: true, k: 1.2 },
+    solder: { at: [270, -500, 0], yaw: -75 },
   },
 };
 
-const lean = new THREE.Matrix4().makeRotationX(LEAN);
-/** a stage point as the leaned scene shows it: across, up, toward the viewer */
-export const leaned = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(lean);
 const rad = THREE.MathUtils.degToRad;
-/** a thing's turn on the page, for an XYZ euler */
-export const turned = (s: Spot): [number, number, number] => (s.stand ? [LEAN + Math.PI / 2, rad(s.yaw ?? 0), rad(s.roll ?? 0)] : [LEAN, 0, rad((s.yaw ?? 0) + (s.roll ?? 0))]);
-/** how high the middle of a thing of this size sits over its foot */
-export function rise(s: Spot, size: THREE.Vector3) {
-  if (!s.stand) return size.z / 2;
-  const a = rad(s.roll ?? 0);
-  return (Math.abs(Math.cos(a)) * size.y + Math.abs(Math.sin(a)) * size.x) / 2;
+const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
+const about = (axis: THREE.Vector3, deg: number) => new THREE.Quaternion().setFromAxisAngle(axis, rad(deg));
+/** a stage point as the leaned scene shows it: across, up, toward the viewer */
+export const leaned = (p: Plan, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(about(X, p.lean));
+/** and back */
+export const unleaned = (p: Plan, v: THREE.Vector3) => v.applyQuaternion(about(X, -p.lean));
+/** a thing's turn on the stage */
+const turn = (s: Spot) => about(Z, s.yaw ?? 0).multiply(about(X, (s.stand ? 90 : 0) - (s.tilt ?? 0))).multiply(about(Z, s.roll ?? 0));
+/** and on the page */
+export const turned = (p: Plan, s: Spot) => about(X, p.lean).multiply(turn(s));
+/** the room a thing of this size takes up on the stage, x, y and z, its yaw left out: the shade carries that itself */
+export function room(s: Spot, size: THREE.Vector3) {
+  const e = new THREE.Matrix4().makeRotationFromQuaternion(turn({ ...s, yaw: 0 })).elements, d = size.toArray();
+  return new THREE.Vector3(...[0, 1, 2].map((r) => [0, 1, 2].reduce((n, c) => n + Math.abs(e[c * 4 + r]) * d[c], 0)));
 }
 
-/** the table's top as a thin outline over a breath of surface, and the doorframe the hanger hangs on */
-export function buildTable(p: Plan, edge: THREE.LineBasicMaterial, top: THREE.MeshBasicMaterial) {
+/** the table's top as a thin outline over a breath of surface, the doorframe the hanger hangs on, and the side wall that makes the corner */
+export function buildFrames(p: Plan, edge: THREE.LineBasicMaterial, top: THREE.MeshBasicMaterial) {
   const g = new THREE.Group();
-  const loop = (z: number) => new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(p.table.map(([x, y]) => new THREE.Vector3(x, y, z))), edge);
-  const face = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(p.table.map(([x, y]) => new THREE.Vector2(x, y)))), top);
-  face.position.z = TABLE - 2;
-  g.add(face, loop(TABLE), loop(TABLE - 30));
-  // the frame's outer and inner edge, open at the floor
-  const [x0, x1, y, h] = p.door, w = 62;
-  for (const e of [0, w]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([[x0 + e, 0], [x0 + e, h - e], [x1 - e, h - e], [x1 - e, 0]].map(([x, z]) => new THREE.Vector3(x, y, z))), edge));
+  const line = (pts: number[][]) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), edge));
+  if (!p.hide.includes('table')) {
+    const [x0, x1, y0, y1, h] = p.table;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), top);
+    face.position.set((x0 + x1) / 2, (y0 + y1) / 2, h - 2);
+    g.add(face);
+    for (const z of [h, h - 30]) line([[x0, y1, z], [x1, y1, z], [x1, y0, z], [x0, y0, z], [x0, y1, z]]);
+  }
+  // each frame's outer and inner edge, open at the floor
+  const w = 62;
+  if (!p.hide.includes('door')) {
+    const [x0, x1, y, h] = p.door;
+    for (const e of [0, w]) line([[x0 + e, y, 0], [x0 + e, y, h - e], [x1 - e, y, h - e], [x1 - e, y, 0]]);
+  }
+  if (!p.hide.includes('wall')) {
+    const [x, y0, y1, h] = p.wall;
+    line([[x, y0, 0], [x, y0, h], [x, y1, h], [x, y1, 0], [x, y0, 0]]);
+  }
   return g;
 }
 
@@ -89,11 +119,4 @@ export function shade(w: number, d: number) {
   }
   const m = new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false });
   return new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5, d * 1.5), m);
-}
-
-/** the ground a thing covers, x by y, before its yaw */
-export function turnedBulk(s: Spot, b: THREE.Vector3) {
-  if (!s.stand) return new THREE.Vector2(b.x, b.y);
-  const a = THREE.MathUtils.degToRad(s.roll ?? 0);
-  return new THREE.Vector2(Math.abs(Math.cos(a)) * b.x + Math.abs(Math.sin(a)) * b.y, b.z);
 }
