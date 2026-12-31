@@ -1059,7 +1059,7 @@ let picked: { name: string; c: THREE.Vector3; box: THREE.Box3; union: boolean } 
 const wanted = () => (view === 'edit' && draft && !moving ? (adding ? addRows()[asel] : partRows()[psel - 1]) : undefined);
 async function showPart() {
   const r = wanted();
-  const union = (adding ? r?.def : r?.op) === 'union';
+  const union = !!r && (adding ? addOp(r) : r.op) === 'union'; // adding: the op it will get, not the one it has while off
   if (!r) picked = null;
   else if (picked?.name !== r.name || picked.union !== union) {
     // nothing shows while the part loads: the last part's ghost is not this row's
