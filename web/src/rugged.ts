@@ -8,6 +8,7 @@ import numbers from '../rugged.json';
 import { dropImport, exportStl, IMPORT, keepImport, loadMy, partSolid } from './cases';
 import { buildPhone, label, rough, type Finish, type PhoneSpec } from './phone';
 import * as sfx from './sound';
+import { openFile } from './pad';
 import type { Dir, Key, playground } from './play';
 import type { Built, Job, Mech, Mesh, Shell } from './rugged.worker';
 
@@ -265,7 +266,7 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
   const ready = (a: Act) => a === 'import' || !!built?.[a];
   /** a menu action; false when there is nothing for it to act on */
   function act(a: Act) {
-    if (a === 'import') return file.click(), true;
+    if (a === 'import') return openFile(file) || (oops = S.needTap), true;
     if (!built || !ready(a)) return false;
     const g = (a === 'latch' ? latchGeo : { base, lid, insert, gasket }[a].geometry).clone();
     // the lid prints top down, as rugged.py hands it out
@@ -411,7 +412,7 @@ export function rugged(d: Deps): Omit<ReturnType<typeof playground>, 'engrave'> 
       row(0, S.model, sources()[srcIndex()]?.name ?? ''),
       ...KNOBS.map((k, i) => row(i + 1, k.name, mm(k))),
       ...PARTS.map((m, i) => row(1 + KNOBS.length + i, m.name, state(m))),
-      ...ACTS.map((a, i) => row(1 + KNOBS.length + PARTS.length + i, actName[a], undefined, !ready(a))),
+      ...ACTS.map((a, i) => row(1 + KNOBS.length + PARTS.length + i, a === 'import' && oops === S.needTap ? oops : actName[a], undefined, !ready(a))),
     ];
   }
 

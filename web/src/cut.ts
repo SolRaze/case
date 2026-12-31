@@ -1,6 +1,7 @@
 // the Engrave page: the part on the bed with its load drawn on it, marks set by tapping it, and the pattern, line weight and art that go into the cut.
 // play.ts shows it and hands it the keys while its mode is 'engrave'; engrave.worker.ts does the work
 import * as THREE from 'three';
+import { openFile } from './pad';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import theme from './theme';
 import * as sfx from './sound';
@@ -196,6 +197,7 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
     return true;
   }
 
+  let needTap = false; // a controller asked for the art's picker, which only a key or a tap opens
   const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*,.svg', hidden: true });
   document.body.append(file);
   file.onchange = async () => {
@@ -294,12 +296,14 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
         const n = Math.min(l.length - 1, Math.max(0, at + dy));
         if (n === at) return;
         at = n;
+        needTap = false;
       } else if (!step(l[at], dx)) return;
       sfx.tick();
       d.paint();
     },
     /** 'keep' with the finished part, 'back', or nothing to do for play.ts */
     press(k: string): { keep: Solid; recipe: Recipe } | 'back' | null {
+      needTap = false;
       const r = rowIds()[Math.min(at, rowIds().length - 1)];
       if (k === 'b') {
         sfx.cancel();
@@ -321,7 +325,7 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
         if (recipe.look === 'none' && !art) return sfx.cancel(), null;
         sfx.confirm();
         ask(true);
-      } else if (r === 'art') sfx.tick(), file.click();
+      } else if (r === 'art') sfx.tick(), (needTap = !openFile(file));
       else if (step(r, 1)) sfx.tick();
       return null;
     },
@@ -329,7 +333,7 @@ export function cutter(d: { world: THREE.Group; paint: () => void; ray: (x: numb
     rows: () =>
       rowIds().map((r, i) => ({
         name: r === 'go' ? (result ? S.keepCut : S.engrave) : name[r],
-        value: value(r),
+        value: r === 'art' && needTap ? S.needTap : value(r),
         on: i === at,
         pick: () => (at = i),
         step: r === 'art' || r === 'go' ? undefined : (by: number) => ((at = i), step(r, by)),

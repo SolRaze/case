@@ -26,3 +26,9 @@ export function hat(a: readonly number[]): [boolean, boolean, boolean, boolean] 
   const step = Math.round((v + 1) * 3.5) % 8; // 0 up, 1 up-right ... 7 up-left
   return [step >= 5 && step <= 7, step >= 1 && step <= 3, step === 7 || step <= 1, step >= 3 && step <= 5];
 }
+/** opens a file input's picker; false where the browser would refuse it: it wants a click, key or touch just before, and a controller press is none */
+export function openFile(input: HTMLInputElement): boolean {
+  if (navigator.userActivation?.isActive === false) return false;
+  input.click();
+  return true;
+}

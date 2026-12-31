@@ -9,6 +9,7 @@ import { fromHour } from './sky';
 import { rough, type Finish } from './phone';
 import { cutter, plain } from './cut';
 import { glyph } from './glyph';
+import { openFile } from './pad';
 import type { Recipe } from './engrave';
 
 export type Key = 'a' | 'b' | 'y' | 'x' | 'l' | 'r' | 'zl' | 'zr' | 'plus' | 'r3';
@@ -108,7 +109,7 @@ export function playground(d: Deps) {
   let mine = false; // the menu is the picked piece's options, not the bench's
   let key = [0, 0]; // name: the keyboard's column and row
   let typed = '';
-  let oops = false; // the last import was no closed solid; the title says so until the next key
+  let oops = ''; // the last import was no closed solid, or a controller cannot open the picker; said until the next key
   /** the piece in hand: its index, how it was, the tool, mm it floats over what is under it, and the middle it last snapped to */
   let held: { i: number; from: Piece | null; tool: number; lift: number; snapped: string } | null = null;
   const aim = { yaw: -0.6, tilt: 0.65 }; // where a drag or the right stick turns the bed; orbit eases to it
@@ -669,7 +670,7 @@ export function playground(d: Deps) {
       sfx.confirm();
     } catch {
       dropImport(ref).catch(() => {});
-      oops = true;
+      oops = S.notSolid;
       sfx.cancel();
     }
     d.paint();
@@ -696,7 +697,7 @@ export function playground(d: Deps) {
   const acts = (): Act[] => (mine ? OPTIONS : padOn() ? [...ACTS, 'stick'] : ACTS);
   const actName = (a: Act) =>
     a === 'flip' ? (bench.pieces[sel]?.op === 'join' ? S.difference : S.union)
-    : { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light, copy: S.dup, mirror: S.mirror, remove: S.remove, menu: S.menu, stick: stickRises ? S.turn : S.raise }[a];
+    : { engrave: S.engrave, import: oops === S.needTap ? oops : S.importStl, save: S.savePart, export: S.exportStl, light: S.light, copy: S.dup, mirror: S.mirror, remove: S.remove, menu: S.menu, stick: stickRises ? S.turn : S.raise }[a];
   const needs = (a: Act) => a === 'engrave' || a === 'save' || a === 'export';
   /** what a menu row does; false when there is nothing for it to act on */
   function act(a: Act) {
@@ -735,7 +736,7 @@ export function playground(d: Deps) {
     }
     mode = a === 'engrave' ? 'browse' : from;
     if (a === 'stick') stickRises = !stickRises;
-    else if (a === 'import') file.click();
+    else if (a === 'import') openFile(file) || ((oops = S.needTap), (mode = 'menu')); // the row stays picked, so Enter or a tap opens it
     else if (a === 'engrave') void engraveBench().catch(() => sfx.cancel());
     else if (a === 'light') {
       const t = new Date();
@@ -809,7 +810,7 @@ export function playground(d: Deps) {
   const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
   function press(k: Key) {
-    oops = false;
+    oops = '';
     if ((k === 'zl' || k === 'zr') && (mode === 'browse' || mode === 'shelf')) {
       zoomBy(k === 'zr' ? 1.15 : 1 / 1.15);
       return sfx.tick();
@@ -942,7 +943,7 @@ export function playground(d: Deps) {
   }
 
   function move(dx: number, dy: number) {
-    oops = false;
+    oops = '';
     if (mode === 'engrave') return cut.move(dx, dy);
     if (mode === 'held') {
       if (!nudge(dx, dy, 0)) return;
@@ -1273,7 +1274,7 @@ export function playground(d: Deps) {
     },
     title: (): [string, string] =>
       mode === 'engrave' ? [S.engrave, given ? S.case : bench.name] :
-      mode === 'shelf' && card === 0 && stock[row] ? [stock[row].name, S.shelf] : [mode === 'name' ? S.savePart : S.play, oops ? S.notSolid : running || queue.length ? S.loading : bench.name || (bench.pieces.length ? '' : S.emptyBench)],
+      mode === 'shelf' && card === 0 && stock[row] ? [stock[row].name, S.shelf] : [mode === 'name' ? S.savePart : S.play, oops ? oops : running || queue.length ? S.loading : bench.name || (bench.pieces.length ? '' : S.emptyBench)],
     press,
     release,
     move,

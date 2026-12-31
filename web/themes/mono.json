@@ -154,6 +154,7 @@
     "full": "Full",
     "reduced": "Reduced",
     "importStl": "Import STL",
+    "needTap": "Press Enter or tap",
     "notSolid": "Not a closed solid",
     "shapes": "Shapes",
     "box": "Box",
