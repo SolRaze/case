@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { rough, type Finish } from './phone';
 
+// The front page's icons, all drawn for this site as solids laid on their backs like the playground's bed:
+// top of the thing at +y, its height toward +z, the big mass in the finish's body and the fittings in its frame.
+
 /** an apple with a bite and a leaf, drawn for this site; outline units, y up, 118 tall */
 function outline() {
   const body = new THREE.Shape();
@@ -25,157 +28,184 @@ function poly(pts: number[][]) {
   return new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
 }
 
-/** the printer page's icon, a hotend: finned heatsink, heat break, heater block with its cartridge hole, nozzle; 118 tall */
-function hotend() {
-  const right: number[][] = [[10, 59]];
-  for (let y = 54; y > 0; y -= 11) right.push([14, y], [38, y], [38, y - 6], [14, y - 6]);
-  right.push([14, -7], [6, -7], [6, -14], [40, -14], [40, -39], [15, -39], [15, -46], [4, -59]);
-  const s = poly([...right, ...right.map(([x, y]) => [-x, y]).reverse()]);
-  s.holes.push(new THREE.Path().absarc(23, -26.5, 6.5, 0, Math.PI * 2, true));
-  return [s];
-}
-
-/** the prop's icon, a rifle from the side, muzzle right; 150 wide */
-function rifle() {
-  const s = poly([[-75, 11], [-75, -15], [-70, -16], [-38, -3], [-29, -3], [-37, -28], [-26, -31], [-17, -7], [-5, -7]]);
-  s.quadraticCurveTo(-1, -26, 13, -40);
-  s.lineTo(25, -32);
-  s.quadraticCurveTo(12, -20, 11, -6);
-  for (const [x, y] of [[40, -4], [40, 0], [75, 0], [75, 5], [67, 5], [67, 17], [62, 17], [60, 6], [40, 7], [40, 13], [13, 14], [11, 19], [5, 19], [3, 15], [-28, 15], [-33, 8], [-42, 6]]) s.lineTo(x, y);
-  return [s];
-}
-
-/** the violin page's icon: body with f-holes, neck, pegs, scroll; 118 tall */
-function violin() {
-  const s = new THREE.Shape();
-  const side = (m: number) => {
-    // up the right side for m 1, down the left for -1
-    const c: number[][] = [[0, -59], [18, -59, 27, -52, 27, -41], [27, -34, 21, -31, 24, -25], [14, -24, 14, -9, 21, -7], [24, 4, 17, 13, 4, 13]];
-    const head: number[][] = [[4, 13], [3.5, 37], [12, 37], [12, 41], [3.5, 41], [3.5, 45], [12, 45], [12, 49], [6, 50], [7, 59]];
-    if (m > 0) {
-      s.moveTo(0, -59);
-      for (const q of c.slice(1)) s.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]);
-      for (const [x, y] of head.slice(1)) s.lineTo(x, y);
-    } else {
-      for (const [x, y] of [...head].reverse()) s.lineTo(-x, y);
-      for (let i = c.length - 1; i > 0; i--) {
-        const q = c[i], to = c[i - 1].slice(-2);
-        s.bezierCurveTo(-q[2], q[3], -q[0], q[1], -to[0], to[1]);
-      }
-    }
-  };
-  side(1);
-  side(-1);
-  for (const m of [1, -1]) s.holes.push(new THREE.Path([[8, -12], [10.5, -12], [13, -30], [10.5, -30]].map(([x, y]) => new THREE.Vector2(m * x, y))));
-  return [s];
-}
-
-/**
- * The apple as a slab h mm tall and depth mm thick, centred, face toward +z; the same
- * material split as buildPhone: caps in the finish's body, the side wall in its frame.
- */
-export const buildLogo = (h: number, depth: number, finish: Finish, seg: number) => slab(outline(), h, depth, finish, seg);
-
-/** a knight's chest plate, drawn for this site: breastplate, a round guard on each shoulder, two waist bands; outline units, y up, 118 tall */
-function chestPlate() {
-  const plate = new THREE.Shape();
-  plate.moveTo(-15, 59);
-  plate.bezierCurveTo(-11, 44, 11, 44, 15, 59);
-  plate.lineTo(27, 56);
-  plate.quadraticCurveTo(24, 32, 40, 20);
-  plate.bezierCurveTo(46, 2, 36, -14, 29, -24);
-  plate.quadraticCurveTo(0, -34, -29, -24);
-  plate.bezierCurveTo(-36, -14, -46, 2, -40, 20);
-  plate.quadraticCurveTo(-24, 32, -27, 56);
-  plate.closePath();
-  const shoulder = (m: number) => {
-    const s = new THREE.Shape();
-    s.moveTo(m * 31, 57);
-    s.bezierCurveTo(m * 50, 58, m * 64, 44, m * 65, 20);
-    s.quadraticCurveTo(m * 55, 14, m * 45, 21);
-    s.quadraticCurveTo(m * 29, 34, m * 31, 57);
-    return s;
-  };
-  // each band dips to a point in the middle and stands wider than the one above
-  const band = (y: number, w: number) => poly([[-w, y], [0, y - 5], [w, y], [w + 4, y - 11], [0, y - 17], [-w - 4, y - 11]]);
-  return [plate, shoulder(1), shoulder(-1), band(-29, 30), band(-45, 36)];
-}
-
-/** the apparel icon: the chest plate as a slab like the apple, a keel standing toward +z down its middle */
-export function buildChestPlate(h: number, depth: number, finish: Finish, seg: number) {
-  const { object, materials } = slab(chestPlate(), h, depth, finish, seg);
-  const k = h / 118;
-  const keel = new THREE.ConeGeometry(1, 1, 4).toNonIndexed();
-  keel.computeVertexNormals();
-  keel.rotateX(Math.PI / 2).scale(31 * k, 36 * k, depth * 1.1).translate(0, 13 * k, depth);
-  object.add(new THREE.Mesh(keel, materials[0]));
-  return { object, materials };
-}
-
-/** the icons of the pages beside this build, slabs like the apple */
-export const buildHotend = (h: number, depth: number, finish: Finish, seg: number) => slab(hotend(), h, depth, finish, seg * 2);
-export const buildRifle = (h: number, depth: number, finish: Finish, seg: number) => slab(rifle(), h, depth, finish, seg);
-export const buildViolin = (h: number, depth: number, finish: Finish, seg: number) => slab(violin(), h, depth, finish, seg);
-
-/** a closed hard case, drawn for this site: the base and lid with a seam between them, the handle over the lid; outline units, y up, 118 tall */
-const CASE = { x: 62, y0: -50, seam: 10, gap: 2.5, y1: 40, r: 12, top: 68 };
-function hardCase() {
-  const { x, y0, seam, gap, y1, r, top } = CASE;
-  const box = (a: number, b: number, c: number, d: number, rr: number) => {
-    const s = new THREE.Shape();
-    s.moveTo(a + rr, b);
-    s.lineTo(c - rr, b);
-    s.quadraticCurveTo(c, b, c, b + rr);
-    s.lineTo(c, d - rr);
-    s.quadraticCurveTo(c, d, c - rr, d);
-    s.lineTo(a + rr, d);
-    s.quadraticCurveTo(a, d, a, d - rr);
-    s.lineTo(a, b + rr);
-    s.quadraticCurveTo(a, b, a + rr, b);
-    return s;
-  };
-  // the handle: a loop standing on the lid, its grip hole over the lid
-  const handle = box(-28, y1, 28, top, 9);
-  const hole = box(-19, y1 + 5, 19, top - 9, 4);
-  handle.holes.push(new THREE.Path(hole.getPoints()));
-  return [box(-x, y0, x, seam - gap / 2, r), box(-x, seam + gap / 2, x, y1, r), handle];
-}
-
-/** the rugged case builder's icon: the hard case as a slab like the apple, two latches across its seam standing toward +z in the finish's frame */
-export function buildRugged(h: number, depth: number, finish: Finish, seg: number) {
-  const { object, materials } = slab(hardCase(), h, depth, finish, seg);
-  const k = h / 118;
-  const mid = (CASE.y0 + CASE.top) / 2; // slab centres the outline
-  const latch = materials[1];
-  for (const x of [-34, 34]) {
-    const g = new THREE.BoxGeometry(18 * k, 30 * k, depth * 0.35);
-    g.translate(x * k, (CASE.seam - 2 - mid) * k, depth / 2 + depth * 0.1);
-    object.add(new THREE.Mesh(g, latch));
-  }
-  return { object, materials };
-}
-
-function slab(shapes: THREE.Shape[], h: number, depth: number, finish: Finish, seg: number) {
-  const k = h / 118;
-  const bevel = 0.8 / k;
-  const geo = new THREE.ExtrudeGeometry(shapes, {
-    depth: depth / k - 2 * bevel,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelOffset: -bevel,
-    bevelSegments: 1,
-    curveSegments: seg,
-  });
-  geo.scale(k, k, k);
-  geo.center();
+/** the two materials and a group in outline units, 118 to the icon's height; done() scales it to h mm and centres it */
+function kit(h: number, finish: Finish, seg: number) {
   const m = (color: string, o: Partial<THREE.MeshStandardMaterialParameters>) =>
     new THREE.MeshStandardMaterial({ color, transparent: true, flatShading: seg <= 8, ...o });
-  const face = m(finish.body, { roughness: rough(finish, 0.35), metalness: 0.05 });
-  const side = m(finish.frame, { roughness: rough(finish, 0.3), metalness: 0.8 });
-  const object = new THREE.Group();
-  object.add(new THREE.Mesh(geo, [face, side]));
-  return { object, materials: [face, side] };
+  const body = m(finish.body, { roughness: rough(finish, 0.35), metalness: 0.05 });
+  const frame = m(finish.frame, { roughness: rough(finish, 0.3), metalness: 0.8 });
+  const parts: THREE.Mesh[] = [];
+  const add = (g: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0) => {
+    parts.push(new THREE.Mesh(g.translate(x, y, z), mat));
+  };
+  return {
+    body,
+    frame,
+    add,
+    /** an outline as a cushion t thick, its rim rounded over r; z is its middle */
+    puff(shape: THREE.Shape, t: number, r: number, mat: THREE.Material, z = 0) {
+      const g = new THREE.ExtrudeGeometry(shape, { depth: t * 0.2, bevelEnabled: true, bevelThickness: t * 0.4, bevelSize: r, bevelOffset: -r, bevelSegments: Math.max(3, seg / 4), curveSegments: seg });
+      add(g, mat, 0, 0, z - t * 0.1);
+    },
+    /** a cylinder or cone between two radii, along x or y */
+    rod(axis: 'x' | 'y', r1: number, r2: number, len: number, mat: THREE.Material, x: number, y: number, z = 0, sides = seg * 2) {
+      const g = new THREE.CylinderGeometry(r1, r2, len, sides);
+      add(axis === 'x' ? g.rotateZ(-Math.PI / 2) : g, mat, x, y, z);
+    },
+    box(w: number, l: number, t: number, mat: THREE.Material, x: number, y: number, z = 0) {
+      add(new THREE.BoxGeometry(w, l, t), mat, x, y, z);
+    },
+    done() {
+      const k = h / 118, all = new THREE.Box3(), object = new THREE.Group();
+      for (const p of parts) {
+        p.geometry.computeBoundingBox();
+        all.union(p.geometry.boundingBox!);
+      }
+      const c = all.getCenter(new THREE.Vector3());
+      for (const p of parts) {
+        p.geometry.translate(-c.x, -c.y, -c.z).scale(k, k, k);
+        object.add(p);
+      }
+      return { object, materials: [body, frame] };
+    },
+  };
+}
+
+/** the apple, full and round, with its bite and leaf */
+export function buildLogo(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  const [body, leaf] = outline();
+  o.puff(body, 27, 8, o.body);
+  o.puff(leaf, 13, 3, o.frame, 5);
+  return o.done();
+}
+
+/** the printer page's icon, a hotend: finned heatsink, heat break, heater block with its cartridge, nozzle */
+export function buildHotend(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  o.rod('y', 13, 13, 66, o.frame, 0, 26);
+  for (let y = 53; y > 0; y -= 11) o.rod('y', 32, 32, 5.5, o.body, 0, y);
+  o.rod('y', 6, 6, 12, o.frame, 0, -11);
+  o.box(66, 25, 38, o.body, 4, -27);
+  o.rod('x', 6.5, 6.5, 84, o.frame, 6, -27, 9);
+  o.rod('y', 11, 11, 8, o.frame, 0, -43, 0, 6);
+  o.rod('y', 10, 3, 12, o.frame, 0, -53);
+  return o.done();
+}
+
+/** the prop's icon, a rifle on its side, muzzle right */
+export function buildRifle(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  o.puff(poly([[-75, 11], [-75, -15], [-70, -16], [-36, -4], [-36, 9], [-42, 7]]), 17, 4, o.frame);
+  o.puff(poly([[-38, -6], [13, -6], [13, 14], [11, 17], [-30, 17], [-38, 9]]), 20, 3, o.body);
+  o.puff(poly([[-29, -3], [-37, -28], [-26, -31], [-17, -3]]), 13, 3, o.frame);
+  const mag = new THREE.Shape();
+  mag.moveTo(-5, -3);
+  mag.quadraticCurveTo(-1, -26, 13, -41);
+  mag.lineTo(26, -32);
+  mag.quadraticCurveTo(13, -20, 11, -3);
+  o.puff(mag, 13, 2.5, o.body);
+  o.puff(poly([[12, -5], [42, -4], [42, 6], [12, 6]]), 20, 4, o.frame);
+  o.rod('x', 5, 5, 32, o.frame, 27, 11);
+  o.rod('x', 3, 3, 40, o.body, 58, 2);
+  o.rod('x', 3, 3, 20, o.body, 51, 10);
+  o.rod('x', 4.6, 4.6, 9, o.body, 77, 2);
+  o.box(5, 19, 6, o.body, 65, 10);
+  o.box(9, 5, 8, o.body, 9, 19);
+  return o.done();
+}
+
+/** the violin page's icon: arched body, fingerboard over the neck, bridge, tailpiece, pegs and scroll */
+export function buildViolin(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  const s = new THREE.Shape();
+  s.moveTo(0, -59);
+  s.bezierCurveTo(18, -59, 27, -52, 27, -41);
+  s.bezierCurveTo(27, -34, 21, -31, 22, -25);
+  s.bezierCurveTo(14, -22, 14, -11, 20, -8);
+  s.bezierCurveTo(24, 4, 17, 13, 0, 13);
+  s.bezierCurveTo(-17, 13, -24, 4, -20, -8);
+  s.bezierCurveTo(-14, -11, -14, -22, -22, -25);
+  s.bezierCurveTo(-21, -31, -27, -34, -27, -41);
+  s.bezierCurveTo(-27, -52, -18, -59, 0, -59);
+  o.puff(s, 24, 4.5, o.body);
+  o.box(7, 40, 8, o.body, 0, 30, 6);
+  o.box(8, 58, 4, o.frame, 0, 17, 14);
+  o.box(17, 3, 10, o.frame, 0, -24, 15);
+  o.puff(poly([[-6, -31], [6, -31], [3.5, -53], [-3.5, -53]]), 6, 1.5, o.frame, 14);
+  for (const m of [1, -1]) o.box(2.4, 17, 3, o.frame, m * 11.5, -22, 11.5);
+  o.box(8, 16, 9, o.body, 0, 50, 5);
+  o.rod('x', 6.5, 6.5, 11, o.body, 0, 60, 3);
+  for (const [y, m] of [[47, 1], [53, 1], [45, -1], [51, -1]]) {
+    o.rod('x', 1.6, 1.6, 12, o.frame, m * 8, y, 6);
+    o.rod('x', 3.4, 3.4, 4, o.frame, m * 14, y, 6);
+  }
+  return o.done();
+}
+
+/** a t-shirt, outline units */
+function shirt() {
+  const right: number[][] = [[31, 54], [44, 45], [63, 16], [46, 3], [37, 13], [37, -59]];
+  const s = new THREE.Shape();
+  s.moveTo(-14, 59);
+  s.quadraticCurveTo(0, 47, 14, 59);
+  for (const [x, y] of right) s.lineTo(x, y);
+  for (const [x, y] of right.reverse()) s.lineTo(-x, y);
+  return s;
+}
+
+/** the apparel icon: a t-shirt with a knight's breastplate built into its chest, ridge down the middle, two bands under it */
+export function buildApparel(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  o.puff(shirt(), 24, 6, o.body);
+  // one curved plate: half width w(v) from the lower edge up, crown toward +z highest at the ridge
+  const curve = (low: number, high: number, w: (v: number) => number, lift: number, scoop: number, dip: number) => {
+    const g = new THREE.PlaneGeometry(2, 1, 12, 10);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      // the first and last row drop straight into the shirt, so the plate has an edge
+      const u = p.getX(i), row = Math.round((p.getY(i) + 0.5) * 10), rim = row === 0 || row === 10, v = Math.min(1, Math.max(0, (row - 1) / 8)), a = Math.abs(u);
+      const top = high - scoop * Math.max(0, 1 - (a / 0.62) ** 2), bottom = low - dip * (1 - a);
+      p.setXYZ(i, u * w(v), bottom + (top - bottom) * v, rim ? 4 : 10 + lift * Math.sqrt(1 - 0.96 * u * u) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, v * 1.15))) + 11 * (1 - a));
+    }
+    g.computeVertexNormals();
+    o.add(g, o.frame);
+  };
+  const chest = [[0, 27], [0.3, 33], [0.55, 36], [0.72, 30], [0.86, 25], [1, 25]];
+  curve(-20, 53, (v) => {
+    const i = Math.max(1, chest.findIndex(([t]) => t >= v));
+    const [a, b] = [chest[i - 1], chest[i]];
+    return a[1] + ((b[1] - a[1]) * (v - a[0])) / (b[0] - a[0]);
+  }, 21, 17, 9);
+  curve(-32, -22, (v) => 31 - 3 * v, 14, 0, 9);
+  curve(-46, -36, (v) => 35 - 3 * v, 14, 0, 9);
+  return o.done();
+}
+
+/** the rugged case builder's icon: a closed hard case lying shut, corner guards, ribbed lid, two latches and the handle on the side toward the viewer */
+export function buildRugged(h: number, finish: Finish, seg: number) {
+  const o = kit(h, finish, seg);
+  const slabOf = (w: number, l: number, r: number, z0: number, z1: number, mat: THREE.Material, x = 0, y = 0) => {
+    const s = new THREE.Shape();
+    for (const [cx, cy, q] of [[w / 2 - r, r - l / 2, -0.5], [w / 2 - r, l / 2 - r, 0], [r - w / 2, l / 2 - r, 0.5], [r - w / 2, r - l / 2, 1]]) s.absarc(cx, cy, r, q * Math.PI, (q + 0.5) * Math.PI, false);
+    o.add(new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - 4, bevelEnabled: true, bevelThickness: 2, bevelSize: 2, bevelOffset: -2, bevelSegments: 1, curveSegments: Math.max(3, seg / 2) }), mat, x, y, z0 + 2);
+  };
+  const W = 128, L = 88;
+  slabOf(W, L, 11, 0, 25, o.body);
+  slabOf(W - 6, L - 6, 9, 22, 31, o.frame); // the seal, a step in between the halves
+  slabOf(W, L, 11, 28, 46, o.body);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    slabOf(26, 26, 9, -2, 21, o.frame, x * (W / 2 - 10), y * (L / 2 - 10));
+    slabOf(26, 26, 9, 32, 49, o.frame, x * (W / 2 - 10), y * (L / 2 - 10));
+  }
+  for (const x of [-27, 0, 27]) slabOf(13, L - 22, 4, 40, 51, o.body, x);
+  for (const x of [-36, 36]) {
+    o.box(17, 7, 30, o.frame, x, -L / 2 - 2, 27);
+    o.box(11, 4, 9, o.body, x, -L / 2 - 6, 34);
+  }
+  for (const x of [-19, 19]) o.box(6, 18, 8, o.frame, x, -L / 2 - 7, 15);
+  o.rod('x', 5, 5, 44, o.frame, 0, -L / 2 - 16, 15);
+  return o.done();
 }
 
 /**
