@@ -1235,7 +1235,7 @@ function paint() {
   // rows are a finger tall on a touch screen, and only as many show as fit beside or under the phone
   const rowH = Math.max(parseFloat(getComputedStyle(parts).fontSize) * 1.6, matchMedia('(pointer: coarse)').matches ? 40 : 0);
   parts.style.setProperty('--row', `${rowH}px`);
-  const fits = Math.max(4, Math.floor((innerHeight * (portrait() ? 0.36 : 0.62)) / rowH));
+  const fits = Math.max(4, Math.floor((innerHeight * (portrait() ? 0.36 : 0.7)) / rowH));
   /** the rows that fit, the picked one kept in the middle; ▲ ▼ stand in for the rows cut off */
   const windowed = (rows: [HTMLElement, boolean][]) => {
     const els = rows.map((r) => r[0]);
