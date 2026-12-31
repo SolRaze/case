@@ -104,6 +104,7 @@ export function playground(d: Deps) {
   let sel = 0; // browse: the pieces, then the actions
   let row = 0; // shelf
   let item = 0; // menu
+  let mine = false; // the menu is the picked piece's options, not the bench's
   let key = [0, 0]; // name: the keyboard's column and row
   let typed = '';
   let oops = false; // the last import was no closed solid; the title says so until the next key
@@ -685,13 +686,45 @@ export function playground(d: Deps) {
   }
 
   // the menu: what acts on the whole bench; Light only where the theme lights by the hour
-  type Act = 'engrave' | 'import' | 'save' | 'export' | 'light';
+  type Act = 'engrave' | 'import' | 'save' | 'export' | 'light' | 'copy' | 'mirror' | 'flip' | 'remove';
   const ACTS: Act[] = ['engrave', 'import', 'save', 'export', ...(theme.sky ? (['light'] as const) : [])];
-  const actName: Record<Act, string> = { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light };
+  /** X on a piece: what else can be done with it */
+  const OPTIONS: Act[] = ['copy', 'mirror', 'flip', 'remove'];
+  const acts = () => (mine ? OPTIONS : ACTS);
+  const actName = (a: Act) =>
+    a === 'flip' ? (bench.pieces[sel]?.op === 'join' ? S.difference : S.union)
+    : { engrave: S.engrave, import: S.importStl, save: S.savePart, export: S.exportStl, light: S.light, copy: S.dup, mirror: S.mirror, remove: S.remove }[a];
   const needs = (a: Act) => a === 'engrave' || a === 'save' || a === 'export';
   /** what a menu row does; false when there is nothing for it to act on */
   function act(a: Act) {
     if (needs(a) && !bench.pieces.length) return false;
+    if (mine) {
+      const p = bench.pieces[sel];
+      // across the bed's middle line a piece on it, unturned, is its own mirror
+      if (!p || (a === 'mirror' && !p.pos[0] && !p.rot[1] && !p.rot[2])) return false;
+      mode = 'browse';
+      if (a === 'copy') {
+        // a copy in hand where the piece stands
+        bench.pieces.push(copy(p));
+        syncGhosts();
+        grab(bench.pieces.length - 1, null);
+      } else if (a === 'mirror') {
+        const q = copy(p);
+        q.pos[0] = -q.pos[0];
+        q.rot = [q.rot[0], -q.rot[1], -q.rot[2]];
+        bench.pieces.push(q);
+        sel = bench.pieces.length - 1;
+        syncGhosts();
+      } else if (a === 'flip') p.op = p.op === 'join' ? 'cut' : 'join';
+      else {
+        bench.pieces.splice(sel, 1);
+        sel = clamp(sel, 0, bench.pieces.length - 1);
+        mode = home();
+        syncGhosts();
+      }
+      solve();
+      return true;
+    }
     mode = a === 'engrave' ? 'browse' : from;
     if (a === 'import') file.click();
     else if (a === 'engrave') void engraveBench().catch(() => sfx.cancel());
@@ -716,11 +749,12 @@ export function playground(d: Deps) {
   const pieceName = (p: Piece, i: number) =>
     p.kind === 'stl' ? (FEATURED.find((f) => IMPORT + f.slug === p.ref)?.name ?? p.ref!.slice(IMPORT.length).replace(/-[a-z0-9]+$/, '')) : `${S[p.kind]} ${i + 1}`;
 
-  /** a step on the held piece: d-pad dx dy, or dz from L2 R2, by the tool */
+  /** a step on the held piece: d-pad dx dy, or dz from L2 R2, by the tool: up and down, a spin, or the height */
   function nudge(dx: number, dy: number, dz: number) {
     const h = held!, p = bench.pieces[h.i];
     const tool = TOOLS[h.tool];
-    if (dz && tool !== 'size') {
+    if (dz && tool === 'turn') p.rot[2] = wrap(p.rot[2] - dz * ANGLE);
+    else if (dz && tool !== 'size') {
       const l = clamp(Math.round(h.lift + dz * GRID), 0, HEIGHT);
       if (l === h.lift) return false;
       h.lift = l;
@@ -774,7 +808,7 @@ export function playground(d: Deps) {
     // + opens the menu from the bench or the shelf, and shuts it
     if (k === 'plus') {
       if (mode === 'menu') (mode = from), sfx.cancel();
-      else if ((mode === 'browse' || mode === 'shelf') && !card) (from = mode), (mode = 'menu'), (item = 0), sfx.confirm();
+      else if ((mode === 'browse' || mode === 'shelf') && !card) (from = mode), (mode = 'menu'), (mine = false), (item = 0), sfx.confirm();
       else return;
       return d.paint();
     }
@@ -804,24 +838,19 @@ export function playground(d: Deps) {
         mode = home();
         syncGhosts();
         solve();
-      } else if (k === 'y') {
+      } else if (k === 'l' || k === 'r') {
         sfx.tick();
-        h.tool = (h.tool + 1) % TOOLS.length;
+        h.tool = (h.tool + (k === 'r' ? 1 : TOOLS.length - 1)) % TOOLS.length;
       } else if (k === 'x') {
         sfx.tick();
         p.op = p.op === 'join' ? 'cut' : 'join';
         solve();
-      } else if (k === 'l' || k === 'r') {
-        sfx.tick();
-        p.rot[2] = wrap(p.rot[2] + (k === 'l' ? ANGLE : -ANGLE));
-        ride();
-        solve();
-      } else if (!nudge(0, 0, k === 'zr' ? 1 : -1)) return sfx.cancel();
+      } else if ((k !== 'zl' && k !== 'zr') || !nudge(0, 0, k === 'zr' ? 1 : -1)) return sfx.cancel();
       else sfx.tick();
     } else if (mode === 'menu') {
       if (k === 'b') (mode = from), sfx.cancel();
       else if (k !== 'a') return;
-      else if (!act(ACTS[item])) return sfx.cancel();
+      else if (!act(acts()[item])) return sfx.cancel();
       else sfx.confirm();
     } else if (mode === 'shelf') {
       const s = stock[row];
@@ -829,10 +858,6 @@ export function playground(d: Deps) {
         if (card) sfx.cancel(), card--;
         else if (bench.pieces.length) sfx.cancel(), (mode = 'browse');
         else return d.leave();
-      } else if (!card && k === 'y') {
-        if (!bench.pieces.length) return sfx.cancel();
-        sfx.tick();
-        mode = 'browse';
       } else if (!card && (k === 'l' || k === 'r')) {
         // the shown kind steps round
         sfx.tick();
@@ -897,30 +922,11 @@ export function playground(d: Deps) {
         sfx.confirm();
         grab(sel, copy(p));
       } else if (k === 'x' && p) {
-        sfx.cancel();
-        bench.pieces.splice(sel, 1);
-        sel = clamp(sel, 0, bench.pieces.length - 1);
-        mode = home();
-        syncGhosts();
-        solve();
-      } else if (k === 'l' && p) {
-        // a copy in hand where the piece stands
         sfx.confirm();
-        bench.pieces.push(copy(p));
-        syncGhosts();
-        grab(bench.pieces.length - 1, null);
-        solve();
-      } else if (k === 'r' && p) {
-        // a copy mirrored across the bed's middle line
-        if (!p.pos[0] && !p.rot[1] && !p.rot[2]) return sfx.cancel();
-        sfx.confirm();
-        const q = copy(p);
-        q.pos[0] = -q.pos[0];
-        q.rot = [q.rot[0], -q.rot[1], -q.rot[2]];
-        bench.pieces.push(q);
-        sel = bench.pieces.length - 1;
-        syncGhosts();
-        solve();
+        from = 'browse';
+        mode = 'menu';
+        mine = true;
+        item = 0;
       } else return;
     }
     d.paint();
@@ -961,7 +967,7 @@ export function playground(d: Deps) {
         }
       }
     } else if (mode === 'menu') {
-      const n = clamp(item + dy, 0, ACTS.length - 1);
+      const n = clamp(item + dy, 0, acts().length - 1);
       if (!dy || n === item) return;
       item = n;
     } else if (dy) {
@@ -1108,10 +1114,10 @@ export function playground(d: Deps) {
     if (mode === 'light') return [title(S.light), [li(d.ink('p', `${hhmm(hour)}  ${fromHour(hour).night ? S.moon : S.sun}`, 'read')), false]];
     if (mode === 'menu')
       return [
-        title(S.menu),
+        title(mine && bench.pieces[sel] ? pieceName(bench.pieces[sel], sel) : S.menu),
         // Engrave, Save and Export dim with nothing on the bench
-        ...list(ACTS.map((a) => actName[a]), item, (i) => (item = i)).map(([l, on], i): [HTMLElement, boolean] => {
-          if (needs(ACTS[i]) && !bench.pieces.length) l.classList.add('off');
+        ...list(acts().map(actName), item, (i) => (item = i)).map(([l, on], i): [HTMLElement, boolean] => {
+          if (needs(acts()[i]) && !bench.pieces.length) l.classList.add('off');
           return [l, on];
         }),
       ];
@@ -1181,9 +1187,11 @@ export function playground(d: Deps) {
   function bar(): [Key | Dir, string, string?][] {
     if (mode === 'held')
       return [
-        ['left', ''], ['up', ''], ['down', ''], ['right', S[TOOLS[held!.tool]]],
-        ['a', S.drop], ['b', S.cancel], ['y', S.tool], ['x', `${S.union}/${S.difference}`],
-        ['l', ''], ['r', S.spin], ['zl', ''], ['zr', TOOLS[held!.tool] === 'size' ? S.size : S.lift],
+        // a finger has no arrows, so it gets them here
+        ...(matchMedia('(pointer: coarse)').matches ? ([['left', ''], ['up', ''], ['down', ''], ['right', '']] as [Dir, string][]) : []),
+        ['a', S.drop], ['b', S.cancel], ['x', bench.pieces[held!.i].op === 'join' ? S.difference : S.union],
+        ['l', ''], ['r', S[TOOLS[held!.tool]]],
+        ['zl', ''], ['zr', { move: S.lift, turn: S.spin, size: S.size, blend: S.lift }[TOOLS[held!.tool]]],
       ];
     if (mode === 'engrave') return cut.finished ? [['a', S.keepCut], ['b', S.back]] : [['left', ''], ['right', S.change], ['a', S.ok], ['b', S.back], ['x', S.mark], ['y', cut.onArt ? S.remove : S.clear]];
     if (mode === 'light') return [['left', ''], ['up', ''], ['down', ''], ['right', hhmm(hour), S.light], ['b', S.back]];
@@ -1193,17 +1201,20 @@ export function playground(d: Deps) {
       const s = stock[row];
       return [
         ...(s ? [['a', S.add] as [Key, string]] : []),
-        ['b', S.back],
+        ['b', bench.pieces.length ? S.bench : S.back],
         ...(s?.my ? [['x', S.options] as [Key, string]] : []),
-        ...(bench.pieces.length ? [['y', S.bench] as [Key, string]] : []),
         ['l', ''], ['r', S.category], ['plus', S.menu],
       ];
     }
     if (mode === 'name') return [['a', S.type], ['b', S.cancel], ['x', S.del], ['y', S.space]];
     const p = bench.pieces[sel];
-    return p
-      ? [['a', S.grab], ['b', S.back], ['x', S.remove], ['y', S.shelf], ['l', S.dup], ['r', S.mirror], ['plus', S.menu], ['r3', stickRises ? S.raise : S.turn]]
-      : [['b', S.back], ['y', S.shelf], ['plus', S.menu], ['r3', stickRises ? S.raise : S.turn]];
+    const stick: [Key, string][] = navigator.getGamepads?.().some((g) => g?.connected) ? [['r3', stickRises ? S.raise : S.turn]] : [];
+    return [
+      ...(p ? ([['a', S.grab]] as [Key, string][]) : []),
+      ['b', S.back],
+      ...(p ? ([['x', S.options]] as [Key, string][]) : []),
+      ['y', S.add], ['plus', S.menu], ...stick,
+    ];
   }
   /** A let go: a short press on the shelf adds as usual */
   function release() {

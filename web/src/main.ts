@@ -837,7 +837,7 @@ if (/^https:\/\/(atlas|orrery)\.knave\//.test(document.referrer)) sessionStorage
 const atlas = sessionStorage.getItem('case.atlas');
 const home: [Press, string][] = atlas ? [['b', S.back]] : [];
 const bars: Record<View, [Press, string][]> = {
-  boot: [['a', S.enter], ...home, ['y', 'Arrange'], ['x', S.theme]],
+  boot: [['a', S.enter], ...home, ['x', S.options]],
   models: [['a', S.enter], ['b', S.back], ['x', S.info]],
   cases: [['a', S.wear], ['b', S.back], ['x', S.options]],
   detail: [],
@@ -891,7 +891,7 @@ const rug = rugged({ scene, camera, paint, leave, ink: ink$, finish, phones });
 let play: Omit<typeof bed, 'engrave'> = bed;
 seedFeatured().then(paint, () => {});
 
-type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'cases' | 'export' | 'order' | 'motion' | (typeof looks)[number], label: string, ok: boolean];
+type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'cases' | 'export' | 'order' | 'motion' | 'sound' | 'arrange' | (typeof looks)[number], label: string, ok: boolean];
 /** a phone with one plain style has nothing to change in edit */
 const editable = () => starts.length > 1 || creations.length > 0;
 /** what can be done to a design; more: the phone has others to go to */
@@ -912,7 +912,7 @@ function rows(): Row[] {
       : [['new', S.new, starts.length > 0], ['export', S.exportStl, !!stock()], ...(has ? [['cases', S.myCases, true] as Row] : [])];
   if (menu === 1) return designRows(has, false);
   if (menu === 2) return [['export', S.export, true], ['order', S.order, !!theme.order]];
-  if (menu === 5) return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true]];
+  if (menu === 5) return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true], ['sound', `${S.sound} ${sfx.silent() ? S.off : S.on}`, true], ['arrange', S.arrange, true]];
   return [];
 }
 
@@ -1227,7 +1227,7 @@ function paint() {
       button(S.no, !yes, () => (!yes ? press('a') : (sfx.tick(), (yes = false), paint()))),
     );
   } else if (menu === 4) ul.replaceChildren(...(theme.order ? [S.print, S.printing] : [S.exportStl, S.loading]).map((t) => li(ink$('p', t))), li(ink$('p', S.keep)));
-  else if (menu === 5) ul.replaceChildren(li(ink$('p', S.theme)), ...rows().map(row));
+  else if (menu === 5) ul.replaceChildren(li(ink$('p', S.options)), ...rows().map(row));
   else ul.replaceChildren();
 
   // edit's rows: the start, each part, then add, undo and save; a tap picks a row, a tap on the picked row is A, ‹ › step it as ← → do
@@ -1755,6 +1755,15 @@ function command(k: Press) {
     if (r[0] === 'motion') {
       toggleStill();
       return paint();
+    }
+    if (r[0] === 'sound') {
+      sfx.toggleMute();
+      return paint();
+    }
+    if (r[0] === 'arrange') {
+      menu = 0;
+      paint();
+      return arrange.open(named(fronts()[fsel]));
     }
     if (r[0] === themeLook) {
       menu = 0;

@@ -83,6 +83,7 @@ export function unlock() {
   document.addEventListener('visibilitychange', () => (document.hidden ? ctx!.suspend() : ctx!.resume()));
 }
 
+export const silent = () => muted;
 export function toggleMute() {
   muted = !muted;
   localStorage.setItem(KEY, muted ? '1' : '0');

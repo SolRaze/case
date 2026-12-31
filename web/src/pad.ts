@@ -1,3 +1,5 @@
+// The key map, one meaning a key on every page. A do | B back | X options of the picked thing | Y add | L R the tab, tool or kind beside |
+// ZL ZR zoom, or up and down with a thing in hand | + the page's menu | R3 what the right stick does. A page that needs more puts it in the X list
 // which button is which on a controller, shared with the Solder page (draw/pin/shelf.js)
 export const STICK = 0.5;
 /**
