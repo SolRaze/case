@@ -1,5 +1,5 @@
-// the front page's scene, after the real room (Code/room/layout.json): jacket on a hanger at the left with violin and rifle on the floor under it,
-// a table at desk height with one printer and the playground, the apple on the wall like a clock, the other printer in front. The table is an outline, not furniture.
+// the front page's scene, after the real room (Code/room/layout.json): violin and rifle stand in the left corner, the jacket hangs on the doorframe beside
+// them, a table at desk height holds one printer and the playground, the apple is on the wall like a clock, the other printer in front. Door and table are outlines.
 // Stage frame in mm: x right, y away from the viewer, z up from the floor; the whole of it leans toward the camera by LEAN
 import * as THREE from 'three';
 
@@ -9,41 +9,41 @@ export const LEAN = -1.07;
  * roll turns it in its own plane, yaw about the vertical, degrees; k is its size against the real one, for what is lost at true scale; hung ones cast no shade
  */
 export type Spot = { at: [number, number, number]; stand?: boolean; hung?: boolean; roll?: number; yaw?: number; k?: number };
-type Plan = { mid: [number, number]; size: [number, number]; table: [number, number][]; rail: [number, number, number, number]; spots: Record<string, Spot> };
+type Plan = { mid: [number, number]; size: [number, number]; table: [number, number][]; door: [number, number, number, number]; spots: Record<string, Spot> };
 const TABLE = 700; // mm, the desk's top
-/** mid and size: the part of the leaned scene, in mm across and up, that the window has to show; table: its outline; rail: x from, x to, y, z of what the hanger hangs on */
+/** mid and size: the part of the leaned scene, in mm across and up, that the window has to show; table: its outline; door: its frame's x from, x to, y, height */
 export const WIDE: Plan = {
-  mid: [-215, 545],
-  size: [2420, 1690],
-  table: [[-480, 500], [880, 500], [880, 0], [-480, 0]],
-  rail: [-1330, -560, 330, 1275],
+  mid: [-340, 590],
+  size: [2700, 1770],
+  table: [[-420, 500], [900, 500], [900, 0], [-420, 0]],
+  door: [-1240, -510, 500, 1410],
   spots: {
-    shirt: { at: [-945, 330, 420], stand: true, hung: true, roll: -4, yaw: 10 },
-    violin: { at: [-930, 40, 0], roll: -76 },
-    ak: { at: [-860, -300, 0], roll: -82 },
-    flux: { at: [-215, 240, TABLE] },
-    logo: { at: [75, 520, 1020], stand: true, hung: true, k: 1.6 },
-    play: { at: [480, 245, TABLE], k: 1.5 },
-    phone: { at: [790, 120, TABLE], k: 1.4 },
-    rugged: { at: [-150, 190, 0], yaw: 4, k: 1.3 },
-    solder: { at: [440, -190, 0] },
+    ak: { at: [-1585, 400, 0], stand: true, roll: -5 },
+    violin: { at: [-1375, 330, 0], stand: true, roll: -9 },
+    shirt: { at: [-875, 440, 528], stand: true, hung: true, roll: -3, yaw: 6 },
+    flux: { at: [-165, 240, TABLE] },
+    logo: { at: [125, 520, 1020], stand: true, hung: true, k: 1.6 },
+    play: { at: [520, 245, TABLE], k: 1.5 },
+    phone: { at: [820, 120, TABLE], k: 1.4 },
+    rugged: { at: [-120, 190, 0], yaw: 4, k: 1.3 },
+    solder: { at: [470, -190, 0] },
   },
 };
 export const TALL: Plan = {
-  mid: [0, 835],
-  size: [1500, 2740],
+  mid: [0, 890],
+  size: [1500, 2560],
   table: [[-660, 500], [660, 500], [660, 0], [-660, 0]],
-  rail: [-680, 180, 520, 2110],
+  door: [-630, 130, 540, 2135],
   spots: {
-    shirt: { at: [-250, 520, 1250], stand: true, hung: true, yaw: 8 },
+    shirt: { at: [-250, 500, 1252], stand: true, hung: true, yaw: 4 },
     logo: { at: [450, 520, 1420], stand: true, hung: true, k: 1.7 },
     flux: { at: [-360, 240, TABLE] },
     play: { at: [300, 240, TABLE], k: 1.4 },
     phone: { at: [600, 90, TABLE], k: 1.3 },
-    rugged: { at: [-340, 160, 0], yaw: 5, k: 1.3 },
-    solder: { at: [330, -240, 0] },
-    violin: { at: [-340, -380, 0], roll: -76 },
-    ak: { at: [-110, -760, 0], roll: -84, k: 0.92 },
+    rugged: { at: [-60, 200, 0], yaw: 3, k: 1.15 },
+    solder: { at: [350, -260, 0] },
+    ak: { at: [-580, -150, 0], stand: true, roll: -4, k: 0.8 },
+    violin: { at: [-380, -230, 0], stand: true, roll: -4 },
   },
 };
 
@@ -60,15 +60,16 @@ export function rise(s: Spot, size: THREE.Vector3) {
   return (Math.abs(Math.cos(a)) * size.y + Math.abs(Math.sin(a)) * size.x) / 2;
 }
 
-/** the table's top as a thin outline over a breath of surface, and the rail the hanger hangs on */
+/** the table's top as a thin outline over a breath of surface, and the doorframe the hanger hangs on */
 export function buildTable(p: Plan, edge: THREE.LineBasicMaterial, top: THREE.MeshBasicMaterial) {
   const g = new THREE.Group();
   const loop = (z: number) => new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(p.table.map(([x, y]) => new THREE.Vector3(x, y, z))), edge);
   const face = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(p.table.map(([x, y]) => new THREE.Vector2(x, y)))), top);
   face.position.z = TABLE - 2;
   g.add(face, loop(TABLE), loop(TABLE - 30));
-  const [x0, x1, y, z] = p.rail;
-  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0, y, z), new THREE.Vector3(x1, y, z)]), edge));
+  // the frame's outer and inner edge, open at the floor
+  const [x0, x1, y, h] = p.door, w = 62;
+  for (const e of [0, w]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([[x0 + e, 0], [x0 + e, h - e], [x1 - e, h - e], [x1 - e, 0]].map(([x, z]) => new THREE.Vector3(x, y, z))), edge));
   return g;
 }
 

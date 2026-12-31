@@ -659,7 +659,8 @@ function dressStage(dt: number) {
     p.g.position.copy(staged(0, 0, 0));
     p.under.forEach((m, i) => ((m.visible = here.includes(i)), (m.material.opacity = shown0 * 0.8)));
   }
-  edge.opacity = shown0 * 0.55;
+  edge.opacity = shown0 * (glowNight < 1 ? 0.55 : 0.95);
+  edge.color.set(glowNight < 1 ? '#8b8f96' : '#4c4f54'); // pale lines by night, dark ones on the bright field
   top.opacity = shown0 * 0.07;
   lamp.position.copy(staged(now.mid[0], -500, 1500));
   lamp.intensity = shown0 * (glowNight < 1 ? 60 : 24);
