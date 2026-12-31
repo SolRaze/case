@@ -3,7 +3,7 @@ import '@fontsource/arimo/latin-700.css';
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
-import { buildLogo, buildPlay, buildRugged, buildHotend, buildRifle, buildViolin, buildApparel } from './logo';
+import { buildLogo, buildPlay, buildRugged, buildNozzle, buildRifle, buildViolin, buildApparel } from './logo';
 import { fromHour, lit } from './sky';
 import { READY, order, styleName, year } from './catalog';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -244,7 +244,7 @@ const PAGES: Record<string, string> = { solder: 'solder/', ak: 'ak/', violin: 'v
 const isGlyph = (icon: string) => icon === 'logo' || icon === 'play' || icon === 'rugged' || icon in PAGES;
 const front = theme.front.map((f) => {
   const { object, materials } =
-    f.icon === 'logo' ? buildLogo(LOGO_H, finish, f.seg) : f.icon === 'shirt' ? buildApparel(LOGO_H, finish, f.seg) : f.icon === 'solder' ? buildHotend(LOGO_H, finish, f.seg) : f.icon === 'ak' ? buildRifle(LOGO_H, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
+    f.icon === 'logo' ? buildLogo(LOGO_H, card.T, finish, f.seg) : f.icon === 'shirt' ? buildApparel(LOGO_H, finish, f.seg) : f.icon === 'solder' ? buildNozzle(LOGO_H, finish, f.seg) : f.icon === 'ak' ? buildRifle(LOGO_H, finish, f.seg) : f.icon === 'violin' ? buildViolin(LOGO_H, finish, f.seg) : f.icon === 'play' ? buildPlay(LOGO_H, finish, f.seg) : f.icon === 'rugged' ? buildRugged(LOGO_H, finish, f.seg) : buildPhone(spec(f.icon), finish, f.seg);
   return item(object, materials, isGlyph(f.icon) ? LOGO_H : spec(f.icon).L);
 });
 
