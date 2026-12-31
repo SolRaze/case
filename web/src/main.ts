@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import '@fontsource/arimo/latin-700.css';
-import theme, { look as themeLook, looks, still, toggleStill } from './theme';
+import theme, { still, toggleStill } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
 import { buildJacket, buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
@@ -12,8 +12,9 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { built, dropImport, exportStl, IMPORT, isSet, keepImport, load, loadMy, loadTemplates, partSolid, saveTemplates, seedFeatured, type Design as Look, type Template } from './cases';
 import { combine, opsKey, partList, type Op, type Part } from './parts';
 import { inkLayer } from './ink';
-import { arrow, button, glyph, ink$, li, type Press } from './glyph';
+import { arrow, glyph, ink$, li, type Press } from './glyph';
 import { editor, ghost, snapGrid } from './edit';
+import { menus } from './menu';
 import { STICK, buttons, hat } from './pad';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
@@ -439,11 +440,6 @@ let fsel = 0; // front page, an index into fronts()
 let entered = 0; // the theme.front icon the open page came from
 let ring = 0; // cases page: the picked design, counted across ring pages
 let turn = 0; // the ring's eased rotation, in slots
-// the command list: 0 shut, 1 Edit Copy Print Delete, 2 Export Order, 3 are you sure, 4 printing
-let menu = 0;
-let cmd = 0;
-let yes = false;
-let opener = 0; // the row that opened the command list's second level, where B puts the cursor back
 let back: 'cases' | 'detail' = 'cases'; // where edit returns
 let printAt = -1;
 let flip: { i: number; t0: number; dir: 1 | -1 } | null = null;
@@ -722,7 +718,7 @@ low.setAnimationLoop((t) => {
   }
   // more ring pages on the cases page
   const pages = Math.ceil(list.length / RING);
-  const more = view === 'cases' && !menu ? [page() > 0, page() < pages - 1] : [false, false];
+  const more = view === 'cases' && !menu.at ? [page() > 0, page() < pages - 1] : [false, false];
   (['up', 'down'] as const).forEach((k, i) => {
     if (more[i] !== k in document.body.dataset) more[i] ? (document.body.dataset[k] = '') : delete document.body.dataset[k];
   });
@@ -747,7 +743,7 @@ low.setAnimationLoop((t) => {
   // front page: a centre dot in front of the icon and an underglow behind it on the same spot
   // phone selection grid and the cases ring: one glow on the icon's lower part, depth-tested so a row in front covers it
   // both jump, never glide
-  const lit = view === 'boot' ? front[fronts()[fsel]] : view === 'models' ? models[msel] : view === 'cases' && !menu ? list[ring] : null;
+  const lit = view === 'boot' ? front[fronts()[fsel]] : view === 'models' ? models[msel] : view === 'cases' && !menu.at ? list[ring] : null;
   if (lit && !flip && !busy) {
     const g = view === 'boot' ? 1 : Math.min(pop(lit, now), 1);
     const h = lit.h * lit.scale;
@@ -805,17 +801,10 @@ const bars: Record<View, [Press, string][]> = {
 
 /** the keyboard keys behind a bar button, shown on hover where the key is not the button's own letter; keydown below binds them */
 const keysOf: Partial<Record<Press | Dir, string>> = { a: 'A, Enter', b: 'B, Esc', zl: 'Shift + ↓', zr: 'Shift + ↑', left: '←', right: '→', up: '↑', down: '↓' };
-/** an open list's bar: A names the picked row's act and is left off a row it cannot do; B closes the list, or leaves the page when the list is the page, as detail's is */
-function menuBar(): [Press, string][] {
-  const r = rows()[cmd];
-  const a = menu === 3 ? (yes ? S.yes : S.no) : menu === 5 ? S.enter : r?.[2] ? r[1] : '';
-  return [...(a ? [['a', a] as [Press, string]] : []), ['b', view === 'detail' && menu === 1 ? S.back : S.close]];
-}
-
 const text = (id: string, s: string) => ($(id).textContent = s);
 
 /** the showcase button, top right of a phone's page: Y opens the creations */
-const inspoOpen = () => view === 'detail' && menu === 1 && creations.length > 0;
+const inspoOpen = () => view === 'detail' && menu.at === 'list' && creations.length > 0;
 ($('inspo').firstElementChild as HTMLImageElement).src = glyph.y;
 $('inspo').lastElementChild!.textContent = S.inspo;
 // it stays in the page, so a click must not leave it focused to take a later Enter
@@ -853,43 +842,40 @@ const edit = editor({
     saveTemplates(store);
     view = back;
     if (view === 'cases') tryOn();
-    else (menu = 1), (cmd = 0);
+    else menu.open('list');
     paint();
   },
 });
-seedFeatured().then(paint, () => {});
 
-type Row = [id: 'new' | 'edit' | 'engrave' | 'copy' | 'print' | 'delete' | 'cases' | 'export' | 'order' | 'motion' | 'sound' | 'arrange' | (typeof looks)[number], label: string, ok: boolean];
 /** a phone with one plain style has nothing to change in edit */
 const editable = () => starts.length > 1 || creations.length > 0;
-/** what can be done to a design; more: the phone has others to go to */
-const designRows = (ok: boolean, more: boolean): Row[] => [
-  ...(editable() ? [['edit', S.edit, ok] as Row] : []),
-  ['engrave', S.engrave, ok],
-  ['copy', S.copy, ok],
-  ['print', theme.order ? S.print : S.exportStl, ok],
-  ...(more ? [['cases', S.myCases, true] as Row] : []),
-  ['delete', S.delete, ok],
-];
-/** the command list's rows and whether each can be picked; detail works on the worn design, cases on the picked one */
-function rows(): Row[] {
-  const has = shown().length > 0;
-  if (menu === 1 && view === 'detail')
-    return store.worn >= 0
-      ? designRows(true, edited().length > 1)
-      : [['new', S.new, starts.length > 0], ['export', S.exportStl, !!stock()], ...(has ? [['cases', S.myCases, true] as Row] : [])];
-  if (menu === 1) return designRows(has, false);
-  if (menu === 2) return [['export', S.export, true], ['order', S.order, !!theme.order]];
-  if (menu === 5) return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true], ['sound', `${S.sound} ${sfx.silent() ? S.off : S.on}`, true], ['arrange', S.arrange, true]];
-  return [];
-}
+/** the design a command works on, an index in store.list, -1 with none: the worn one on detail, the picked one on cases */
+const chosen = () => (view === 'detail' ? store.worn : tpl());
+const menu = menus({
+  paint,
+  detail: () => view === 'detail',
+  has: () => ({ worn: store.worn >= 0, made: edited().length, some: shown().length > 0, starts: starts.length > 0, stock: !!stock(), editable: editable() }),
+  leave: () => (view = 'models'),
+  act: {
+    new: () => (editable() ? startEdit(starts[0].look, -1) : keep(starts[0].look)),
+    edit: () => startEdit(store.list[chosen()], chosen()),
+    engrave: () => void engraveCase(store.list[chosen()]),
+    copy: () => (editable() ? startEdit(store.list[chosen()], -1) : keep(store.list[chosen()])),
+    delete: remove,
+    cases: toCases,
+    export: print,
+    order: mail,
+    arrange: () => arrange.open(named(fronts()[fsel])),
+  },
+});
+seedFeatured().then(paint, () => {});
 
 /** "1 case", "2 cases": the theme's count words are plurals ending in s */
 const many = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, '') : word}`;
 function paint() {
   document.body.dataset.view = view;
   syncUrl();
-  if (menu) document.body.dataset.menu = '';
+  if (menu.at) document.body.dataset.menu = '';
   else delete document.body.dataset.menu;
   if (inspoOpen()) document.body.dataset.inspo = '';
   else delete document.body.dataset.inspo;
@@ -942,26 +928,7 @@ function paint() {
     ].flatMap(([k, v]) => [ink$('dt', k), ink$('dd', v)]),
   );
 
-  // the console's flow: the chosen option stays as the heading, then a question or the work
-  const ul = $('commands');
-  const row = ([id, s, ok]: Row, i: number) => {
-    const l = button(s, ok && i === cmd, () => (!ok ? sfx.cancel() : cmd === i ? press('a') : (sfx.tick(), (cmd = i), paint())), [ok ? '' : 'off', id === 'delete' ? 'del' : ''].filter(Boolean).join(' '));
-    // still focusable, so a screen reader finds the row and hears why nothing happens
-    if (!ok) l.firstElementChild!.ariaDisabled = 'true';
-    return l;
-  };
-  if (menu === 1) ul.replaceChildren(...rows().map(row));
-  else if (menu === 2) ul.replaceChildren(li(ink$('p', S.print)), ...rows().map(row));
-  else if (menu === 3) {
-    ul.replaceChildren(
-      li(ink$('p', S.delete, 'del')),
-      li(ink$('p', S.sure)),
-      button(S.yes, yes, () => (yes ? press('a') : (sfx.tick(), (yes = true), paint()))),
-      button(S.no, !yes, () => (!yes ? press('a') : (sfx.tick(), (yes = false), paint()))),
-    );
-  } else if (menu === 4) ul.replaceChildren(...(theme.order ? [S.print, S.printing] : [S.exportStl, S.loading]).map((t) => li(ink$('p', t))), li(ink$('p', S.keep)));
-  else if (menu === 5) ul.replaceChildren(li(ink$('p', S.options)), ...rows().map(row));
-  else ul.replaceChildren();
+  $('commands').replaceChildren(...menu.items());
 
   // the rows beside the phone: edit's or a tool's
   const parts = $('parts');
@@ -986,7 +953,7 @@ function paint() {
 
   const bar = $('bar');
   const keys: [Press | Dir, string, string?][] =
-    menu === 4 ? [] : menu ? menuBar() : view === 'edit' ? edit.bar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
+    menu.at ? menu.bar() : view === 'edit' ? edit.bar() : inTool() ? play.bar() : view === 'cases' && gallery ? [['a', S.remix], ['b', S.back], ...(peek ? [] : [['x', S.preview] as [Press, string]])] : view === 'cases' && !list.length ? [['a', S.enter], ['b', S.back]] : view === 'models' && !READY.has(p.id) ? [['b', S.back], ['x', S.info]]
     : view === 'cases' && !gallery && tpl() === store.worn ? [['b', S.back], ['x', S.options]] : bars[view];
   // marks with no word of their own stay on one line with the next, which names them; a screen reader hears each as that word and its way
   const groups: HTMLElement[] = [];
@@ -1008,7 +975,7 @@ function paint() {
     b.title = keysOf[k] ?? '';
     group ??= document.createElement('div');
     // the front page's Theme is no step on the way in: it sits apart, at the bar's right
-    if (view === 'boot' && !menu && k === 'x') group.className = 'aside';
+    if (view === 'boot' && !menu.at && k === 'x') group.className = 'aside';
     group.append(b);
     if (s || i === keys.length - 1) {
       groups.push(group);
@@ -1034,7 +1001,7 @@ const STAGGER = 0.14;
 /** the cases page; its designs pop in one by one after delay seconds */
 function openCases(delay: number) {
   view = 'cases';
-  menu = 0;
+  menu.shut();
   ring = clamp(ring, 0, Math.max(shown().length - 1, 0));
   turn = ring - page() * RING;
   const now = clock();
@@ -1154,7 +1121,7 @@ async function engraveCase(t: Template) {
     await new Promise((r) => setTimeout(r, 180));
     swap(() => {
       for (const it of shown()) it.opacity = 0;
-      menu = 0;
+      menu.shut();
       view = 'play';
       play = bed;
       bed.enter();
@@ -1175,7 +1142,7 @@ async function engraveCase(t: Template) {
           .then(() => {
             bed.exit();
             view = home;
-            if (home === 'detail') (menu = 1), (cmd = 0), dress();
+            if (home === 'detail') menu.open('list'), dress();
             else tryOn();
             camera.position.copy(camAt());
             paint();
@@ -1190,12 +1157,12 @@ async function engraveCase(t: Template) {
 
 /** Export: the picked design goes on the phone, blows away and downloads */
 function print() {
-  const i = view === 'detail' ? store.worn : tpl();
+  const i = chosen();
   const t = store.list[i] ?? (view === 'detail' ? stock() : undefined);
   if (!t) return;
   if (i >= 0) putOn(i);
   wear(t);
-  menu = 4;
+  menu.hold(true);
   sfx.print();
   printAt = clock();
   const file = `iphone-${card.id}-${designName(t).toLowerCase().replace(/\s+/g, '-')}.stl`;
@@ -1205,7 +1172,7 @@ function print() {
     saveTemplates(store);
   }
   setTimeout(() => {
-    menu = view === 'detail' ? 1 : 0;
+    menu.hold(false);
     printAt = -1;
     paint();
   }, 1800);
@@ -1215,13 +1182,13 @@ function print() {
 function mail() {
   const t = store.list[tpl()];
   if (!t) return;
-  menu = 0;
+  menu.shut();
   location.href = `mailto:${theme.order}?subject=${encodeURIComponent(`${label(card.id)} ${designName(t)} ${S.case}`)}`;
 }
 
 /** Delete: that design only */
 function remove() {
-  const i = view === 'detail' ? store.worn : tpl();
+  const i = chosen();
   const t = store.list[i];
   if (!t) return;
   store.list.splice(i, 1);
@@ -1230,7 +1197,6 @@ function remove() {
   dropItem(t);
   if (t.cut) dropImport(t.cut).catch(() => {});
   saveTemplates(store);
-  menu = 0;
   ring = clamp(ring, 0, Math.max(shown().length - 1, 0));
   turn = ring - page() * RING;
   dress();
@@ -1254,7 +1220,7 @@ function toCases() {
 /** edit opens on a copy of look; its Save goes over design at, or in as a new design when at is -1 */
 function startEdit(look: Look, at: number) {
   back = view === 'detail' ? 'detail' : 'cases';
-  menu = 0;
+  menu.shut();
   view = 'edit';
   edit.start(look, at);
 }
@@ -1328,83 +1294,14 @@ function arrive(r: string) {
   }, 400);
 }
 
-/** a key while the command list is open */
-function command(k: Press) {
-  if (menu === 4) return;
-  if (k === 'b') {
-    sfx.cancel();
-    // back one level, the cursor on the row that opened it
-    cmd = menu === 1 || menu === 5 ? 0 : opener;
-    menu = menu === 1 || menu === 5 ? 0 : 1;
-    if (view === 'detail' && !menu) {
-      view = 'models';
-    }
-    return paint();
-  }
-  if (k === 'y') {
-    if (!inspoOpen()) return;
-    sfx.confirm();
-    gallery = true;
-    ring = 0;
-    openCases(0.1);
-    tryOn();
-    return paint();
-  }
-  if (k !== 'a') return;
-  if (menu === 3) {
-    if (yes) {
-      sfx.confirm();
-      remove();
-      if (view === 'detail') menu = 1;
-      cmd = 0;
-    } else {
-      sfx.cancel();
-      menu = 1;
-      cmd = opener;
-    }
-    return paint();
-  }
-  const r = rows()[cmd];
-  if (!r?.[2]) return sfx.cancel();
+/** Y on detail: the finished designs on the ring */
+function toShowcase() {
+  if (!inspoOpen()) return;
   sfx.confirm();
-  // a look is read once at load: keep it, drop any ?theme=, reload
-  if (menu === 5) {
-    if (r[0] === 'motion') {
-      toggleStill();
-      return paint();
-    }
-    if (r[0] === 'sound') {
-      sfx.toggleMute();
-      return paint();
-    }
-    if (r[0] === 'arrange') {
-      menu = 0;
-      paint();
-      return arrange.open(named(fronts()[fsel]));
-    }
-    if (r[0] === themeLook) {
-      menu = 0;
-      return paint();
-    }
-    localStorage.setItem('case.theme', r[0]);
-    location.replace(location.pathname);
-    return;
-  }
-  const i = view === 'detail' ? store.worn : tpl();
-  const t = store.list[i];
-  if (r[0] === 'new') editable() ? startEdit(starts[0].look, -1) : keep(starts[0].look);
-  else if (r[0] === 'cases') toCases();
-  else if (r[0] === 'edit') startEdit(t, i);
-  else if (r[0] === 'engrave') return void engraveCase(t);
-  else if (r[0] === 'copy') editable() ? startEdit(t, -1) : keep(t);
-  else if (r[0] === 'print' && !theme.order) print();
-  else if (r[0] === 'print' || r[0] === 'delete') {
-    opener = cmd;
-    menu = r[0] === 'print' ? 2 : 3;
-    cmd = 0;
-    yes = false;
-  } else if (r[0] === 'export') print();
-  else mail();
+  gallery = true;
+  ring = 0;
+  openCases(0.1);
+  tryOn();
   paint();
 }
 
@@ -1415,11 +1312,10 @@ function press(k: Press) {
   // + belongs to the playground alone
   if (k === 'plus') return;
   if (view === 'boot') {
-    if (menu) return command(k);
+    if (menu.at) return menu.press(k);
     if (k === 'x') {
       sfx.confirm();
-      menu = 5;
-      cmd = looks.indexOf(themeLook as (typeof looks)[number]);
+      menu.open('options');
       return paint();
     }
     if (k === 'y') {
@@ -1442,13 +1338,12 @@ function press(k: Press) {
     sfx.confirm();
     opened = openPhone(phones[msel]);
     view = 'detail';
-    menu = 1;
-    cmd = 0;
+    menu.open('list');
     // detail's rows work on the worn design
     ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
-  } else if (view === 'detail') return command(k);
+  } else if (view === 'detail') return k === 'y' ? toShowcase() : menu.press(k);
   else if (view === 'cases') {
-    if (menu) return command(k);
+    if (menu.at) return menu.press(k);
     if (gallery) {
       if (k === 'a') {
         sfx.confirm();
@@ -1463,8 +1358,7 @@ function press(k: Press) {
         dress();
         ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
         view = 'detail';
-        menu = 1;
-        cmd = 0;
+        menu.open('list');
       } else return sfx.cancel();
       return paint();
     }
@@ -1472,15 +1366,13 @@ function press(k: Press) {
       if (from === 'boot') return leave();
       sfx.cancel();
       view = 'detail';
-      menu = 1;
-      cmd = 0;
+      menu.open('list');
       msel = models.indexOf(fit);
       ring = Math.max(edited().indexOf(store.list[store.worn]), 0);
     } else if (k === 'x') {
       if (!shown().length) return sfx.cancel();
       sfx.confirm();
-      menu = 1;
-      cmd = 0;
+      menu.open('list');
     } else if (k === 'a') {
       // A puts the picked design on the phone; on the bare phone it opens the model's detail, where New is
       const i = tpl();
@@ -1492,8 +1384,7 @@ function press(k: Press) {
       if (i < 0) {
         msel = models.indexOf(fit);
         view = 'detail';
-        menu = 1;
-        cmd = 0;
+        menu.open('list');
       }
     }
   } else if (view === 'edit') return edit.press(k);
@@ -1509,7 +1400,7 @@ function move(dx: number, dy: number) {
   if (busy || flip) return;
   if (arrange.on) return arrange.nudge(dx, dy);
   if (inTool()) return play.move(dx, dy);
-  if (view === 'boot' && !menu) {
+  if (view === 'boot' && !menu.at) {
     const n = frontStep(dx, dy);
     if (n === fsel) return;
     fsel = n;
@@ -1518,17 +1409,9 @@ function move(dx: number, dy: number) {
     if (!dx || n < 0 || n >= models.length) return;
     msel = n;
   } else if (view === 'edit') return edit.move(dx, dy);
-  else if (view === 'info' || menu === 4) return;
-  else if (menu === 3) yes = !yes;
-  else if (menu) {
-    // up and down step over the rows that cannot be picked
-    const r = rows();
-    if (!dy) return;
-    let n = cmd;
-    do n = (n + dy + r.length) % r.length;
-    while (!r[n][2] && n !== cmd);
-    if (n === cmd) return;
-    cmd = n;
+  else if (view === 'info') return;
+  else if (menu.at) {
+    if (!menu.step(dy)) return;
   } else {
     // ←/→ turn the ring, ↑/↓ change its page
     const n = shown().length;
@@ -1699,7 +1582,7 @@ canvas.addEventListener('pointerdown', (e) => {
   // one pointer on a playground shelf icon lifts it, for a drag onto the bed
   if (inTool() && touches.size === 1) play.lift(...ndc(e));
   if (view === 'edit') edit.grab();
-  if ((view === 'cases' || view === 'detail') && menu < 2) {
+  if ((view === 'cases' || view === 'detail') && (!menu.at || menu.at === 'list')) {
     grab = true;
     fling = 0;
   }
@@ -1791,7 +1674,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (Math.hypot(dx, e.clientY - d.y) > 8) return;
   if (inTool()) return play.tap((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   if (view === 'edit') return edit.tap(e.clientX, e.clientY);
-  const list = view === 'boot' ? fronts().map((i) => front[i]) : view === 'models' ? models : view === 'cases' && !menu ? shown() : [];
+  const list = view === 'boot' ? fronts().map((i) => front[i]) : view === 'models' ? models : view === 'cases' && !menu.at ? shown() : [];
   if (!list.length) return;
   ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
   const hit = ray.intersectObjects(list.filter((it) => it.holder.visible).map((it) => it.holder), true)[0];
@@ -1816,7 +1699,7 @@ canvas.addEventListener('pointerup', (e) => {
 
 if (import.meta.env.DEV)
   picker(
-    () => (menu ? `${view} menu ${menu}` : view),
+    () => (menu.at ? `${view} menu ${menu.at}` : view),
     (x, y) => {
       const named: [Item, string][] = [
         ...models.map((it, i): [Item, string] => [it, `model ${phones[i].id}`]),
@@ -1849,4 +1732,4 @@ fromPage();
 lift(300);
 paint();
 // the phone's cases have to be in, or a link to them finds no icon to go in through
-void opened.catch(() => {}).then(() => view === 'boot' && !busy && !menu && arrive(start));
+void opened.catch(() => {}).then(() => view === 'boot' && !busy && !menu.at && arrive(start));
