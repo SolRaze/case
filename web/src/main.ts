@@ -918,8 +918,8 @@ function paint() {
   document.body.dataset.view = view;
   syncUrl();
   if (menu.at) document.body.dataset.menu = '';
-  if (concrete) canvas.style.filter = view === 'boot' && menu.at ? 'brightness(.35)' : ''; // the menu lies over pale blocks
   else delete document.body.dataset.menu;
+  if (concrete) canvas.style.filter = view === 'boot' && menu.at ? 'brightness(.35)' : ''; // the menu lies over pale blocks
   if (inspoOpen()) document.body.dataset.inspo = '';
   else delete document.body.dataset.inspo;
   const p = phones[msel];
