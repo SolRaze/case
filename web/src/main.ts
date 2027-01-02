@@ -92,7 +92,7 @@ let glowNight = 1; // the selection glow's scale: dimmed by night, or it outshin
 let pin: number | null = null; // the playground's Light pins the hour; null follows the clock
 // the front page's things on the grey field; a sheet look draws creases, Concrete lights its own
 const outline = theme.sheet || concrete ? null : outliner(low);
-outline?.field(115, C.field.map((v) => parseInt(v.slice(1, 3), 16) / 255));
+outline?.field(115, C.field.map((v) => parseInt(v.slice(1, 3), 16) / 255), 0); // a still field is midday's
 let relight = () => {};
 const studioIn = concrete ? studio(scene) : null;
 const shadows: { id: string; g: THREE.BufferGeometry }[] = []; // by thing, built again when it is turned
@@ -109,7 +109,7 @@ if (theme.sky) {
     l.angle += tilt;
     const s = lit(l, C.field);
     $('bg').style.background = s.background;
-    outline?.field(l.angle, s.greys);
+    outline?.field(l.angle, s.greys, s.faint);
     // placed as the static key, only turned by the hour: near the view axis a straight-on black back mirrors it and reads grey
     key.position.set(5 * s.key[0], 5 * s.key[1], -1);
     key.color.setHSL(...s.tint);

@@ -11,7 +11,7 @@ const CONTRAST = 3.6;
 export function outliner(low: THREE.WebGLRenderer) {
   const size = new THREE.Vector2();
   let frame = new THREE.FramebufferTexture(1, 1);
-  const u = { frame: { value: frame }, size: { value: size }, angle: { value: 0 }, grey: { value: [0, 0, 0, 0] }, shown: { value: 0 } };
+  const u = { frame: { value: frame }, size: { value: size }, angle: { value: 0 }, grey: { value: [0, 0, 0, 0] }, shown: { value: 0 }, strength: { value: 1 } };
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
     new THREE.ShaderMaterial({
@@ -19,7 +19,7 @@ export function outliner(low: THREE.WebGLRenderer) {
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
       // the field is #bg's css gradient: sRGB greys at 0, 40, 70 and 100%
       fragmentShader: `
-        uniform sampler2D frame; uniform vec2 size; uniform float angle, shown, grey[4];
+        uniform sampler2D frame; uniform vec2 size; uniform float angle, shown, strength, grey[4];
         bool solid(ivec2 d) {
           ivec2 p = ivec2(gl_FragCoord.xy) + d;
           return p.x >= 0 && p.y >= 0 && p.x < int(size.x) && p.y < int(size.y) && texelFetch(frame, p, 0).a > .997;
@@ -31,15 +31,16 @@ export function outliner(low: THREE.WebGLRenderer) {
           float g = mix(mix(mix(grey[0], grey[1], clamp(t / .4, 0., 1.)), grey[2], clamp((t - .4) / .3, 0., 1.)), grey[3], clamp((t - .7) / .3, 0., 1.));
           float field = pow((g + .055) / 1.055, 2.4);
           float l = min(1., ${CONTRAST.toFixed(2)} * (field + .05) - .05);
-          gl_FragColor = vec4(vec3(1.055 * pow(l, 1. / 2.4) - .055), shown * (1. - smoothstep(.24, .32, field)));
+          gl_FragColor = vec4(vec3(1.055 * pow(l, 1. / 2.4) - .055), shown * strength * (1. - smoothstep(.24, .32, field)));
         }`,
     }),
   );
   quad.frustumCulled = false;
   const scene = new THREE.Scene().add(quad), camera = new THREE.Camera();
   return {
-    /** the css field: its angle in degrees, its four stops' lightness 0 to 1 */
-    field(angle: number, grey: number[]) {
+    /** the css field: its angle in degrees, its four stops' lightness 0 to 1, how strong the line is on it */
+    field(angle: number, grey: number[], strength: number) {
+      u.strength.value = strength;
       u.angle.value = THREE.MathUtils.degToRad(angle);
       u.grey.value = grey;
     },

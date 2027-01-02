@@ -55,6 +55,8 @@ export function lit({ angle, el, night, dusk, moon }: Light, field: string[]) {
     background: `linear-gradient(${angle}deg, ${stops[0]}, ${stops[1]} 40%, ${stops[2]} 70%, ${stops[3]})`,
     /** the stops' lightness, 0 to 1 */
     greys,
+    /** how much the front things need an outline: none around midday, all from late afternoon to morning */
+    faint: 1 - ease(0.65, 0.95, L),
     /** the key light's screen direction, unit length */
     key: [Math.sin(at), Math.cos(at)] as const,
     /** the key light's colour as HSL, 0 to 1 */
