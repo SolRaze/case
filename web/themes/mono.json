@@ -99,7 +99,7 @@
   "lines": 448,
   "dot": 1,
   "spin": 0.9,
-  "parts": { "C3": "Bone 1", "C4": "Bone 2", "C5": "Bone 3", "C6": "Bone 4", "C7": "Bone 5", "clipper-seat": "Lighter seat", "clipper-bore": "Lighter hole", "cig-bore": "Cigarette hole", "cavity": "Phone space", "over-rim": "Rim opening", "port-clear": "Port opening" },
+  "parts": { "C3": "Bone 1", "C4": "Bone 2", "C5": "Bone 3", "C6": "Bone 4", "C7": "Bone 5", "clipper-seat": "Lighter seat", "clipper-bore": "Lighter hole", "cig-bore": "Cigarette hole", "cavity": "Phone space", "over-rim": "Rim trim", "port-clear": "Port opening" },
   "strings": {
     "engrave": "Engrave",
     "myCases": "My cases",
