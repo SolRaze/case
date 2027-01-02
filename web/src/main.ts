@@ -714,6 +714,7 @@ function studioStep(set: ReturnType<typeof studio>, dt: number, now: number, lit
 }
 
 let hiDrawn = false;
+let lined = 0; // the outline's own fade
 low.setAnimationLoop((t) => {
   timer.update(t);
   const dt = Math.min(timer.getDelta(), 0.05);
@@ -816,7 +817,9 @@ low.setAnimationLoop((t) => {
   camera.layers.set(0);
   if (studioIn) studioStep(studioIn, dt, now, lit);
   low.render(scene, camera);
-  outline?.draw(shown0);
+  // a thing still fading is see-through: its overlapping faces would each get a line
+  lined = fronts().every((i) => front[i].opacity > 0.998) ? damp(lined, shown0, 6, dt) : 0;
+  outline?.draw(lined);
   if (caseMesh.visible || bed.shown || rug.shown || hiDrawn) {
     camera.layers.set(1);
     hi.render(scene, camera);
