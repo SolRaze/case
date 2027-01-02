@@ -13,6 +13,7 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { built, dropImport, exportStl, IMPORT, isSet, keepImport, load, loadMy, loadTemplates, partSolid, saveTemplates, seedFeatured, type Design as Look, type Template } from './cases';
 import { combine, opsKey, partList, type Op, type Part } from './parts';
 import { inkLayer } from './ink';
+import { outliner } from './outline';
 import { arrow, glyph, ink$, li, type Press } from './glyph';
 import { editor, ghost, snapGrid } from './edit';
 import { menus } from './menu';
@@ -89,6 +90,9 @@ scene.add(camera, sky);
 const finish = theme.sky ? { ...theme.finish, satin: 0.6 } : theme.finish;
 let glowNight = 1; // the selection glow's scale: dimmed by night, or it outshines the field
 let pin: number | null = null; // the playground's Light pins the hour; null follows the clock
+// the front page's things on the grey field; a sheet look draws creases, Concrete lights its own
+const outline = theme.sheet || concrete ? null : outliner(low);
+outline?.field(115, C.field.map((v) => parseInt(v.slice(1, 3), 16) / 255));
 let relight = () => {};
 const studioIn = concrete ? studio(scene) : null;
 const shadows: { id: string; g: THREE.BufferGeometry }[] = []; // by thing, built again when it is turned
@@ -105,6 +109,7 @@ if (theme.sky) {
     l.angle += tilt;
     const s = lit(l, C.field);
     $('bg').style.background = s.background;
+    outline?.field(l.angle, s.greys);
     // placed as the static key, only turned by the hour: near the view axis a straight-on black back mirrors it and reads grey
     key.position.set(5 * s.key[0], 5 * s.key[1], -1);
     key.color.setHSL(...s.tint);
@@ -814,6 +819,7 @@ low.setAnimationLoop((t) => {
   camera.layers.set(0);
   if (studioIn) studioStep(studioIn, dt, now, lit);
   low.render(scene, camera);
+  outline?.draw(shown0);
   if (caseMesh.visible || bed.shown || rug.shown || hiDrawn) {
     camera.layers.set(1);
     hi.render(scene, camera);

@@ -48,10 +48,13 @@ export function lit({ angle, el, night, dusk, moon }: Light, field: string[]) {
   const L = night ? nL : dL + (nL - dL) * w;
   const hue = w < 0.5 ? 30 : 220;
   const sat = w < 0.5 ? Math.max(0, 0.14 * (1 - el / AT9)) * (1 - 2 * w) : 0.22 * (2 * w - 1);
-  const stops = field.map((v) => `hsl(${hue} ${sat * 100}% ${Math.min(95, (parseInt(v.slice(1, 3), 16) / 2.55) * L)}%)`);
+  const greys = field.map((v) => Math.min(0.95, (parseInt(v.slice(1, 3), 16) / 255) * L));
+  const stops = greys.map((g) => `hsl(${hue} ${sat * 100}% ${g * 100}%)`);
   const at = ((angle + 180) * Math.PI) / 180;
   return {
     background: `linear-gradient(${angle}deg, ${stops[0]}, ${stops[1]} 40%, ${stops[2]} 70%, ${stops[3]})`,
+    /** the stops' lightness, 0 to 1 */
+    greys,
     /** the key light's screen direction, unit length */
     key: [Math.sin(at), Math.cos(at)] as const,
     /** the key light's colour as HSL, 0 to 1 */
