@@ -88,6 +88,8 @@
     "pressed": "Pressed",
     "setButtons": "Set buttons",
     "pressKey": "Press",
+    "letGo": "Let go of\nevery button.",
+    "addUsb": "Add USB device",
     "skip": "Down skips it",
     "stop": "Stop",
     "sky": "Daylight",

@@ -2,6 +2,7 @@
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import * as sfx from './sound';
 import { padSetter } from './padset';
+import { canUsb } from './usb';
 import { button, ink$, li, type Press } from './glyph';
 
 const S = theme.strings;
@@ -10,7 +11,7 @@ const S = theme.strings;
 type Level = '' | 'list' | 'order' | 'sure' | 'busy' | 'options' | 'pad';
 /** what main.ts does for a row; the others are done here */
 type Act = 'new' | 'edit' | 'engrave' | 'copy' | 'delete' | 'cases' | 'export' | 'order' | 'arrange';
-type Row = [id: Act | 'print' | 'motion' | 'sound' | 'pad' | 'set' | 'reset' | (typeof looks)[number], label: string, ok: boolean];
+type Row = [id: Act | 'print' | 'motion' | 'sound' | 'pad' | 'set' | 'reset' | 'usb' | (typeof looks)[number], label: string, ok: boolean];
 type Deps = {
   paint: () => void;
   /** true on the detail page, where the list is the page itself and works on the worn design; the cases page's works on the picked one */
@@ -50,7 +51,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     }
     if (at === 'order') return [['export', S.export, true], ['order', S.order, !!theme.order]];
     if (at === 'options') return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true], ['sound', `${S.sound} ${sfx.silent() ? S.off : S.on}`, true], ['pad', S.controller, true], ['arrange', S.arrange, true]];
-    if (at === 'pad') return pads.setting ? [] : [['set', S.setButtons, pads.ready()], ['reset', S.reset, pads.changed()]];
+    if (at === 'pad') return pads.setting ? [] : [['set', S.setButtons, pads.ready()], ['reset', S.reset, pads.changed()], ...(canUsb ? [['usb', S.addUsb, true] as Row] : [])];
     return [];
   }
 
@@ -72,6 +73,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     else if (id === 'sound') sfx.toggleMute();
     else if (id === themeLook) at = '';
     else if (id === 'set') pads.start();
+    else if (id === 'usb') pads.add();
     else if (id === 'reset') pads.reset(), (cmd = 0);
     else if (id === 'pad') (opener = cmd), open('pad');
     else if (id === 'arrange') {
@@ -123,7 +125,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
       if (at === 'busy') return [work, work === S.print ? S.printing : S.loading, S.keep].map((t) => li(ink$('p', t)));
       if (at === 'pad') {
         const tap = (s: string, run: () => void) => button(s, true, () => (run(), paint()));
-        return [li(ink$('p', S.controller)), ...pads.lines(), ...(pads.setting ? [...(pads.skips ? [tap(S.skip, pads.skip)] : []), tap(S.stop, () => (sfx.cancel(), pads.stop()))] : rows().map(row))];
+        return [li(ink$('p', S.controller)), ...pads.lines(), ...(pads.setting ? [tap(S.skip, pads.skip), tap(S.stop, () => (sfx.cancel(), pads.stop()))] : rows().map(row))];
       }
       const head = at === 'order' ? S.print : at === 'options' ? S.options : '';
       return [...(head ? [li(ink$('p', head))] : []), ...rows().map(row)];

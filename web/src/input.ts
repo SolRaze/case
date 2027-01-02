@@ -4,7 +4,7 @@ import type { arranger } from './arrange';
 import type { editor } from './edit';
 import type { Press } from './glyph';
 import type { menus } from './menu';
-import { KEYS, STICK, buttons, current, hat } from './pad';
+import { KEYS, buttons, current, isDown, ways } from './pad';
 import type { Dir, playground } from './play';
 import * as sfx from './sound';
 
@@ -108,8 +108,8 @@ export function inputs({ canvas, view, busy, inTool, play, edit, menu, arrange, 
     const spent = menu.pad(p);
     if (!p) return;
     const at = buttons(p), plus = at[8], r3 = at[9];
-    const b = (i: number) => !!p.buttons[i]?.pressed;
-    const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
+    const b = (i: number) => isDown(p, i);
+    const [, , rx = 0, ry = 0] = p.axes;
     if (inTool() && Math.hypot(rx, ry) > DEAD) play().drag(rx * dt * 300, ry * dt * 300, 0, 0, play().stickRises);
     if (b(r3) && !held.has('r3') && inTool()) play().stickSwap(), paint();
     if (b(r3)) held.set('r3', now);
@@ -117,11 +117,7 @@ export function inputs({ canvas, view, busy, inTool, play, edit, menu, arrange, 
     if (!spent && b(plus) && !held.has('plus')) press('plus');
     if (b(plus)) held.set('plus', now);
     else held.delete('plus');
-    const standard = p.mapping === 'standard';
-    const [hl, hr, hu, hd] = standard ? [false, false, false, false] : hat(p.axes);
-    // 12 to 15 are a standard pad's d-pad; on a raw one they may be any button, one set by hand or about to be
-    const d = (i: number) => b(i) && (standard || !(spent || at.includes(i)));
-    const on: Record<string, boolean> = { left: d(14) || hl || x < -STICK, right: d(15) || hr || x > STICK, up: d(12) || hu || y < -STICK, down: d(13) || hd || y > STICK };
+    const [left, right, up, down] = ways(p, spent), on: Record<string, boolean> = { left, right, up, down };
     KEYS.slice(0, 8).forEach((k, i) => (on[k] = b(at[i])));
     for (const k in on) {
       // while the buttons are being set only the directions count
