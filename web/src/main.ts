@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import '@fontsource/arimo/latin-700.css';
-import theme, { still, toggleStill } from './theme';
+import theme, { still } from './theme';
 import specs from '../phones.json';
 import { buildLocked, buildPhone, edges, lockedEdge, framed, label, look, lookT, sheetLook, type PhoneSpec } from './phone';
 import { buildJacket, buildLogo, buildPlay, buildReal, buildRugged, buildSolder, realIcons } from './logo';
@@ -17,7 +17,7 @@ import { outliner } from './outline';
 import { arrow, glyph, ink$, li, type Press } from './glyph';
 import { editor, ghost, snapGrid } from './edit';
 import { menus } from './menu';
-import { KEYS, STICK, buttons, current, hat } from './pad';
+import { DIR, hand, inputs } from './input';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
 import { playground, type Dir } from './play';
@@ -457,9 +457,6 @@ let back: 'cases' | 'detail' = 'cases'; // where edit returns
 let printAt = -1;
 let flip: { i: number; t0: number; dir: 1 | -1 } | null = null;
 let busy = false;
-let drag = 0; // models: how far a held swipe has carried the row, in phones
-let fling = 0; // extra spin from a swipe, decays to the idle spin
-let grab = false; // a finger is on the open phone: it turns with the finger, not by itself
 let dist = 4;
 let loading = false;
 
@@ -527,7 +524,7 @@ const tallest = Math.max(...models.map((m) => m.h));
 const STEP = () => (portrait() ? 0.5 : 0.2);
 function gridTarget(i: number): Target {
   if (view !== 'models') return gone(i);
-  const o = i - msel + drag;
+  const o = i - msel + hand.drag;
   const a = Math.abs(o);
   return {
     pos: ahead(o * STEP(), 0.03, D + Math.min(a, 2) * 1.2),
@@ -535,7 +532,7 @@ function gridTarget(i: number): Target {
     opacity: clamp(2.5 - a, 0, 1),
     spin: false,
     yaw: -clamp(o, -1, 1) * 0.5,
-    sway: sway(i === msel && !drag),
+    sway: sway(i === msel && !hand.drag),
   };
 }
 /** the cases page's middle, in fractions of the view: the ring sits round it */
@@ -661,10 +658,10 @@ function pose(it: Item, t: Target, dt: number, grow = 1) {
   it.pos.z = damp(it.pos.z, t.pos.z, 7, dt);
   it.scale = damp(it.scale, t.scale, 7, dt);
   it.opacity = damp(it.opacity, t.opacity, 6, dt);
-  if (t.spin && grab) {
+  if (t.spin && hand.grab) {
     // pointermove turns it
   } else if (t.spin) {
-    it.spin += dt * (idle() + fling);
+    it.spin += dt * (idle() + hand.fling);
     it.tilt = damp(it.tilt, -0.05, 4, dt);
   } else {
     // ease back to the rest pose the short way round
@@ -721,10 +718,10 @@ low.setAnimationLoop((t) => {
   timer.update(t);
   const dt = Math.min(timer.getDelta(), 0.05);
   const now = clock();
-  pad(now, dt);
+  input.pad(now, dt);
   bed.frame(dt, now);
   rug.frame(dt, now);
-  fling = damp(fling, 0, 1.5, dt);
+  hand.fling = damp(hand.fling, 0, 1.5, dt);
   const open = view === 'cases' || view === 'detail' || view === 'edit';
 
   models.forEach((it, i) => pose(it, view === 'info' && i === msel ? infoTarget(it) : open && it === fit ? openTarget(it) : gridTarget(i), dt, view === 'models' ? pop(it, now) : 1));
@@ -1488,114 +1485,11 @@ function move(dx: number, dy: number) {
   paint();
 }
 
-addEventListener('keydown', (e) => {
-  const k = e.key.toLowerCase();
-  // the arrange panel's own fields keep their keys, Esc aside
-  if (arrange.on && k !== 'escape' && e.target instanceof HTMLElement && e.target.closest('#arrange')) return;
-  const map: Record<string, () => void> = {
-    arrowleft: () => move(-1, 0),
-    arrowright: () => move(1, 0),
-    arrowup: () => move(0, -1),
-    arrowdown: () => move(0, 1),
-    enter: () => press('a'),
-    a: () => press('a'),
-    ' ': () => press('a'),
-    escape: () => press('b'),
-    backspace: () => press('b'),
-    b: () => press('b'),
-    x: () => press('x'),
-    y: () => press('y'),
-    l: () => press('l'),
-    r: () => press('r'),
-    m: sfx.toggleMute,
-    q: () => (toggleStill(), sfx.tick(), paint()),
-    '+': () => press('plus'),
-    '=': () => press('plus'),
-    '-': edit.resetMove,
-    z: () => {
-      if (view !== 'edit' || !edit.undo()) return sfx.cancel();
-      sfx.tick();
-      paint();
-    },
-  };
-  // the browser's own chords stay the browser's; naming in the playground takes the keys it types; a held key repeats only where a step should
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  // a button reached with Tab takes its own Enter and Space
-  if ((k === 'enter' || k === ' ') && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return;
-  if (inTool() && !busy && play.type(e.key)) return e.preventDefault();
-  // shift with ↑ ↓ is ZR and ZL: the playground's up and down
-  if (e.shiftKey && (k === 'arrowup' || k === 'arrowdown')) {
-    e.preventDefault();
-    return press(k === 'arrowup' ? 'zr' : 'zl');
-  }
-  if (e.repeat && !k.startsWith('arrow') && k !== 'l' && k !== 'r') return;
-  if (map[k]) {
-    e.preventDefault();
-    map[k]();
-  }
-});
-// the playground's shelf tells a tap of A from a hold, so it hears A let go
-addEventListener('keyup', (e) => {
-  if (inTool() && ['enter', 'a', ' '].includes(e.key.toLowerCase())) play.release();
-});
-// a controller works the page as the keys do: the standard mapping's face buttons, shoulders and triggers press, the d-pad and the left stick move,
-// the right stick turns the playground's bed. A held direction, shoulder or trigger repeats after HOLD, then every AGAIN; held is each one's next repeat time
-const DIR: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-const REPEAT = new Set(['l', 'r', 'zl', 'zr']);
-const HOLD = 0.4, AGAIN = 0.08, DEAD = 0.2;
-const held = new Map<string, number>();
-function pad(now: number, dt: number) {
-  const p = current();
-  const spent = menu.pad(p);
-  if (!p) return;
-  const at = buttons(p), plus = at[8], r3 = at[9];
-  const b = (i: number) => !!p.buttons[i]?.pressed;
-  const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
-  if (inTool() && Math.hypot(rx, ry) > DEAD) play.drag(rx * dt * 300, ry * dt * 300, 0, 0, play.stickRises);
-  if (b(r3) && !held.has('r3') && inTool()) play.stickSwap(), paint();
-  if (b(r3)) held.set('r3', now);
-  else held.delete('r3');
-  if (!spent && b(plus) && !held.has('plus')) press('plus');
-  if (b(plus)) held.set('plus', now);
-  else held.delete('plus');
-  const standard = p.mapping === 'standard';
-  const [hl, hr, hu, hd] = standard ? [false, false, false, false] : hat(p.axes);
-  // 12 to 15 are a standard pad's d-pad; on a raw one they may be any button, one set by hand or about to be
-  const d = (i: number) => b(i) && (standard || !(spent || at.includes(i)));
-  const on: Record<string, boolean> = { left: d(14) || hl || x < -STICK, right: d(15) || hr || x > STICK, up: d(12) || hu || y < -STICK, down: d(13) || hd || y > STICK };
-  KEYS.slice(0, 8).forEach((k, i) => (on[k] = b(at[i])));
-  for (const k in on) {
-    // while the buttons are being set only the directions count
-    if (spent && !(k in DIR)) {
-      held.delete(k);
-      continue;
-    }
-    const next = held.get(k);
-    if (!on[k]) {
-      if (k === 'a' && held.has(k) && inTool()) play.release();
-      held.delete(k);
-    } else if (next === undefined || ((k in DIR || REPEAT.has(k)) && now >= next)) {
-      held.set(k, now + (next === undefined ? HOLD : AGAIN));
-      // a pad press resumes the sound where the browser counts it as a gesture
-      sfx.unlock();
-      if (k in DIR) move(...DIR[k]);
-      else press(k as Press);
-    }
-  }
-}
-
 // a changed draft is lost with the tab, so closing it asks
 addEventListener('beforeunload', (e) => {
   if (view === 'edit' && edit.changed()) e.preventDefault();
 });
 
-// audio may only start inside a gesture
-// every gesture resumes it: a browser that suspends it on focus loss (Steam's overlay) only lets a gesture start it again
-addEventListener('pointerdown', sfx.unlock, { capture: true });
-addEventListener('keydown', sfx.unlock, { capture: true });
-
-// touch: tap picks, a second tap on the picked icon is A; vertical drag scrolls the grid,
-// on the cases and detail pages a touch holds the phone and a drag turns and tips it, let go mid-swipe and it flings on
 const ray = new THREE.Raycaster();
 const canvas = $('view');
 /** the front thing under a window point */
@@ -1625,116 +1519,11 @@ const arrange = arranger(canvas, {
     paint();
   },
 });
-/** radians per pixel dragged across the open phone */
-const TURN = 0.012;
-let down: { x: number; y: number; last: number; lastY: number; t: number; v: number } | null = null;
-// two fingers on the playground pinch its bed's zoom
-const touches = new Map<number, [number, number]>();
-const spread = () => {
-  const [a, b] = [...touches.values()];
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
-};
-canvas.addEventListener('pointerdown', (e) => {
-  touches.set(e.pointerId, [e.clientX, e.clientY]);
-  down = { x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, v: 0 };
-  // one pointer on a playground shelf icon lifts it, for a drag onto the bed
-  if (inTool() && touches.size === 1) play.lift(...ndc(e));
-  if (view === 'edit') edit.grab();
-  if ((view === 'cases' || view === 'detail') && (!menu.at || menu.at === 'list')) {
-    grab = true;
-    fling = 0;
-  }
-  canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove', (e) => {
-  if (!down) return;
-  if (view === 'edit' && edit.carry(e.clientX - down.x, e.clientY - down.y)) return;
-  if (inTool() && touches.size === 2 && touches.has(e.pointerId)) {
-    // two fingers pinch the zoom and, moving together, raise the bed
-    const was = spread();
-    const mid = () => [...touches.values()].reduce((y, t) => y + t[1] / 2, 0);
-    const midWas = mid();
-    touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (was > 0) play.zoomBy(spread() / was);
-    play.drag(0, mid() - midWas, 0, 0, true);
-  } else if (inTool() && play.carryTo(...ndc(e))) {
-    // a lifted icon out over the bed rides the pointer
-  } else if (inTool()) {
-    // the drag acts where it started: over the shelf it scrolls, over the bed it turns, or with shift or the right button raises it
-    play.drag(e.clientX - down.last, e.clientY - down.lastY, down.x / innerWidth, down.y / innerHeight, e.shiftKey || (e.buttons & 2) > 0);
-    down.last = e.clientX;
-    down.lastY = e.clientY;
-  } else if (view === 'models') {
-    // the row follows the finger, never past its ends
-    drag = clamp((e.clientX - down.x) / (STEP() * innerWidth), msel - models.length + 1, msel);
-  } else if (view === 'edit') {
-    edit.turn((e.clientX - down.last) * TURN, (e.clientY - down.lastY) * TURN);
-    down.last = e.clientX;
-    down.lastY = e.clientY;
-  } else if (grab) {
-    const dx = (e.clientX - down.last) * TURN;
-    fit.spin += dx;
-    fit.tilt = clamp(fit.tilt + (e.clientY - down.lastY) * TURN, -0.7, 0.7);
-    down.v = dx / Math.max((e.timeStamp - down.t) / 1000, 1e-3);
-    down.last = e.clientX;
-    down.lastY = e.clientY;
-    down.t = e.timeStamp;
-  }
-});
-/** a pointer's place in view fractions -1 to 1, y up */
-const ndc = (e: PointerEvent): [number, number] => [(e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1];
-const untouch = (e: PointerEvent) => {
-  if (inTool() && touches.size === 1) play.drop(...ndc(e));
-  touches.delete(e.pointerId);
-};
-// the right button drags the playground's bed up and down, so its menu stays shut there
-canvas.addEventListener('contextmenu', (e) => inTool() && e.preventDefault());
-canvas.addEventListener('pointerup', untouch);
-canvas.addEventListener('pointercancel', (e) => {
-  touches.delete(e.pointerId);
-  if (inTool()) play.drop();
-});
-canvas.addEventListener(
-  'wheel',
-  (e) => {
-    if (!inTool()) return;
-    e.preventDefault();
-    play.wheel(e.deltaY + e.deltaX, e.clientX / innerWidth, e.clientY / innerHeight);
-  },
-  { passive: false },
-);
-canvas.addEventListener('pointercancel', () => {
-  down = null;
-  drag = 0;
-  grab = false;
-});
-canvas.addEventListener('pointerup', (e) => {
-  const d = down;
-  down = null;
-  if (!d) return;
-  if (grab) {
-    grab = false;
-    // a swipe still moving at release carries on, a held stop does not
-    if (e.timeStamp - d.t < 80) fling = clamp(d.v - idle(), -30, 30);
-  }
-  const dx = e.clientX - d.x;
-  if (drag) {
-    // a swipe lands on the nearest phone, a quick flick at least one along
-    const n = clamp(Math.round(msel - drag - (e.timeStamp - d.t < 250 ? Math.sign(drag) * 0.4 : 0)), 0, models.length - 1);
-    drag = 0;
-    if (n !== msel) {
-      msel = n;
-      sfx.tick();
-      paint();
-    }
-    return;
-  }
-  if (Math.hypot(dx, e.clientY - d.y) > 8) return;
-  if (inTool()) return play.tap((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  if (view === 'edit') return edit.tap(e.clientX, e.clientY);
+/** a tap on a thing picks it, on the picked one it is A */
+function tap(x: number, y: number) {
   const list = view === 'boot' ? fronts().map((i) => front[i]) : view === 'models' ? models : view === 'cases' && !menu.at ? shown() : [];
   if (!list.length) return;
-  ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  ray.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
   const hit = ray.intersectObjects(list.filter((it) => it.holder.visible).map((it) => it.holder), true)[0];
   if (!hit) return;
   let o: THREE.Object3D = hit.object;
@@ -1753,6 +1542,27 @@ canvas.addEventListener('pointerup', (e) => {
   }
   sfx.tick();
   paint();
+}
+
+const input = inputs({
+  canvas, inTool, edit, menu, arrange, press, move, paint, tap, idle,
+  view: () => view,
+  busy: () => busy,
+  play: () => play,
+  turn: (spin, tilt) => {
+    fit.spin += spin;
+    fit.tilt = clamp(fit.tilt + tilt, -0.7, 0.7);
+  },
+  row: {
+    at: () => msel,
+    last: models.length - 1,
+    step: STEP,
+    pick: (n) => {
+      msel = n;
+      sfx.tick();
+      paint();
+    },
+  },
 });
 
 if (import.meta.env.DEV)
