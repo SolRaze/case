@@ -1,15 +1,16 @@
 // the command list: a design's commands, the front page's options and the questions they lead to; main.ts hands it the keys while it is open
 import theme, { look as themeLook, looks, still, toggleStill } from './theme';
 import * as sfx from './sound';
+import { padSetter } from './padset';
 import { button, ink$, li, type Press } from './glyph';
 
 const S = theme.strings;
 
-/** '' shut, list a design's commands, order Export or Order, sure the question before Delete, busy an export or Engrave's start under way, options the front page's */
-type Level = '' | 'list' | 'order' | 'sure' | 'busy' | 'options';
+/** '' shut, list a design's commands, order Export or Order, sure the question before Delete, busy an export or Engrave's start under way, options the front page's, pad its Controller page */
+type Level = '' | 'list' | 'order' | 'sure' | 'busy' | 'options' | 'pad';
 /** what main.ts does for a row; the others are done here */
 type Act = 'new' | 'edit' | 'engrave' | 'copy' | 'delete' | 'cases' | 'export' | 'order' | 'arrange';
-type Row = [id: Act | 'print' | 'motion' | 'sound' | (typeof looks)[number], label: string, ok: boolean];
+type Row = [id: Act | 'print' | 'motion' | 'sound' | 'pad' | 'set' | 'reset' | (typeof looks)[number], label: string, ok: boolean];
 type Deps = {
   paint: () => void;
   /** true on the detail page, where the list is the page itself and works on the worn design; the cases page's works on the picked one */
@@ -26,6 +27,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
   let cmd = 0;
   let yes = false;
   let work = ''; // the heading over a held list
+  const pads = padSetter(paint);
   let opener = 0; // the row that opened the list's second level, where B puts the cursor back
 
   /** what can be done to a design; more: the phone has others to go to */
@@ -47,7 +49,8 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
         : [['new', S.new, h.starts], ['export', S.exportStl, h.stock], ...(h.some ? [['cases', S.myCases, true] as Row] : [])];
     }
     if (at === 'order') return [['export', S.export, true], ['order', S.order, !!theme.order]];
-    if (at === 'options') return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true], ['sound', `${S.sound} ${sfx.silent() ? S.off : S.on}`, true], ['arrange', S.arrange, true]];
+    if (at === 'options') return [...looks.map((l): Row => [l, S[l], true]), ['motion', `${S.motion} ${still.matches ? S.reduced : S.full}`, true], ['sound', `${S.sound} ${sfx.silent() ? S.off : S.on}`, true], ['pad', S.controller, true], ['arrange', S.arrange, true]];
+    if (at === 'pad') return pads.setting ? [] : [['set', S.setButtons, pads.ready()], ['reset', S.reset, pads.changed()]];
     return [];
   }
 
@@ -68,6 +71,9 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     if (id === 'motion') toggleStill();
     else if (id === 'sound') sfx.toggleMute();
     else if (id === themeLook) at = '';
+    else if (id === 'set') pads.start();
+    else if (id === 'reset') pads.reset(), (cmd = 0);
+    else if (id === 'pad') (opener = cmd), open('pad');
     else if (id === 'arrange') {
       at = '';
       paint();
@@ -94,7 +100,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     },
     /** the bar: A names the picked row's act and is left off a row it cannot do; B closes the list, or leaves the page when the list is the page, as detail's is */
     bar(): [Press, string][] {
-      if (at === 'busy') return [];
+      if (at === 'busy' || pads.setting) return [];
       const r = rows()[cmd];
       const a = at === 'sure' ? (yes ? S.yes : S.no) : at === 'options' ? S.enter : r?.[2] ? r[1] : '';
       return [...(a ? [['a', a] as [Press, string]] : []), ['b', detail() && at === 'list' ? S.back : S.close]];
@@ -115,6 +121,10 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
           button(S.no, !yes, () => (!yes ? press('a') : (sfx.tick(), (yes = false), paint()))),
         ];
       if (at === 'busy') return [work, work === S.print ? S.printing : S.loading, S.keep].map((t) => li(ink$('p', t)));
+      if (at === 'pad') {
+        const tap = (s: string, run: () => void) => button(s, true, () => (run(), paint()));
+        return [li(ink$('p', S.controller)), ...pads.lines(), ...(pads.setting ? [...(pads.skips ? [tap(S.skip, pads.skip)] : []), tap(S.stop, () => (sfx.cancel(), pads.stop()))] : rows().map(row))];
+      }
       const head = at === 'order' ? S.print : at === 'options' ? S.options : '';
       return [...(head ? [li(ink$('p', head))] : []), ...rows().map(row)];
     },
@@ -122,6 +132,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     step(dy: number): boolean {
       if (at === 'busy') return false;
       if (at === 'sure') return (yes = !yes), true;
+      if (pads.setting) return dy > 0 && pads.skip(), false;
       const r = rows();
       if (!dy) return false;
       let n = cmd;
@@ -132,12 +143,16 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
       return true;
     },
     press: (k: Press) => press(k),
+    /** the controller each frame; true when the Controller page spends its buttons */
+    pad: (p: Gamepad | undefined) => at === 'pad' && pads.frame(p),
   };
 
   function press(k: Press) {
     if (at === 'busy') return;
     if (k === 'b') {
       sfx.cancel();
+      if (pads.setting) return pads.stop(), paint();
+      if (at === 'pad') return open('options', opener), paint();
       // back one level, the cursor on the row that opened it
       const top = at === 'list' || at === 'options';
       open(top ? '' : 'list', top ? 0 : opener);

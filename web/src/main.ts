@@ -16,7 +16,7 @@ import { inkLayer } from './ink';
 import { arrow, glyph, ink$, li, type Press } from './glyph';
 import { editor, ghost, snapGrid } from './edit';
 import { menus } from './menu';
-import { STICK, buttons, hat } from './pad';
+import { KEYS, STICK, buttons, current, hat } from './pad';
 import * as sfx from './sound';
 import { picker, screenRect } from './pick';
 import { playground, type Dir } from './play';
@@ -919,7 +919,7 @@ function paint() {
   syncUrl();
   if (menu.at) document.body.dataset.menu = '';
   else delete document.body.dataset.menu;
-  if (concrete) canvas.style.filter = view === 'boot' && menu.at ? 'brightness(.35)' : ''; // the menu lies over pale blocks
+  canvas.style.filter = view === 'boot' && menu.at && (concrete || menu.at === 'pad') ? 'brightness(.35)' : ''; // text lies over pale blocks, or the Controller page over the things
   if (inspoOpen()) document.body.dataset.inspo = '';
   else delete document.body.dataset.inspo;
   const p = phones[msel];
@@ -1534,32 +1534,36 @@ addEventListener('keyup', (e) => {
 });
 // a controller works the page as the keys do: the standard mapping's face buttons, shoulders and triggers press, the d-pad and the left stick move,
 // the right stick turns the playground's bed. A held direction, shoulder or trigger repeats after HOLD, then every AGAIN; held is each one's next repeat time
-const PAD: Press[] = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr'];
 const DIR: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const REPEAT = new Set(['l', 'r', 'zl', 'zr']);
 const HOLD = 0.4, AGAIN = 0.08, DEAD = 0.2;
 const held = new Map<string, number>();
 function pad(now: number, dt: number) {
-  // Steam adds a standard virtual pad beside the raw one it reads; the standard one wins, or both would press
-  const all = navigator.getGamepads?.().filter((g) => g?.connected) ?? [];
-  const p = all.find((g) => g!.mapping === 'standard') ?? all[0];
+  const p = current();
+  const spent = menu.pad(p);
   if (!p) return;
+  const at = buttons(p), plus = at[8], r3 = at[9];
   const b = (i: number) => !!p.buttons[i]?.pressed;
   const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
   if (inTool() && Math.hypot(rx, ry) > DEAD) play.drag(rx * dt * 300, ry * dt * 300, 0, 0, play.stickRises);
-  // R3, the right stick's click, and + or Start are 11 and 9 on the standard mapping and on the raw pads seen so far
-  if (b(11) && !held.has('r3') && inTool()) play.stickSwap(), paint();
-  if (b(11)) held.set('r3', now);
+  if (b(r3) && !held.has('r3') && inTool()) play.stickSwap(), paint();
+  if (b(r3)) held.set('r3', now);
   else held.delete('r3');
-  if (b(9) && !held.has('plus')) press('plus');
-  if (b(9)) held.set('plus', now);
+  if (!spent && b(plus) && !held.has('plus')) press('plus');
+  if (b(plus)) held.set('plus', now);
   else held.delete('plus');
   const standard = p.mapping === 'standard';
   const [hl, hr, hu, hd] = standard ? [false, false, false, false] : hat(p.axes);
-  const on: Record<string, boolean> = { left: b(14) || hl || x < -STICK, right: b(15) || hr || x > STICK, up: b(12) || hu || y < -STICK, down: b(13) || hd || y > STICK };
-  const at = buttons(p);
-  PAD.forEach((k, i) => (on[k] = b(at[i])));
+  // 12 to 15 are a standard pad's d-pad; on a raw one they may be any button, one set by hand or about to be
+  const d = (i: number) => b(i) && (standard || !(spent || at.includes(i)));
+  const on: Record<string, boolean> = { left: d(14) || hl || x < -STICK, right: d(15) || hr || x > STICK, up: d(12) || hu || y < -STICK, down: d(13) || hd || y > STICK };
+  KEYS.slice(0, 8).forEach((k, i) => (on[k] = b(at[i])));
   for (const k in on) {
+    // while the buttons are being set only the directions count
+    if (spent && !(k in DIR)) {
+      held.delete(k);
+      continue;
+    }
     const next = held.get(k);
     if (!on[k]) {
       if (k === 'a' && held.has(k) && inTool()) play.release();

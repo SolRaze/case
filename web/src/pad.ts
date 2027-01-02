@@ -2,18 +2,47 @@
 // ZL ZR zoom, or up and down with a thing in hand | + the page's menu | R3 what the right stick does. A page that needs more puts it in the X list
 // which button is which on a controller, shared with the Solder page (draw/pin/shelf.js)
 export const STICK = 0.5;
+/** the buttons a page reads, in the order buttons() gives them */
+export const KEYS = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr', 'plus', 'r3'] as const;
+const OWN = 'case.pads';
+/** the connected controller. Steam adds a standard virtual pad beside the raw one it reads: a standard one wins, or both would press; of several, the one used last */
+export function current(): Gamepad | undefined {
+  const all = [...(navigator.getGamepads?.() ?? [])].filter((g) => !!g?.connected) as Gamepad[], std = all.filter((g) => g.mapping === 'standard');
+  return (std.length ? std : all).sort((a, b) => b.timestamp - a.timestamp)[0];
+}
+function owns(): Record<string, number[]> {
+  try {
+    return JSON.parse(localStorage.getItem(OWN) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+/** the buttons set by hand in Options, Controller, kept by the pad's id; -1 is a button it does not have */
+export function own(id: string): number[] | undefined {
+  const o = owns()[id];
+  return Array.isArray(o) && o.length === KEYS.length && o.every((n) => Number.isInteger(n) && n >= -1) ? o : undefined;
+}
+/** keeps a pad's buttons, or forgets them */
+export function setOwn(id: string, at?: number[]) {
+  const all = owns();
+  if (at) all[id] = at;
+  else delete all[id];
+  localStorage.setItem(OWN, JSON.stringify(all));
+}
 /**
- * the button index of each of PAD: A, B, X, Y, L, R, ZL, ZR. The standard mapping is by position: a Nintendo pad's bottom button is B and its left is Y,
- * so its pairs swap; only Nintendo's own pads, a third-party one naming the Switch can already report by label.
- * A pad without the standard mapping sends its raw order; generic pads number the faces Y B A X and the shoulders L R ZL ZR from 4.
- * case.pad in localStorage overrides a raw pad: the faces ("2,1,3,0"), or all eight ("2,1,3,0,4,5,6,7").
+ * the button index of each of KEYS, as set by hand, else a guess. The standard mapping is by position: a pad with Nintendo's layout has B at the bottom and Y at
+ * the left, so its pairs swap: Nintendo's own pads and PowerA's.
+ * A pad without the standard mapping sends its raw order; generic pads number the faces Y B A X and the shoulders L R ZL ZR from 4. + and R3 are 9 and 11 on both.
+ * case.pad in localStorage overrides a raw pad's guess: the faces ("2,1,3,0"), or all eight ("2,1,3,0,4,5,6,7").
  * Steam Input presents every pad as a standard one.
  */
 export function buttons(p: Gamepad): number[] {
-  if (p.mapping === 'standard') return [...(/nintendo|joy-?con|pro controller|057e/i.test(p.id) ? [1, 0, 3, 2] : [0, 1, 2, 3]), 4, 5, 6, 7];
-  const raw = [2, 1, 3, 0, 4, 5, 6, 7];
-  const own = localStorage.getItem('case.pad')?.split(',').map(Number) ?? [];
-  return (own.length === 4 || own.length === 8) && own.every((n) => Number.isInteger(n) && n >= 0) ? [...own, ...raw.slice(own.length)] : raw;
+  const set = own(p.id);
+  if (set) return set;
+  if (p.mapping === 'standard') return [...(/nintendo|joy-?con|pro controller|057e|20d6|spectra|powera/i.test(p.id) ? [1, 0, 3, 2] : [0, 1, 2, 3]), 4, 5, 6, 7, 9, 11];
+  const raw = [2, 1, 3, 0, 4, 5, 6, 7, 9, 11];
+  const old = localStorage.getItem('case.pad')?.split(',').map(Number) ?? [];
+  return (old.length === 4 || old.length === 8) && old.every((n) => Number.isInteger(n) && n >= 0) ? [...old, ...raw.slice(old.length)] : raw;
 }
 /**
  * a raw pad's d-pad, left right up down. Windows and macOS send one hat axis at 9: -1 up, stepping 2/7 clockwise round to 1 up-left, anything past 1 at rest.
