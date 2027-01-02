@@ -980,13 +980,15 @@ function paint() {
   parts.style.setProperty('--row', `${rowH}px`);
   const fits = Math.max(4, Math.floor((innerHeight * (portrait() ? (view === 'rugged' ? 0.42 : 0.36) : 0.7)) / rowH));
   /** the rows that fit, the picked one kept in the middle; ▲ ▼ stand in for the rows cut off */
-  const windowed = (rows: [HTMLElement, boolean][]) => {
+  const windowed = (rows: [HTMLElement, boolean][], room = fits): HTMLElement[] => {
+    // Engrave's status stays on top whatever row is picked
+    if (rows[0]?.[0].firstElementChild?.classList.contains('read')) return [rows[0][0], ...windowed(rows.slice(1), room - 1)];
     const els = rows.map((r) => r[0]);
-    if (els.length <= fits) return els;
-    const from = clamp(rows.findIndex((r) => r[1]) - (fits >> 1), 0, els.length - fits);
-    const cut = els.slice(from, from + fits);
+    if (els.length <= room) return els;
+    const from = clamp(rows.findIndex((r) => r[1]) - (room >> 1), 0, els.length - room);
+    const cut = els.slice(from, from + room);
     if (from > 0) cut[0] = li(ink$('p', '▲', 'more'));
-    if (from + fits < els.length) cut[fits - 1] = li(ink$('p', '▼', 'more'));
+    if (from + room < els.length) cut[room - 1] = li(ink$('p', '▼', 'more'));
     return cut;
   };
   if (view === 'edit') parts.replaceChildren(...edit.rows(windowed));
@@ -1149,8 +1151,9 @@ addEventListener('pageshow', (e) => {
 async function engraveCase(t: Template) {
   const home = view;
   busy = true;
-  fade.style.transition = 'opacity 180ms linear';
-  fade.style.opacity = '1';
+  // solving the case can take half a minute: the list says so until the bed is ready
+  menu.hold(true, S.engrave);
+  paint();
   const swap = (to: () => void) => {
     busy = false;
     to();
@@ -1161,6 +1164,8 @@ async function engraveCase(t: Template) {
   try {
     const g = mergeVertices(new THREE.BufferGeometry().setAttribute('position', (await caseOf({ ...t, cut: undefined })).getAttribute('position')), 1e-4);
     const solid = { pos: Float32Array.from(g.getAttribute('position').array), idx: Uint32Array.from(g.index!.array) };
+    fade.style.transition = 'opacity 180ms linear';
+    fade.style.opacity = '1';
     await new Promise((r) => setTimeout(r, 180));
     swap(() => {
       for (const it of shown()) it.opacity = 0;
@@ -1194,7 +1199,7 @@ async function engraveCase(t: Template) {
     });
   } catch {
     sfx.cancel();
-    swap(() => {});
+    swap(() => menu.hold(false));
   }
 }
 

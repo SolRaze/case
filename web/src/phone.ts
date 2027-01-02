@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { creaseLines } from './crease';
 
 /** one entry of phones.json, written by phones.py from phone.py; mm, x 0..W, y 0..-L, z 0 at the front glass */
 export type PhoneSpec = {
@@ -251,7 +252,7 @@ export function edges(mesh: THREE.Mesh) {
     (old as THREE.LineSegments).geometry.dispose();
   }
   if (!mesh.geometry.attributes.position) return;
-  const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 30), line);
+  const l = new THREE.LineSegments(creaseLines(mesh.geometry, 30), line);
   l.name = 'edges';
   l.layers.mask = mesh.layers.mask;
   mesh.add(l);

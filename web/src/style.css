@@ -56,8 +56,8 @@ body:not([data-view=detail]) #detail > p { display: none; }
 #commands button.on { color: var(--pick); }
 #commands :is(button, p).del { color: var(--del); }
 #commands .off { opacity: .35; }
-/* a finger tall where the list has the room, as edit's rows are; cases keeps its ring clear, a phone on its side has no height for it */
-@media (pointer: coarse) and (min-height: 500px) { :is([data-view=detail], [data-view=boot]) #commands button { min-height: 40px; } }
+/* a finger tall where the list has the room, as edit's rows are; a phone on its side has no height for it */
+@media (pointer: coarse) and (min-height: 500px) { #commands button { min-height: 40px; } }
 @media (min-aspect-ratio: 1/1) {
   #detail { left: 50%; bottom: auto; top: 24%; }
 }

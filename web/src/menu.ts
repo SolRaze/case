@@ -5,7 +5,7 @@ import { button, ink$, li, type Press } from './glyph';
 
 const S = theme.strings;
 
-/** '' shut, list a design's commands, order Export or Order, sure the question before Delete, busy an export under way, options the front page's */
+/** '' shut, list a design's commands, order Export or Order, sure the question before Delete, busy an export or Engrave's start under way, options the front page's */
 type Level = '' | 'list' | 'order' | 'sure' | 'busy' | 'options';
 /** what main.ts does for a row; the others are done here */
 type Act = 'new' | 'edit' | 'engrave' | 'copy' | 'delete' | 'cases' | 'export' | 'order' | 'arrange';
@@ -25,6 +25,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
   let at: Level = '';
   let cmd = 0;
   let yes = false;
+  let work = ''; // the heading over a held list
   let opener = 0; // the row that opened the list's second level, where B puts the cursor back
 
   /** what can be done to a design; more: the phone has others to go to */
@@ -86,8 +87,9 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
     },
     open,
     shut: () => void (at = ''),
-    /** an export under way holds the list; done, the cursor is where it was */
-    hold(on: boolean) {
+    /** work under way holds the list, its name as the heading; done, the cursor is where it was */
+    hold(on: boolean, name = theme.order ? S.print : S.exportStl) {
+      work = name;
       at = on ? 'busy' : detail() ? 'list' : '';
     },
     /** the bar: A names the picked row's act and is left off a row it cannot do; B closes the list, or leaves the page when the list is the page, as detail's is */
@@ -112,7 +114,7 @@ export function menus({ paint, detail, has, leave, act }: Deps) {
           button(S.yes, yes, () => (yes ? press('a') : (sfx.tick(), (yes = true), paint()))),
           button(S.no, !yes, () => (!yes ? press('a') : (sfx.tick(), (yes = false), paint()))),
         ];
-      if (at === 'busy') return [...(theme.order ? [S.print, S.printing] : [S.exportStl, S.loading]), S.keep].map((t) => li(ink$('p', t)));
+      if (at === 'busy') return [work, work === S.print ? S.printing : S.loading, S.keep].map((t) => li(ink$('p', t)));
       const head = at === 'order' ? S.print : at === 'options' ? S.options : '';
       return [...(head ? [li(ink$('p', head))] : []), ...rows().map(row)];
     },
